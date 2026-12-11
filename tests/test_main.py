@@ -17,3 +17,10 @@ def test_sync_and_async_wait() -> None:
         r = client.get(path)
         assert r.json() == {"waited": 0.2}
         assert float(r.headers["x-process-time"]) >= 200
+
+
+def test_hash_same_in_thread() -> None:
+    direct = client.get("/hash", params={"text": "abc"})
+    threaded = client.get("/hash-thread", params={"text": "abc"})
+    assert direct.json() == threaded.json()
+    assert "x-cpu-share" in direct.headers
