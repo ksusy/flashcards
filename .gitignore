@@ -5,3 +5,5 @@ __pycache__/
 .env
 *.log
 docs/course/
+.mypy_cache/
+.ruff_cache/
