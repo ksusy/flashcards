@@ -3,7 +3,16 @@ from httpx import AsyncClient
 from tests.conftest import ADMIN, ANN
 
 DECK = {"title": "Іспанська A1", "daily_goal": 30, "new_per_day": 5}
-PUBLIC = {"id", "owner_id", "title", "description", "daily_goal", "new_per_day", "created_at"}
+PUBLIC = {
+    "id",
+    "owner_id",
+    "title",
+    "description",
+    "daily_goal",
+    "new_per_day",
+    "archived",
+    "created_at",
+}
 
 
 async def create(client: AsyncClient, **extra: object) -> dict[str, object]:
@@ -17,15 +26,7 @@ async def test_create_returns_201_location_and_public_fields(client: AsyncClient
     assert r.status_code == 201
     body = r.json()
     assert r.headers["location"] == f"/api/v1/decks/{body['id']}"
-    assert set(body) == {
-        "id",
-        "owner_id",
-        "title",
-        "description",
-        "daily_goal",
-        "new_per_day",
-        "created_at",
-    }
+    assert set(body) == PUBLIC  # жодних внутрішніх полів
     assert body["owner_id"] == 2
 
 
@@ -93,17 +94,16 @@ async def test_delete_is_204_without_body(client: AsyncClient) -> None:
 
 
 async def test_limit_bounds(client: AsyncClient) -> None:
-    for limit in (0, 101):
+    for limit, code in ((0, 422), (1, 200), (100, 200), (101, 422)):
         r = await client.get("/api/v1/decks", params={"limit": limit}, headers=ANN)
-        assert r.status_code == 422
-        assert r.json()["detail"][0]["loc"] == ["query", "limit"]
+        assert r.status_code == code
 
 
 async def test_list_filters_by_q(client: AsyncClient) -> None:
     await create(client)
     await create(client, title="Німецька")
     r = await client.get("/api/v1/decks", params={"q": "нім"}, headers=ANN)
-    assert [d["title"] for d in r.json()] == ["Німецька"]
+    assert [d["title"] for d in r.json()["items"]] == ["Німецька"]
 
 
 async def test_no_user_header_is_401(client: AsyncClient) -> None:

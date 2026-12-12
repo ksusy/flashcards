@@ -13,7 +13,7 @@ async def test_card_in_deck_and_canonical_url(client: AsyncClient) -> None:
     assert card["front"] == "run"
     assert (await client.get(r.headers["location"], headers=ANN)).json() == card
     listed = await client.get(f"/api/v1/decks/{deck['id']}/cards", headers=ANN)
-    assert listed.json() == [card]
+    assert listed.json()["items"] == [card]
 
 
 async def test_card_in_unknown_deck_is_404(client: AsyncClient) -> None:

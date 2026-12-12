@@ -9,6 +9,7 @@ from app.repositories.memory import Store, seeded_store
 
 ANN = {"X-User-Id": "2"}
 ADMIN = {"X-User-Id": "1"}
+BOB = {"X-User-Id": "3"}
 
 
 @pytest.fixture

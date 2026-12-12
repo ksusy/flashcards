@@ -1,0 +1,55 @@
+from datetime import UTC, datetime
+from typing import Any
+
+import pytest
+from httpx import AsyncClient
+
+from tests.conftest import ANN, BOB
+
+URL = "/api/v1/decks"
+
+
+async def seed(client: AsyncClient, *titles: str) -> list[dict[str, Any]]:
+    return [(await client.post(URL, json={"title": t}, headers=ANN)).json() for t in titles]
+
+
+@pytest.mark.parametrize(
+    "params",
+    [{"limit": 1_000_000}, {"offset": -1}, {"sort": "id; drop table"}, {"expand": "secret"}],
+    ids=["limit-ceiling", "negative-offset", "sort-injection", "unknown-param"],
+)
+async def test_bad_query_is_422(client: AsyncClient, params: dict[str, Any]) -> None:
+    assert (await client.get(URL, params=params, headers=ANN)).status_code == 422
+
+
+async def test_envelope_and_empty_result(client: AsyncClient) -> None:
+    r = await client.get(URL, params={"q": "немає"}, headers=ANN)
+    assert r.status_code == 200
+    assert r.json() == {"items": [], "total": 0, "limit": 20, "offset": 0}
+
+
+async def test_sort_and_stable_pages(client: AsyncClient) -> None:
+    await seed(client, "b", "a", "c", "a2")
+    r = await client.get(URL, params={"sort": "-title", "limit": 2, "offset": 1}, headers=ANN)
+    again = await client.get(URL, params={"sort": "-title", "limit": 2, "offset": 1}, headers=ANN)
+    assert [d["title"] for d in r.json()["items"]] == ["b", "a2"]
+    assert r.json() == again.json()
+    assert r.json()["total"] == 4
+
+
+async def test_filters_archived_false_and_created_after(client: AsyncClient) -> None:
+    first, second = await seed(client, "old", "new")
+    await client.patch(f"{URL}/{first['id']}", json={"archived": True}, headers=ANN)
+    active = await client.get(URL, params={"archived": False}, headers=ANN)
+    assert [d["title"] for d in active.json()["items"]] == ["new"]
+    later = await client.get(URL, params={"created_after": first["created_at"]}, headers=ANN)
+    assert [d["title"] for d in later.json()["items"]] == ["new"]
+    future = datetime(2100, 1, 1, tzinfo=UTC).isoformat()
+    assert (await client.get(URL, params={"created_after": future}, headers=ANN)).json()[
+        "total"
+    ] == 0
+
+
+async def test_collection_shows_only_own(client: AsyncClient) -> None:
+    await seed(client, "mine")
+    assert (await client.get(URL, headers=BOB)).json()["total"] == 0
