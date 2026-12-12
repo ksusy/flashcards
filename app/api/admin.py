@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 
-from app.api.deps import Cards, Decks, codes, require_admin
+from app.api.deps import Cards, Decks, PathId, codes, require_admin
 
 # захист на рівні маршрутизатора: новий маршрут тут закритий без жодного слова в підписі
 router = APIRouter(
@@ -12,10 +12,10 @@ router = APIRouter(
 
 
 @router.delete("/cards/{card_id}", status_code=204)
-async def remove_card(card_id: int, cards: Cards) -> None:
+async def remove_card(card_id: PathId, cards: Cards) -> None:
     await cards.delete(card_id, None)
 
 
 @router.delete("/decks/{deck_id}", status_code=204)
-async def remove_deck(deck_id: int, decks: Decks) -> None:
+async def remove_deck(deck_id: PathId, decks: Decks) -> None:
     await decks.delete(deck_id, None)

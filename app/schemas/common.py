@@ -1,6 +1,10 @@
-from typing import Any, Self
+from typing import Annotated, Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field
+
+# межа PostgreSQL integer: більший id дав би помилку драйвера і 500 замість 422
+MAX_ID = 2_147_483_647
+DbId = Annotated[int, Field(ge=1, le=MAX_ID)]
 
 
 class Page[T](BaseModel):

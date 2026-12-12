@@ -2,7 +2,7 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.schemas.common import PageQuery
+from app.schemas.common import DbId, PageQuery
 
 # питання має вміститися на одну сторону картки
 Front = Annotated[str, Field(min_length=1, max_length=300, examples=["to run"])]
@@ -42,4 +42,4 @@ class CardPublic(BaseModel):
 
 
 class CardQuery(PageQuery):
-    deck_id: int | None = None
+    deck_id: DbId | None = None

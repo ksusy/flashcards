@@ -64,7 +64,6 @@ CONFLICTS = {
     "uq_decks_owner_title": "колода з такою назвою вже є",
     "ck_decks_new_within_goal": "new_per_day не може перевищувати daily_goal",
     "uq_cards_deck_front": "у колоді вже є картка з таким питанням",
-    "uq_attempts_user_key": "Idempotency-Key уже використано",
 }
 
 

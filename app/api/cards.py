@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
-from app.api.deps import Cards, CurrentUser, Decks, codes, current_user, or_404
+from app.api.deps import Cards, CurrentUser, Decks, PathId, codes, current_user, or_404
 from app.schemas.card import CardCreate, CardPublic, CardQuery, CardUpdate
 from app.schemas.common import Page, PageQuery
 
@@ -11,7 +11,7 @@ router = APIRouter(tags=["cards"], dependencies=[Depends(current_user)], respons
 
 @router.post("/decks/{deck_id}/cards", status_code=201, responses=codes(404, 409))
 async def create_card(
-    deck_id: int,
+    deck_id: PathId,
     data: CardCreate,
     decks: Decks,
     cards: Cards,
@@ -25,7 +25,7 @@ async def create_card(
 
 @router.get("/decks/{deck_id}/cards", responses=codes(404))
 async def list_deck_cards(
-    deck_id: int, decks: Decks, cards: Cards, user: CurrentUser, p: Annotated[PageQuery, Query()]
+    deck_id: PathId, decks: Decks, cards: Cards, user: CurrentUser, p: Annotated[PageQuery, Query()]
 ) -> Page[CardPublic]:
     or_404(await decks.get(deck_id, user.id), "колоду")
     query = CardQuery(deck_id=deck_id, limit=p.limit, offset=p.offset)
@@ -40,13 +40,13 @@ async def list_cards(
 
 
 @router.get("/cards/{card_id}", responses=codes(404))
-async def get_card(card_id: int, cards: Cards, user: CurrentUser) -> CardPublic:
+async def get_card(card_id: PathId, cards: Cards, user: CurrentUser) -> CardPublic:
     return CardPublic.model_validate(or_404(await cards.get(card_id, user.id), "картку"))
 
 
 @router.patch("/cards/{card_id}", responses=codes(400, 404, 409))
 async def patch_card(
-    card_id: int, data: CardUpdate, cards: Cards, decks: Decks, user: CurrentUser
+    card_id: PathId, data: CardUpdate, cards: Cards, decks: Decks, user: CurrentUser
 ) -> CardPublic:
     fields = data.model_dump(exclude_unset=True)
     if not fields:
@@ -57,5 +57,5 @@ async def patch_card(
 
 
 @router.delete("/cards/{card_id}", status_code=204)
-async def delete_card(card_id: int, cards: Cards, user: CurrentUser) -> None:
+async def delete_card(card_id: PathId, cards: Cards, user: CurrentUser) -> None:
     await cards.delete(card_id, user.id)

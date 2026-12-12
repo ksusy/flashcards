@@ -5,6 +5,12 @@ from app.services.card import ensure_active
 from app.services.errors import Conflict
 
 
+def same_request(done: Attempt | None, data: AttemptCreate) -> Attempt:
+    if done is None or any(getattr(done, f) != v for f, v in data.model_dump().items()):
+        raise Conflict("Idempotency-Key уже використано для іншого запиту")
+    return done
+
+
 class AttemptService:
     def __init__(self, repo: AttemptRepo) -> None:
         self.repo = repo
@@ -14,11 +20,11 @@ class AttemptService:
     ) -> Attempt:
         # повтор із тим самим ключем повертає першу спробу, а не створює другу
         if key and (done := await self.repo.by_key(user_id, key)):
-            if any(getattr(done, f) != v for f, v in data.model_dump().items()):
-                raise Conflict("Idempotency-Key уже використано для іншого запиту")
-            return done
+            return same_request(done, data)
         ensure_active(deck)
-        return await self.repo.add(user_id, key, data.model_dump())
+        attempt = await self.repo.add(user_id, key, data.model_dump())
+        # None: паралельний повтор із тим самим ключем записав спробу першим
+        return attempt or same_request(await self.repo.by_key(user_id, key or ""), data)
 
     async def get(self, attempt_id: int, user_id: int) -> Attempt | None:
         return await self.repo.get(attempt_id, user_id)

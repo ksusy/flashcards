@@ -32,7 +32,7 @@ async def trial(c: httpx.AsyncClient, n: int) -> str:
 
 async def main(trials: int) -> None:
     async with httpx.AsyncClient(base_url=API) as c:
-        await c.delete("/decks/0", headers=ANN)  # прогрів з'єднання
+        await c.get("/decks", headers=ANN)  # прогрів з'єднання
         results = [await trial(c, n) for n in range(trials)]
     await engine.dispose()
     for line in sorted(set(results)):

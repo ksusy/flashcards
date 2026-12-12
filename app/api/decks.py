@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
-from app.api.deps import CurrentUser, Decks, codes, current_user, or_404
+from app.api.deps import CurrentUser, Decks, PathId, codes, current_user, or_404
 from app.schemas.common import Page
 from app.schemas.deck import DeckCreate, DeckListItem, DeckPublic, DeckQuery, DeckUpdate
 
@@ -23,7 +23,7 @@ async def list_decks(
 
 
 @router.get("/{deck_id}", responses=codes(404))
-async def get_deck(deck_id: int, decks: Decks, user: CurrentUser) -> DeckPublic:
+async def get_deck(deck_id: PathId, decks: Decks, user: CurrentUser) -> DeckPublic:
     return DeckPublic.model_validate(or_404(await decks.get(deck_id, user.id), "колоду"))
 
 
@@ -37,7 +37,9 @@ async def create_deck(
 
 
 @router.patch("/{deck_id}", responses=codes(400, 404, 409))
-async def patch_deck(deck_id: int, data: DeckUpdate, decks: Decks, user: CurrentUser) -> DeckPublic:
+async def patch_deck(
+    deck_id: PathId, data: DeckUpdate, decks: Decks, user: CurrentUser
+) -> DeckPublic:
     fields = data.model_dump(exclude_unset=True)
     if not fields:
         raise HTTPException(400, "порожнє тіло запиту")
@@ -46,6 +48,6 @@ async def patch_deck(deck_id: int, data: DeckUpdate, decks: Decks, user: Current
 
 
 @router.delete("/{deck_id}", status_code=204)
-async def delete_deck(deck_id: int, decks: Decks, user: CurrentUser) -> None:
+async def delete_deck(deck_id: PathId, decks: Decks, user: CurrentUser) -> None:
     # повтор теж 204: кінцевий стан той самий — колоди немає
     await decks.delete(deck_id, user.id)

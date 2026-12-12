@@ -1,6 +1,7 @@
 from typing import Any
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Attempt
@@ -11,11 +12,15 @@ class AttemptRepo:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def add(self, user_id: int, key: str | None, data: dict[str, Any]) -> Attempt:
-        attempt = Attempt(user_id=user_id, idempotency_key=key, **data)
-        self.session.add(attempt)
-        await self.session.flush()
-        return attempt
+    async def add(self, user_id: int, key: str | None, data: dict[str, Any]) -> Attempt | None:
+        # паралельний повтор з тим самим ключем чекає на індексі, а потім нічого не вставляє: None
+        stmt = (
+            insert(Attempt)
+            .values(user_id=user_id, idempotency_key=key, **data)
+            .on_conflict_do_nothing(constraint="uq_attempts_user_key")
+            .returning(Attempt)
+        )
+        return await self.session.scalar(stmt)
 
     async def by_key(self, user_id: int, key: str) -> Attempt | None:
         stmt = select(Attempt).where(Attempt.user_id == user_id, Attempt.idempotency_key == key)

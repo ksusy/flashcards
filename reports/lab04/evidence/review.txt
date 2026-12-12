@@ -1,0 +1,16 @@
+# ponytail-review ЛР4: дві знахідки, перевірені на живому сервері до й після виправлення
+
+## 1. id за межею PostgreSQL integer (2 147 483 647)
+до:
+  GET /api/v1/decks/99999999999                        -> 500
+  GET /api/v1/cards?deck_id=99999999999                -> 500
+  GET /api/v1/decks, X-User-Id: 99999999999            -> 500
+  POST /api/v1/attempts {"card_id": 99999999999, ...}  -> 500
+після (межі ge=1, le=2147483647 у Path, Header і схемах):
+  GET /api/v1/decks/99999999999                        -> 422
+  tests/test_rules.py::test_id_beyond_integer_is_422   -> 5 passed
+
+## 2. паралельний повтор POST /attempts з тим самим Idempotency-Key (10 пар через asyncio.gather)
+до   (SELECT за ключем, потім INSERT):                 {(201, 409): 9, (201, 201): 1}
+після (INSERT ... ON CONFLICT DO NOTHING RETURNING):  {(201, 201): 10}
+  tests/test_race.py::test_parallel_retry_with_same_key_gets_first_attempt -> passed (той самий id)

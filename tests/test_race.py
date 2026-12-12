@@ -4,9 +4,12 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.models import Card, Deck
+from app.models import Attempt, Card, Deck
+from app.repositories.attempt import AttemptRepo
 from app.repositories.card import CardRepo
+from app.schemas.attempt import AttemptCreate
 from app.schemas.card import CardCreate
+from app.services.attempt import AttemptService
 from app.services.card import CardService
 from tests.conftest import TEST_URL
 
@@ -40,6 +43,36 @@ async def test_last_slot_goes_to_one_of_two() -> None:
                 text("select count(*) from cards where deck_id = :id"), {"id": deck_id}
             )
         assert (slots, cards) == (0, 1)
+    finally:
+        async with engine.begin() as conn:
+            await conn.execute(text("delete from decks where id = :id"), {"id": deck_id})
+        await engine.dispose()
+
+
+async def answer(engine: AsyncEngine, deck_id: int, card_id: int) -> Attempt:
+    async with AsyncSession(engine, expire_on_commit=False) as s, s.begin():
+        deck = await s.get_one(Deck, deck_id)
+        data = AttemptCreate(card_id=card_id, correct=True, response_ms=900)
+        return await AttemptService(AttemptRepo(s)).create(2, deck, data, "retry-1")
+
+
+async def test_parallel_retry_with_same_key_gets_first_attempt() -> None:
+    engine = create_async_engine(TEST_URL, poolclass=NullPool)
+    async with engine.begin() as conn:
+        deck_id = await conn.scalar(
+            text(
+                "insert into decks (owner_id, title, daily_goal, new_per_day)"
+                " values (2, 'retry', 20, 10) returning id"
+            )
+        )
+        card_id = await conn.scalar(
+            text("insert into cards (deck_id, front, back) values (:d, 'q', 'a') returning id"),
+            {"d": deck_id},
+        )
+    try:
+        # клієнт перепослав відповідь, поки перший запит ще не закомічений
+        first, second = await asyncio.gather(*(answer(engine, deck_id, card_id) for _ in (1, 2)))
+        assert first.id == second.id
     finally:
         async with engine.begin() as conn:
             await conn.execute(text("delete from decks where id = :id"), {"id": deck_id})

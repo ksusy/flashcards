@@ -1,3 +1,4 @@
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -62,3 +63,24 @@ async def test_conflict_after_insert_rolls_back(client: AsyncClient, session: As
     assert r.status_code == 409
     async with session.begin():
         assert await session.scalar(count) == before
+
+
+BIG = 2**31  # перший id за межею PostgreSQL integer
+
+
+@pytest.mark.parametrize(
+    ("method", "url", "body", "user"),
+    [
+        ("GET", f"/decks/{BIG}", None, "2"),
+        ("GET", f"/cards?deck_id={BIG}", None, "2"),
+        ("GET", f"/attempts?card_id={BIG}", None, "2"),
+        ("POST", "/attempts", {"card_id": BIG, "correct": True, "response_ms": 1}, "2"),
+        ("GET", "/decks", None, str(BIG)),
+    ],
+    ids=["path", "query-deck", "query-card", "body", "header"],
+)
+async def test_id_beyond_integer_is_422(
+    client: AsyncClient, method: str, url: str, body: dict[str, object] | None, user: str
+) -> None:
+    r = await client.request(method, f"/api/v1{url}", json=body, headers={"X-User-Id": user})
+    assert r.status_code == 422

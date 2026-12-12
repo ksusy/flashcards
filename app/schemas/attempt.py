@@ -2,13 +2,13 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.common import PageQuery
+from app.schemas.common import DbId, PageQuery
 
 
 class AttemptCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    card_id: int = Field(ge=1, examples=[1])
+    card_id: DbId = Field(examples=[1])
     correct: bool = Field(examples=[True])
     # понад 10 хвилин — користувач відволікся, це не час відповіді
     response_ms: int = Field(ge=0, le=600_000, examples=[2300])
@@ -26,5 +26,5 @@ class AttemptPublic(BaseModel):
 
 
 class AttemptQuery(PageQuery):
-    card_id: int | None = None
+    card_id: DbId | None = None
     correct: bool | None = None
