@@ -1,0 +1,33 @@
+$ docker compose exec db psql -U app -d flashcards -c "select count(*) from decks"   # рядки вже є
+ count 
+-------
+   120
+(1 row)
+
+$ uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade f712be90b1a4 -> cb661891c844, deck card slots, attempts index
+$ docker compose exec db psql -U app -d flashcards -c "select card_slots, count(*) from decks group by 1"
+ card_slots | count 
+------------+-------
+        470 |   120
+(1 row)
+
+$ uv run alembic heads
+cb661891c844 (head)
+$ uv run alembic check
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.schemas
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.tables
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.types
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.constraints
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.defaults
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.comments
+No new upgrade operations detected.
+
+# чому не одним кроком: NOT NULL без значення на таблиці з рядками (у транзакції з відкотом)
+$ docker compose exec db psql -U app -d flashcards -c "BEGIN; ALTER TABLE decks ADD COLUMN probe integer NOT NULL; ROLLBACK;"
+BEGIN
+ERROR:  column "probe" of relation "decks" contains null values

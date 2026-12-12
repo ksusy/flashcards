@@ -1,0 +1,10 @@
+$ docker compose exec db psql -U app -d flashcards -c "EXPLAIN ANALYZE SELECT * FROM attempts WHERE user_id = 2 ORDER BY answered_at DESC, id DESC LIMIT 20;"   # після індексу
+                                                                         QUERY PLAN                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.29..1.57 rows=20 width=243) (actual time=0.084..0.223 rows=20 loops=1)
+   ->  Index Scan Backward using ix_attempts_user_answered on attempts  (cost=0.29..1913.55 rows=29976 width=243) (actual time=0.082..0.218 rows=20 loops=1)
+         Index Cond: (user_id = 2)
+ Planning Time: 1.120 ms
+ Execution Time: 0.275 ms
+(5 rows)
+

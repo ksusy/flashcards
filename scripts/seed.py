@@ -22,6 +22,9 @@ select d.owner_id, c.id, random() < 0.7, (500 + random() * 5000)::int,
        now() - random() * interval '30 days'
 from cards c join decks d on d.id = c.deck_id cross join generate_series(1, :n)
 where d.title like 'Seed %'"""
+# лічильник вільних місць узгоджений з кількістю карток
+SLOTS = """update decks set card_slots = 500 - (select count(*) from cards where deck_id = decks.id)
+where title like 'Seed %'"""
 COUNTS = """select (select count(*) from decks), (select count(*) from cards),
        (select count(*) from attempts)"""
 
@@ -33,6 +36,7 @@ async def main() -> None:
             await conn.execute(text(DECK), {"owner": owner, "n": n})
         await conn.execute(text(CARD), {"n": CARDS_PER_DECK})
         await conn.execute(text(ATTEMPT), {"n": ATTEMPTS_PER_CARD})
+        await conn.execute(text(SLOTS))
         await conn.execute(text("analyze"))  # свіжа статистика для планувальника
         decks, cards, attempts = (await conn.execute(text(COUNTS))).one()
     await engine.dispose()

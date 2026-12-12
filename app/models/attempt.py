@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -12,6 +12,8 @@ class Attempt(Base):
         # NULL-ключі різні для PostgreSQL: спроби без ключа не конфліктують
         UniqueConstraint("user_id", "idempotency_key", name="uq_attempts_user_key"),
         CheckConstraint("response_ms >= 0", name="ck_attempts_response_ms_nonneg"),
+        # журнал спроб користувача, новіші спершу: найчастіший запит GET /attempts
+        Index("ix_attempts_user_answered", "user_id", "answered_at", "id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

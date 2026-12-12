@@ -17,6 +17,7 @@ class Deck(Base):
     __tablename__ = "decks"
     __table_args__ = (
         CheckConstraint("new_per_day <= daily_goal", name="ck_decks_new_within_goal"),
+        CheckConstraint("card_slots >= 0", name="ck_decks_card_slots_nonneg"),
         # назва унікальна у власника без огляду на регістр, як перевіряв сервіс у ЛР2
         Index("uq_decks_owner_title", "owner_id", text("lower(title)"), unique=True),
     )
@@ -30,6 +31,8 @@ class Deck(Base):
     # довільні налаштування клієнта (тема, голос озвучення); фільтрів по них немає
     settings: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
     archived_at: Mapped[datetime | None]
+    # скільки карток ще можна додати: ліміт 500 на колоду безкоштовного плану
+    card_slots: Mapped[int] = mapped_column(server_default="500")
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     owner: Mapped[User] = relationship(back_populates="decks", lazy="raise")
