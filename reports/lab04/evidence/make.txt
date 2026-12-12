@@ -1,0 +1,33 @@
+$ make migrate
+docker compose up -d --wait db
+ Container flashcards-db-1 Running 
+ Container flashcards-db-1 Waiting 
+ Container flashcards-db-1 Healthy 
+uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+$ make reset
+docker compose up -d --wait db
+ Container flashcards-db-1 Running 
+ Container flashcards-db-1 Waiting 
+ Container flashcards-db-1 Healthy 
+uv run alembic downgrade base
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade cb661891c844 -> f712be90b1a4, deck card slots, attempts index
+INFO  [alembic.runtime.migration] Running downgrade f712be90b1a4 -> , initial schema
+uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> f712be90b1a4, initial schema
+INFO  [alembic.runtime.migration] Running upgrade f712be90b1a4 -> cb661891c844, deck card slots, attempts index
+$ make seed
+docker compose up -d --wait db
+ Container flashcards-db-1 Running 
+ Container flashcards-db-1 Waiting 
+ Container flashcards-db-1 Healthy 
+uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+uv run python -m scripts.seed
+decks=120 cards=3600 attempts=36000

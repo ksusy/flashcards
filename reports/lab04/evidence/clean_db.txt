@@ -1,0 +1,50 @@
+$ docker run -d --name fc-clean -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=flashcards -p 5441:5432 postgres:17
+$ export DATABASE_URL=postgresql+asyncpg://app:app@localhost:5441/flashcards
+$ docker exec fc-clean psql -U app -d flashcards -c "\dt"   # порожня база
+Did not find any relations.
+$ uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> f712be90b1a4, initial schema
+INFO  [alembic.runtime.migration] Running upgrade f712be90b1a4 -> cb661891c844, deck card slots, attempts index
+$ uv run alembic heads
+cb661891c844 (head)
+$ uv run alembic current
+cb661891c844 (head)
+$ uv run alembic downgrade base
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade cb661891c844 -> f712be90b1a4, deck card slots, attempts index
+INFO  [alembic.runtime.migration] Running downgrade f712be90b1a4 -> , initial schema
+$ uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> f712be90b1a4, initial schema
+INFO  [alembic.runtime.migration] Running upgrade f712be90b1a4 -> cb661891c844, deck card slots, attempts index
+$ docker exec fc-clean psql -U app -d flashcards -c "\dt"
+            List of relations
+ Schema |      Name       | Type  | Owner 
+--------+-----------------+-------+-------
+ public | alembic_version | table | app
+ public | attempts        | table | app
+ public | cards           | table | app
+ public | decks           | table | app
+ public | users           | table | app
+(5 rows)
+
+$ DATABASE_URL=...:5441/flashcards uv run uvicorn app.main:app --port 8002
+$ curl -s localhost:8002/healthz
+{"status":"ok","db":"ok"}
+$ curl -s -X POST localhost:8002/api/v1/decks -H 'X-User-Id: 2' -H 'Content-Type: application/json' -d '{"title":"Перша"}'
+{
+    "title": "Перша",
+    "description": "",
+    "daily_goal": 20,
+    "new_per_day": 10,
+    "settings": {},
+    "id": 1,
+    "owner_id": 2,
+    "archived": false,
+    "card_slots": 500,
+    "created_at": "2026-12-16T14:51:40.402417Z"
+}
