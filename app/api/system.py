@@ -5,6 +5,8 @@ import time
 from fastapi import APIRouter, Response
 from pydantic import BaseModel
 
+from app.core.db import ping
+
 # службові й вимірювальні маршрути ЛР1: без префікса й поза контрактом /api/v1
 router = APIRouter(tags=["system"])
 
@@ -24,9 +26,23 @@ class Digest(BaseModel):
     digest: str
 
 
+class Ready(BaseModel):
+    status: str
+    db: str
+
+
 @router.get("/health")
 async def health() -> Health:
+    # лише процес: канарка ЛР1 не має залежати від бази
     return Health(status="ok")
+
+
+@router.get("/healthz", responses={503: {"description": "база недоступна"}})
+async def healthz(response: Response) -> Ready:
+    if await ping():
+        return Ready(status="ok", db="ok")
+    response.status_code = 503
+    return Ready(status="degraded", db="down")
 
 
 @router.get("/sync")

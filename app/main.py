@@ -8,12 +8,12 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 
 from app.api import admin, attempts, cards, decks, system
-from app.core.config import Settings
+from app.core.config import settings
+from app.core.db import engine
 from app.repositories.memory import seeded_store
 from app.services.errors import Conflict
 
 log = logging.getLogger("uvicorn.error")
-settings = Settings()  # падає на старті, якщо бракує обов'язкової змінної
 
 
 async def watchdog(threshold: float, interval: float = 0.05) -> None:
@@ -34,6 +34,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     task = asyncio.create_task(watchdog(0.1))
     yield
     task.cancel()
+    await engine.dispose()  # закрити з'єднання пулу
     log.info("lifespan: stop")
 
 
