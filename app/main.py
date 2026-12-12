@@ -6,8 +6,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 
-from app.api import system
+from app.api import decks, system
 from app.core.config import Settings
+from app.repositories.memory import seeded_store
 
 log = logging.getLogger("uvicorn.error")
 settings = Settings()  # падає на старті, якщо бракує обов'язкової змінної
@@ -27,6 +28,7 @@ async def watchdog(threshold: float, interval: float = 0.05) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     log.info("lifespan: start")
+    app.state.store = seeded_store()
     task = asyncio.create_task(watchdog(0.1))
     yield
     task.cancel()
@@ -35,6 +37,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.include_router(system.router)
+app.include_router(decks.router, prefix="/api/v1")
 
 
 @app.middleware("http")
