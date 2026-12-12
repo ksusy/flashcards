@@ -198,6 +198,33 @@
             "title": "New Per Day",
             "type": "integer"
           },
+          "settings": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "default": {},
+            "examples": [
+              {
+                "theme": "dark"
+              }
+            ],
+            "maxProperties": 20,
+            "title": "Settings",
+            "type": "object"
+          },
           "title": {
             "examples": [
               "Іспанська A1"
@@ -212,6 +239,100 @@
           "title"
         ],
         "title": "DeckCreate",
+        "type": "object"
+      },
+      "DeckListItem": {
+        "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "cards_count": {
+            "title": "Cards Count",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "daily_goal": {
+            "default": 20,
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Daily Goal",
+            "type": "integer"
+          },
+          "description": {
+            "default": "",
+            "examples": [
+              "Дієслова теперішнього часу"
+            ],
+            "maxLength": 500,
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "new_per_day": {
+            "default": 10,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "New Per Day",
+            "type": "integer"
+          },
+          "owner_id": {
+            "title": "Owner Id",
+            "type": "integer"
+          },
+          "settings": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "default": {},
+            "examples": [
+              {
+                "theme": "dark"
+              }
+            ],
+            "maxProperties": 20,
+            "title": "Settings",
+            "type": "object"
+          },
+          "title": {
+            "examples": [
+              "Іспанська A1"
+            ],
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "id",
+          "owner_id",
+          "archived",
+          "created_at",
+          "cards_count"
+        ],
+        "title": "DeckListItem",
         "type": "object"
       },
       "DeckPublic": {
@@ -255,6 +376,33 @@
           "owner_id": {
             "title": "Owner Id",
             "type": "integer"
+          },
+          "settings": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "default": {},
+            "examples": [
+              {
+                "theme": "dark"
+              }
+            ],
+            "maxProperties": 20,
+            "title": "Settings",
+            "type": "object"
           },
           "title": {
             "examples": [
@@ -330,6 +478,39 @@
               }
             ],
             "title": "New Per Day"
+          },
+          "settings": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                },
+                "examples": [
+                  {
+                    "theme": "dark"
+                  }
+                ],
+                "maxProperties": 20,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settings"
           },
           "title": {
             "anyOf": [
@@ -452,11 +633,11 @@
         "title": "Page[CardPublic]",
         "type": "object"
       },
-      "Page_DeckPublic_": {
+      "Page_DeckListItem_": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/DeckPublic"
+              "$ref": "#/components/schemas/DeckListItem"
             },
             "title": "Items",
             "type": "array"
@@ -480,7 +661,25 @@
           "limit",
           "offset"
         ],
-        "title": "Page[DeckPublic]",
+        "title": "Page[DeckListItem]",
+        "type": "object"
+      },
+      "Ready": {
+        "properties": {
+          "db": {
+            "title": "Db",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "db"
+        ],
+        "title": "Ready",
         "type": "object"
       },
       "ValidationError": {
@@ -1318,7 +1517,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_DeckPublic_"
+                  "$ref": "#/components/schemas/Page_DeckListItem_"
                 }
               }
             },
@@ -1885,6 +2084,30 @@
           }
         },
         "summary": "Health",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/healthz": {
+      "get": {
+        "operationId": "healthz_healthz_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ready"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "база недоступна"
+          }
+        },
+        "summary": "Healthz",
         "tags": [
           "system"
         ]

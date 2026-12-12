@@ -1,40 +1,37 @@
-from datetime import UTC, datetime
-from types import SimpleNamespace
 from typing import Any
 
-from app.repositories.memory import Store
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import Attempt
 from app.schemas.attempt import AttemptQuery
 
 
 class AttemptRepo:
-    def __init__(self, store: Store) -> None:
-        self.rows = store.rows("attempts")
-        self.store = store
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
 
-    def add(self, user_id: int, key: str | None, data: dict[str, Any]) -> SimpleNamespace:
-        now = datetime.now(UTC)
-        return self.store.insert(
-            "attempts", user_id=user_id, idempotency_key=key, answered_at=now, **data
-        )
+    async def add(self, user_id: int, key: str | None, data: dict[str, Any]) -> Attempt:
+        attempt = Attempt(user_id=user_id, idempotency_key=key, **data)
+        self.session.add(attempt)
+        await self.session.flush()
+        return attempt
 
-    def by_key(self, user_id: int, key: str) -> SimpleNamespace | None:
-        # shortcut: пошук перебором, у ЛР4 — унікальний індекс (user_id, idempotency_key)
-        return next(
-            (a for a in self.rows.values() if a.user_id == user_id and a.idempotency_key == key),
-            None,
-        )
+    async def by_key(self, user_id: int, key: str) -> Attempt | None:
+        stmt = select(Attempt).where(Attempt.user_id == user_id, Attempt.idempotency_key == key)
+        return await self.session.scalar(stmt)
 
-    def get(self, attempt_id: int, user_id: int) -> SimpleNamespace | None:
-        attempt = self.rows.get(attempt_id)
-        return attempt if attempt and attempt.user_id == user_id else None
+    async def get(self, attempt_id: int, user_id: int) -> Attempt | None:
+        stmt = select(Attempt).where(Attempt.id == attempt_id, Attempt.user_id == user_id)
+        return await self.session.scalar(stmt)
 
-    def page(self, user_id: int, p: AttemptQuery) -> tuple[list[SimpleNamespace], int]:
-        found = [
-            a
-            for a in self.rows.values()
-            if a.user_id == user_id
-            and (p.card_id is None or a.card_id == p.card_id)
-            and (p.correct is None or a.correct == p.correct)
-        ]
-        found.sort(key=lambda a: a.id, reverse=True)  # новіші спершу
-        return found[p.offset : p.offset + p.limit], len(found)
+    async def page(self, user_id: int, p: AttemptQuery) -> tuple[list[Attempt], int]:
+        stmt = select(Attempt).where(Attempt.user_id == user_id)
+        if p.card_id is not None:
+            stmt = stmt.where(Attempt.card_id == p.card_id)
+        if p.correct is not None:
+            stmt = stmt.where(Attempt.correct == p.correct)
+        total = await self.session.scalar(select(func.count()).select_from(stmt.subquery()))
+        newest = stmt.order_by(Attempt.answered_at.desc(), Attempt.id.desc())
+        items = await self.session.scalars(newest.limit(p.limit).offset(p.offset))
+        return list(items), total or 0

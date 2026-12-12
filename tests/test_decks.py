@@ -7,6 +7,7 @@ PUBLIC = {
     "id",
     "owner_id",
     "title",
+    "settings",
     "description",
     "daily_goal",
     "new_per_day",

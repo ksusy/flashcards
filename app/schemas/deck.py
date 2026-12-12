@@ -20,6 +20,10 @@ Description = Annotated[str, Field(max_length=500, examples=["Дієслова �
 DailyGoal = Annotated[int, Field(ge=1, le=500)]
 # 0 дозволено: день лише повторень без нових карток
 NewPerDay = Annotated[int, Field(ge=0, le=100)]
+# довільні налаштування клієнта (тема, голос озвучення); 20 ключів досить, більше — зловживання
+Prefs = Annotated[
+    dict[str, str | int | float | bool], Field(max_length=20, examples=[{"theme": "dark"}])
+]
 
 
 def squash(value: Any) -> Any:
@@ -37,6 +41,7 @@ class DeckBase(BaseModel):
     description: Description = ""
     daily_goal: DailyGoal = 20
     new_per_day: NewPerDay = 10
+    settings: Prefs = {}
 
 
 class DeckCreate(DeckBase):
@@ -57,6 +62,7 @@ class DeckUpdate(BaseModel):
     description: Description | None = None
     daily_goal: DailyGoal | None = None
     new_per_day: NewPerDay | None = None
+    settings: Prefs | None = None
     archived: bool | None = None
 
     _squash_title = field_validator("title", mode="before")(squash)
@@ -83,6 +89,10 @@ class DeckPublic(DeckBase):
     owner_id: int
     archived: bool
     created_at: datetime
+
+
+class DeckListItem(DeckPublic):
+    cards_count: int
 
 
 class DeckQuery(PageQuery):

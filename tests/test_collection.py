@@ -3,6 +3,8 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import ANN, BOB
 
@@ -60,8 +62,15 @@ async def test_sort_and_stable_pages(client: AsyncClient) -> None:
     assert r.json()["total"] == 4
 
 
-async def test_filters_archived_false_and_created_after(client: AsyncClient) -> None:
+async def test_filters_archived_false_and_created_after(
+    client: AsyncClient, session: AsyncSession
+) -> None:
     first, second = await seed(client, "old", "new")
+    # тест — одна транзакція, а now() — час її початку: «стару» колоду зсуваємо в минуле
+    old = "update decks set created_at = created_at - interval '1 day' where id = :id"
+    async with session.begin():
+        await session.execute(text(old), {"id": first["id"]})
+    first = (await client.get(f"{URL}/{first['id']}", headers=ANN)).json()
     await client.patch(f"{URL}/{first['id']}", json={"archived": True}, headers=ANN)
     active = await client.get(URL, params={"archived": False}, headers=ANN)
     assert [d["title"] for d in active.json()["items"]] == ["new"]

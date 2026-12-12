@@ -1,0 +1,32 @@
+$ uv run pytest tests/test_repositories.py tests/test_decks.py tests/test_collection.py --durations=0 -vv -p no:warnings  (рядки call)
+0.15s call     tests/test_collection.py::test_filters_archived_false_and_created_after
+0.11s call     tests/test_collection.py::test_sort_and_stable_pages
+0.08s call     tests/test_decks.py::test_limit_bounds
+0.08s call     tests/test_decks.py::test_admin_router_is_protected
+0.07s call     tests/test_decks.py::test_list_filters_by_q
+0.07s call     tests/test_decks.py::test_delete_is_204_without_body
+0.05s call     tests/test_repositories.py::test_deck_page_sees_only_owner_and_sorts
+0.05s call     tests/test_decks.py::test_patch_explicit_null_is_422
+0.05s call     tests/test_decks.py::test_create_returns_201_location_and_public_fields
+0.05s call     tests/test_decks.py::test_patch_keeps_unsent_fields
+0.05s call     tests/test_decks.py::test_model_validator_new_not_above_goal
+0.04s call     tests/test_collection.py::test_collection_shows_only_own
+0.04s call     tests/test_decks.py::test_patch_checks_rule_against_stored_value
+0.04s call     tests/test_decks.py::test_duplicate_title_is_409
+0.03s call     tests/test_collection.py::test_edge_query_is_200[params0]
+0.03s call     tests/test_collection.py::test_edge_query_is_200[params1]
+0.03s call     tests/test_decks.py::test_title_is_normalized
+0.02s call     tests/test_collection.py::test_envelope_and_empty_result
+0.02s call     tests/test_collection.py::test_bad_query_is_422[limit-101]
+0.02s call     tests/test_collection.py::test_bad_query_is_422[unknown-param]
+0.02s call     tests/test_collection.py::test_bad_query_is_422[limit-ceiling]
+0.02s call     tests/test_collection.py::test_bad_query_is_422[naive-datetime]
+0.02s call     tests/test_decks.py::test_unknown_id_is_404
+0.02s call     tests/test_collection.py::test_bad_query_is_422[limit-0]
+0.02s call     tests/test_decks.py::test_owner_id_in_body_is_rejected
+0.02s call     tests/test_decks.py::test_bounds_give_422_with_all_fields
+0.02s call     tests/test_collection.py::test_bad_query_is_422[sort-injection]
+0.02s call     tests/test_collection.py::test_bad_query_is_422[negative-offset]
+0.02s call     tests/test_collection.py::test_bad_query_is_422[offset-10001]
+0.01s call     tests/test_decks.py::test_no_user_header_is_401
+============================= 30 passed in 2.87s ==============================

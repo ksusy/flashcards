@@ -13,9 +13,9 @@ router = APIRouter(
 
 @router.delete("/cards/{card_id}", status_code=204)
 async def remove_card(card_id: int, cards: Cards) -> None:
-    cards.delete(card_id, None)
+    await cards.delete(card_id, None)
 
 
 @router.delete("/decks/{deck_id}", status_code=204)
 async def remove_deck(deck_id: int, decks: Decks) -> None:
-    decks.delete(deck_id, None)
+    await decks.delete(deck_id, None)

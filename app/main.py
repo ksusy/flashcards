@@ -6,11 +6,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
 
 from app.api import admin, attempts, cards, decks, system
 from app.core.config import settings
 from app.core.db import engine
-from app.repositories.memory import seeded_store
 from app.services.errors import Conflict
 
 log = logging.getLogger("uvicorn.error")
@@ -30,7 +30,6 @@ async def watchdog(threshold: float, interval: float = 0.05) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     log.info("lifespan: start")
-    app.state.store = seeded_store()
     task = asyncio.create_task(watchdog(0.1))
     yield
     task.cancel()
@@ -58,3 +57,21 @@ async def process_time(
 async def on_conflict(request: Request, exc: Conflict) -> JSONResponse:
     # правило предметної області порушене поточним станом: 409 з будь-якого маршруту
     return JSONResponse({"detail": str(exc)}, status_code=409)
+
+
+# порушене обмеження бази -> зрозуміла відмова; невідоме обмеження — помилка коду, лишається 500
+CONFLICTS = {
+    "uq_decks_owner_title": "колода з такою назвою вже є",
+    "ck_decks_new_within_goal": "new_per_day не може перевищувати daily_goal",
+    "uq_cards_deck_front": "у колоді вже є картка з таким питанням",
+    "uq_attempts_user_key": "Idempotency-Key уже використано",
+}
+
+
+@app.exception_handler(IntegrityError)
+async def on_integrity(request: Request, exc: IntegrityError) -> JSONResponse:
+    # asyncpg кладе ім'я обмеження у виняток-причину
+    name = getattr(getattr(exc.orig, "__cause__", None), "constraint_name", None)
+    if name not in CONFLICTS:
+        raise exc
+    return JSONResponse({"detail": CONFLICTS[name]}, status_code=409)

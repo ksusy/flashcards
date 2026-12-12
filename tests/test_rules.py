@@ -1,4 +1,6 @@
 from httpx import AsyncClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.conftest import ANN, BOB
 
@@ -47,3 +49,16 @@ async def test_foreign_objects_are_404(client: AsyncClient) -> None:
     # чужий DELETE нічого не видаляє, хоч і відповідає 204
     assert (await client.delete(f"/api/v1/decks/{deck_id}", headers=BOB)).status_code == 204
     assert (await client.get(f"/api/v1/decks/{deck_id}", headers=ANN)).status_code == 200
+
+
+async def test_conflict_after_insert_rolls_back(client: AsyncClient, session: AsyncSession) -> None:
+    deck_id, _ = await deck_with_card(client)
+    count = text("select count(*) from cards")
+    async with session.begin():
+        before = await session.scalar(count)
+    # INSERT уже надіслано (flush), унікальний індекс відмовив — увесь запит відкочено
+    dup = {"front": "run", "back": "інше"}
+    r = await client.post(f"/api/v1/decks/{deck_id}/cards", json=dup, headers=ANN)
+    assert r.status_code == 409
+    async with session.begin():
+        assert await session.scalar(count) == before

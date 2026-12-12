@@ -1,57 +1,65 @@
-from collections.abc import Callable
-from types import SimpleNamespace
 from typing import Any
 
-from app.repositories.memory import Store
+from sqlalchemy import delete, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import Card, Deck
 from app.schemas.deck import DeckQuery
 
 # білий список сортувань: клієнт обирає ключ, а не колонку
-SORTS: dict[str, Callable[[SimpleNamespace], Any]] = {
-    "title": lambda d: d.title.casefold(),
-    "created_at": lambda d: d.created_at,
-}
+SORTS = {"title": func.lower(Deck.title), "created_at": Deck.created_at}
 
 
 class DeckRepo:
-    def __init__(self, store: Store) -> None:
-        self.rows = store.rows("decks")
-        self.store = store
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
 
-    def add(self, owner_id: int, data: dict[str, Any]) -> SimpleNamespace:
-        return self.store.insert("decks", owner_id=owner_id, archived=False, **data)
-
-    def get(self, deck_id: int, owner_id: int) -> SimpleNamespace | None:
-        # умова власника разом з умовою на id: чужа колода не відрізняється від відсутньої
-        deck = self.rows.get(deck_id)
-        return deck if deck and deck.owner_id == owner_id else None
-
-    def by_title(self, owner_id: int, title: str) -> SimpleNamespace | None:
-        key = title.casefold()
-        return next(
-            (d for d in self.rows.values() if d.owner_id == owner_id and d.title.casefold() == key),
-            None,
-        )
-
-    def page(self, owner_id: int, p: DeckQuery) -> tuple[list[SimpleNamespace], int]:
-        found = [
-            d
-            for d in self.rows.values()
-            if d.owner_id == owner_id
-            and (p.q is None or p.q.casefold() in d.title.casefold())
-            and (p.archived is None or d.archived == p.archived)
-            and (p.created_after is None or d.created_at > p.created_after)
-        ]
-        key = SORTS[p.sort.lstrip("-")]
-        # id у хвості ключа: стабільний порядок для однакових значень
-        found.sort(key=lambda d: (key(d), d.id), reverse=p.sort.startswith("-"))
-        return found[p.offset : p.offset + p.limit], len(found)
-
-    def update(self, deck: SimpleNamespace, fields: dict[str, Any]) -> SimpleNamespace:
-        vars(deck).update(fields)
+    async def add(self, owner_id: int, data: dict[str, Any]) -> Deck:
+        deck = Deck(owner_id=owner_id, **data)
+        self.session.add(deck)
+        await self.session.flush()  # id для Location; дубль назви падає тут, а не після відповіді
         return deck
 
-    def delete(self, deck_id: int, owner_id: int | None) -> None:
-        # owner_id=None — модерація: будь-яка колода
-        deck = self.rows.get(deck_id)
-        if deck and owner_id in (None, deck.owner_id):
-            del self.rows[deck_id]
+    async def get(self, deck_id: int, owner_id: int) -> Deck | None:
+        # умова власника в запиті: чужа колода не відрізняється від відсутньої
+        stmt = select(Deck).where(Deck.id == deck_id, Deck.owner_id == owner_id)
+        return await self.session.scalar(stmt)
+
+    async def page(self, owner_id: int, p: DeckQuery) -> tuple[list[tuple[Deck, int]], int]:
+        where = [Deck.owner_id == owner_id]
+        if p.q:
+            where.append(Deck.title.icontains(p.q, autoescape=True))
+        if p.archived is not None:
+            where.append(
+                Deck.archived_at.is_not(None) if p.archived else Deck.archived_at.is_(None)
+            )
+        if p.created_after:
+            where.append(Deck.created_at > p.created_after)
+        col = SORTS[p.sort.lstrip("-")]
+        # id у хвості: стабільний порядок для однакових значень
+        order = (col.desc(), Deck.id.desc()) if p.sort.startswith("-") else (col, Deck.id)
+        total = await self.session.scalar(select(func.count()).select_from(Deck).where(*where))
+        stmt = select(Deck).where(*where).order_by(*order).limit(p.limit).offset(p.offset)
+        decks = list(await self.session.scalars(stmt))
+        rows = []
+        for deck in decks:
+            count = await self.session.scalar(select(func.count()).where(Card.deck_id == deck.id))
+            rows.append((deck, count or 0))
+        return rows, total or 0
+
+    async def update(self, deck: Deck, fields: dict[str, Any]) -> Deck:
+        if "archived" in fields:
+            # момент архівації ставить база: один годинник для всіх процесів
+            fields["archived_at"] = func.now() if fields.pop("archived") else None
+        for name, value in fields.items():
+            setattr(deck, name, value)
+        await self.session.flush()
+        await self.session.refresh(deck)  # archived_at з бази, а не SQL-вираз
+        return deck
+
+    async def delete(self, deck_id: int, owner_id: int | None) -> None:
+        # owner_id=None — модерація: будь-яка колода; картки видаляє ON DELETE CASCADE
+        stmt = delete(Deck).where(Deck.id == deck_id)
+        if owner_id is not None:
+            stmt = stmt.where(Deck.owner_id == owner_id)
+        await self.session.execute(stmt)

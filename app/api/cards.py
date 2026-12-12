@@ -18,7 +18,7 @@ async def create_card(
     user: CurrentUser,
     response: Response,
 ) -> CardPublic:
-    card = cards.create(or_404(decks.get(deck_id, user.id), "колоду"), data)
+    card = await cards.create(or_404(await decks.get(deck_id, user.id), "колоду"), data)
     response.headers["Location"] = f"/api/v1/cards/{card.id}"
     return CardPublic.model_validate(card)
 
@@ -27,21 +27,21 @@ async def create_card(
 async def list_deck_cards(
     deck_id: int, decks: Decks, cards: Cards, user: CurrentUser, p: Annotated[PageQuery, Query()]
 ) -> Page[CardPublic]:
-    or_404(decks.get(deck_id, user.id), "колоду")
+    or_404(await decks.get(deck_id, user.id), "колоду")
     query = CardQuery(deck_id=deck_id, limit=p.limit, offset=p.offset)
-    return Page[CardPublic].of(*cards.page(user.id, query), query)
+    return Page[CardPublic].of(*await cards.page(user.id, query), query)
 
 
 @router.get("/cards")
 async def list_cards(
     cards: Cards, user: CurrentUser, p: Annotated[CardQuery, Query()]
 ) -> Page[CardPublic]:
-    return Page[CardPublic].of(*cards.page(user.id, p), p)
+    return Page[CardPublic].of(*await cards.page(user.id, p), p)
 
 
 @router.get("/cards/{card_id}", responses=codes(404))
 async def get_card(card_id: int, cards: Cards, user: CurrentUser) -> CardPublic:
-    return CardPublic.model_validate(or_404(cards.get(card_id, user.id), "картку"))
+    return CardPublic.model_validate(or_404(await cards.get(card_id, user.id), "картку"))
 
 
 @router.patch("/cards/{card_id}", responses=codes(400, 404, 409))
@@ -51,11 +51,11 @@ async def patch_card(
     fields = data.model_dump(exclude_unset=True)
     if not fields:
         raise HTTPException(400, "порожнє тіло запиту")
-    card = or_404(cards.get(card_id, user.id), "картку")
-    deck = or_404(decks.get(card.deck_id, user.id), "колоду")
-    return CardPublic.model_validate(cards.update(card, deck, fields))
+    card = or_404(await cards.get(card_id, user.id), "картку")
+    deck = or_404(await decks.get(card.deck_id, user.id), "колоду")
+    return CardPublic.model_validate(await cards.update(card, deck, fields))
 
 
 @router.delete("/cards/{card_id}", status_code=204)
 async def delete_card(card_id: int, cards: Cards, user: CurrentUser) -> None:
-    cards.delete(card_id, user.id)
+    await cards.delete(card_id, user.id)

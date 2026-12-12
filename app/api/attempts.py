@@ -24,9 +24,9 @@ async def create_attempt(
     response: Response,
     idempotency_key: Annotated[str | None, Header(min_length=1, max_length=100)] = None,
 ) -> AttemptPublic:
-    card = or_404(cards.get(data.card_id, user.id), "картку")
-    deck = or_404(decks.get(card.deck_id, user.id), "колоду")
-    attempt = attempts.create(user.id, deck, data, idempotency_key)
+    card = or_404(await cards.get(data.card_id, user.id), "картку")
+    deck = or_404(await decks.get(card.deck_id, user.id), "колоду")
+    attempt = await attempts.create(user.id, deck, data, idempotency_key)
     response.headers["Location"] = f"/api/v1/attempts/{attempt.id}"
     return AttemptPublic.model_validate(attempt)
 
@@ -35,9 +35,9 @@ async def create_attempt(
 async def list_attempts(
     attempts: Attempts, user: CurrentUser, p: Annotated[AttemptQuery, Query()]
 ) -> Page[AttemptPublic]:
-    return Page[AttemptPublic].of(*attempts.page(user.id, p), p)
+    return Page[AttemptPublic].of(*await attempts.page(user.id, p), p)
 
 
 @router.get("/{attempt_id}", responses=codes(404))
 async def get_attempt(attempt_id: int, attempts: Attempts, user: CurrentUser) -> AttemptPublic:
-    return AttemptPublic.model_validate(or_404(attempts.get(attempt_id, user.id), "спробу"))
+    return AttemptPublic.model_validate(or_404(await attempts.get(attempt_id, user.id), "спробу"))
