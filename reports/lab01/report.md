@@ -87,7 +87,8 @@ X-Process-Time збирає `locustfile.py` з кожної відповіді, 
   Одиничний запит без навантаження: X-Process-Time 201 мс ([single.txt](../../measurements/single.txt)).
 - /async (async_2): навантажувач p50 = 220 мс, p95 = 220 мс; X-Process-Time p50 = 208.5 мс, p95 = 214.1 мс.
 - /hash (hash_1): навантажувач p50 = 1900 мс, p95 = 8293 мс; X-Process-Time p50 = 1561 мс, p95 = 7944 мс.
-  Без навантаження: X-Process-Time 227–265 мс, X-CPU-Share 0.95–1.01.
+  Без навантаження: X-Process-Time 227–265 мс, X-CPU-Share 0.95–1.01 (рахувалось через `process_time`; після
+  рев'ю — `thread_time`, CPU лише свого потоку: 0.89–1.05, похибка від кроку таймера Windows 15.6 мс).
 - /hash-thread (hash_thread_2): навантажувач p50 = 1600 мс; X-Process-Time p50 = 1593 мс.
 - канарка /health ([canary_idle](../../measurements/canary_idle.txt)) без навантаження: p50 = 3.2 мс, max = 28.3 мс;
 - канарка під /sync ([canary_sync](../../measurements/canary_sync.txt)): p50 = 558 мс, p95 = 790 мс, max = 804 мс;
@@ -145,7 +146,12 @@ X-Process-Time збирає `locustfile.py` з кожної відповіді, 
 Поодинокі великі значення сторожа (до 30 с, зокрема двічі під /hash-thread) окремо не відтворювались, причину
 не встановлено. На висновки вони не впливають, але в сирих даних є.
 
-## 8. Сирі дані (каталог measurements)
+## 8. Перевірка з чистого клону
+
+`git clone -b lab-01 <репозиторій> clone01 && cd clone01 && uv sync && uv run uvicorn app.main:app --port 8001`,
+потім `curl localhost:8001/health` → `{"status":"ok"} 200`. У `git ls-files` 43 файли, жодного з `.venv`.
+
+## 9. Сирі дані (каталог measurements)
 
 - [env.txt](../../measurements/env.txt) — умови; [locustfile.py](../../measurements/locustfile.py), [canary.py](../../measurements/canary.py), [summarize.py](../../measurements/summarize.py) — інструменти
 - sync_1..3, async_1..3 — шість основних файлів; async_seriesA_1..3, async_seriesB_1..3, async_seriesB_diag — відкинуті серії

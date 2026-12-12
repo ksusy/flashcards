@@ -12,28 +12,28 @@
 7. Яка команда ставить залежності з lock-файла? — `uv sync`; глобальний pip не відтворюється на чужій машині.
 
 ## Кроки
-- [ ] 1. pyproject.toml + uv.lock: fastapi, uvicorn[standard], httpx; dev: ruff, mypy, pytest, locust
-- [ ] 2. .gitignore, README (предметна область + рівно дві команди), гілка lab-01
-- [ ] 3. app/main.py: /health, /sync (async def + time.sleep), /async, title з предметною областю
-- [ ] 4. Middleware X-Process-Time (perf_counter, мс), перевірка curl на /sync і /async
-- [ ] 5. measurements/env.txt ДО вимірювання (ядра, ОС, Python, locust, воркери, фон)
-- [ ] 6. Передбачення в report.md ДО вимірювання
-- [ ] 7. Навантаження: /sync 60 с ×3, /async 30 с ×3, 50 клієнтів, 4 воркери; лише 200, без помилок
-- [ ] 8. /hash: pbkdf2_hmac з підібраними ітераціями (~0.2 с), X-CPU-Share; сторож циклу подій у lifespan; навантаження /hash
-- [ ] 9. Канарка /health раз на секунду під навантаженням /sync і /async
-- [ ] 10. report.md: списки rps/p50/p95/p99, медіана й розкид, Літтл, два годинники, два абзаци пояснення
-- [ ] 11. ruff, mypy, pytest; ponytail-review
-- [ ] 12. Чистий клон: `uv sync`, `uv run uvicorn ...`, /health = 200
-- [ ] 13. lab01-explain.md, PROGRESS.md
+- [x] 1. pyproject.toml + uv.lock: fastapi, uvicorn[standard], httpx; dev: ruff, mypy, pytest, locust
+- [x] 2. .gitignore, README (предметна область + рівно дві команди), гілка lab-01
+- [x] 3. app/main.py: /health, /sync (async def + time.sleep), /async, title з предметною областю
+- [x] 4. Middleware X-Process-Time (perf_counter, мс), перевірка curl на /sync і /async
+- [x] 5. measurements/env.txt ДО вимірювання (ядра, ОС, Python, locust, воркери, фон)
+- [x] 6. Передбачення в report.md ДО вимірювання
+- [x] 7. Навантаження: /sync 60 с ×3, /async 30 с ×3, 50 клієнтів, 4 воркери; лише 200, без помилок
+- [x] 8. /hash: pbkdf2_hmac з підібраними ітераціями (~0.2 с), X-CPU-Share; сторож циклу подій у lifespan; навантаження /hash
+- [x] 9. Канарка /health раз на секунду під навантаженням /sync і /async
+- [x] 10. report.md: списки rps/p50/p95/p99, медіана й розкид, Літтл, два годинники, два абзаци пояснення
+- [x] 11. ruff, mypy, pytest; ponytail-review
+- [x] 12. Чистий клон: `uv sync`, `uv run uvicorn ...`, /health = 200
+- [x] 13. lab01-explain.md, PROGRESS.md
 
 ## Вимоги до звіту
-- [ ] Гілка lab-01, README з предметною областю й двома командами
-- [ ] Умови досліду: ядра, Python, версія навантажувача, воркери, фон
-- [ ] Передбачення для /sync і /async з арифметикою, записані до вимірювання
-- [ ] rps і p50/p95/p99 для трьох маршрутів списками, медіанний запуск і розкид
-- [ ] Два годинники: навантажувач vs X-Process-Time, канарка /health під /sync і /async, висновок про чергу
-- [ ] Абзац зі словами «цикл подій», «потік», «черга»; окремий абзац про /hash
-- [ ] measurements: 6 файлів /sync і /async, окремі /hash, env.txt; посилання зі звіту
+- [x] Гілка lab-01, README з предметною областю й двома командами
+- [x] Умови досліду: ядра, Python, версія навантажувача, воркери, фон
+- [x] Передбачення для /sync і /async з арифметикою, записані до вимірювання
+- [x] rps і p50/p95/p99 для трьох маршрутів списками, медіанний запуск і розкид
+- [x] Два годинники: навантажувач vs X-Process-Time, канарка /health під /sync і /async, висновок про чергу
+- [x] Абзац зі словами «цикл подій», «потік», «черга»; окремий абзац про /hash
+- [x] measurements: 6 файлів /sync і /async, окремі /hash, env.txt; посилання зі звіту
 
 ## Типові помилки (перевірити, що не допущені)
 - /sync через `def` замість `async def`
@@ -44,3 +44,18 @@
 - .venv чи кеші в git
 - середнє замість процентилів
 - ітерації pbkdf2 не підібрані під машину
+
+## Результати перевірок
+1. `uv run python -c "import fastapi; print(fastapi.__version__)"` → 0.168.1; uv.lock у git.
+2. `git ls-files | wc -l` → 43, жодного файла з .venv.
+3–4. curl: /health `{"status":"ok"}`; /async 0.212 с; X-Process-Time /sync 201.2, /async 206.0, /health 0.7.
+5. measurements/env.txt закомічено до вимірювань (коміт 01:02, сирі звіти — 01:47).
+6. Передбачення в report.md у тому самому коміті, до вимірювань.
+7. /sync 19.45–19.67 rps; /async (основна серія) 227.91–228.60 rps; усі коди 200, fails=0. Перша серія /async
+   мала розкид 26 % через фон; повторено, причину знайдено законом Літтла (див. report.md, розділ 4).
+8. X-CPU-Share 0.95–1.01; сторож: /hash 126–262 рядки за 30 с, /hash-thread 1–5.
+9. Канарка: без навантаження p50 3.2 мс; під /sync 558 мс; під /async 3.5 мс; під /hash p95 7.9 с.
+10. report.md: усі розділи; Літтл через Avg ≤ 50 для всіх маршрутів.
+11. ruff ok, mypy ok (app, tests, measurements), pytest 3 passed. ponytail-review: 1 зауваження (process_time →
+    thread_time), виправлено.
+12. Чистий клон: `uv sync`, `uv run uvicorn app.main:app --port 8001`, /health 200.
