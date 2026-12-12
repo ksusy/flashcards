@@ -1,7 +1,9 @@
 from datetime import datetime
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.schemas.common import PageQuery
 
 # назва вміщується в один рядок списку колод на телефоні
 Title = Annotated[str, Field(min_length=1, max_length=100, examples=["Іспанська A1"])]
@@ -48,6 +50,7 @@ class DeckUpdate(BaseModel):
     description: Description | None = None
     daily_goal: DailyGoal | None = None
     new_per_day: NewPerDay | None = None
+    archived: bool | None = None
 
     _squash_title = field_validator("title", mode="before")(squash)
 
@@ -71,4 +74,12 @@ class DeckPublic(DeckBase):
 
     id: int
     owner_id: int
+    archived: bool
     created_at: datetime
+
+
+class DeckQuery(PageQuery):
+    q: str | None = Field(None, max_length=100, description="підрядок назви, без регістру")
+    archived: bool | None = None
+    created_after: datetime | None = None
+    sort: Literal["title", "-title", "created_at", "-created_at"] = "created_at"

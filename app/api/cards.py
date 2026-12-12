@@ -1,32 +1,61 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
+from typing import Annotated
 
-from app.api.deps import Cards, Decks, Page, current_user
-from app.schemas.card import CardCreate, CardPublic
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+
+from app.api.deps import Cards, CurrentUser, Decks, current_user, or_404
+from app.schemas.card import CardCreate, CardPublic, CardQuery, CardUpdate
+from app.schemas.common import Page, PageQuery
 
 router = APIRouter(tags=["cards"], dependencies=[Depends(current_user)])
 
 
 @router.post("/decks/{deck_id}/cards", status_code=201)
 async def create_card(
-    deck_id: int, data: CardCreate, decks: Decks, cards: Cards, response: Response
+    deck_id: int,
+    data: CardCreate,
+    decks: Decks,
+    cards: Cards,
+    user: CurrentUser,
+    response: Response,
 ) -> CardPublic:
-    if decks.get(deck_id) is None:
-        raise HTTPException(404, "колоду не знайдено")
-    card = cards.create(deck_id, data)
+    card = cards.create(or_404(decks.get(deck_id, user.id), "колоду"), data)
     response.headers["Location"] = f"/api/v1/cards/{card.id}"
     return CardPublic.model_validate(card)
 
 
 @router.get("/decks/{deck_id}/cards")
-async def list_deck_cards(deck_id: int, decks: Decks, cards: Cards, page: Page) -> list[CardPublic]:
-    if decks.get(deck_id) is None:
-        raise HTTPException(404, "колоду не знайдено")
-    return [CardPublic.model_validate(c) for c in cards.by_deck(deck_id, page.limit, page.offset)]
+async def list_deck_cards(
+    deck_id: int, decks: Decks, cards: Cards, user: CurrentUser, p: Annotated[PageQuery, Query()]
+) -> Page[CardPublic]:
+    or_404(decks.get(deck_id, user.id), "колоду")
+    query = CardQuery(deck_id=deck_id, limit=p.limit, offset=p.offset)
+    return Page[CardPublic].of(*cards.page(user.id, query), query)
+
+
+@router.get("/cards")
+async def list_cards(
+    cards: Cards, user: CurrentUser, p: Annotated[CardQuery, Query()]
+) -> Page[CardPublic]:
+    return Page[CardPublic].of(*cards.page(user.id, p), p)
 
 
 @router.get("/cards/{card_id}")
-async def get_card(card_id: int, cards: Cards) -> CardPublic:
-    card = cards.get(card_id)
-    if card is None:
-        raise HTTPException(404, "картку не знайдено")
-    return CardPublic.model_validate(card)
+async def get_card(card_id: int, cards: Cards, user: CurrentUser) -> CardPublic:
+    return CardPublic.model_validate(or_404(cards.get(card_id, user.id), "картку"))
+
+
+@router.patch("/cards/{card_id}")
+async def patch_card(
+    card_id: int, data: CardUpdate, cards: Cards, decks: Decks, user: CurrentUser
+) -> CardPublic:
+    fields = data.model_dump(exclude_unset=True)
+    if not fields:
+        raise HTTPException(400, "порожнє тіло запиту")
+    card = or_404(cards.get(card_id, user.id), "картку")
+    deck = or_404(decks.get(card.deck_id, user.id), "колоду")
+    return CardPublic.model_validate(cards.update(card, deck, fields))
+
+
+@router.delete("/cards/{card_id}", status_code=204)
+async def delete_card(card_id: int, cards: Cards, user: CurrentUser) -> None:
+    cards.delete(card_id, user.id)

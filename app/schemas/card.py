@@ -1,6 +1,8 @@
-from typing import Annotated
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.schemas.common import PageQuery
 
 # питання має вміститися на одну сторону картки
 Front = Annotated[str, Field(min_length=1, max_length=300, examples=["to run"])]
@@ -15,6 +17,21 @@ class CardCreate(BaseModel):
     back: Back
 
 
+class CardUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    front: Front | None = None
+    back: Back | None = None
+
+    @field_validator("*")
+    @classmethod
+    def no_null(cls, value: Any) -> Any:
+        # явний null затер би обов'язкове поле
+        if value is None:
+            raise ValueError("null не дозволено: поле можна лише не надсилати")
+        return value
+
+
 class CardPublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -22,3 +39,7 @@ class CardPublic(BaseModel):
     deck_id: int
     front: str
     back: str
+
+
+class CardQuery(PageQuery):
+    deck_id: int | None = None

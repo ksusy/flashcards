@@ -3,12 +3,13 @@ from collections.abc import AsyncIterator
 from types import SimpleNamespace
 from typing import Annotated
 
-from fastapi import Depends, Header, HTTPException, Query, Request
-from pydantic import BaseModel
+from fastapi import Depends, Header, HTTPException, Request
 
+from app.repositories.attempt import AttemptRepo
 from app.repositories.card import CardRepo
 from app.repositories.deck import DeckRepo
 from app.repositories.memory import Store
+from app.services.attempt import AttemptService
 from app.services.card import CardService
 from app.services.deck import DeckService
 
@@ -32,11 +33,12 @@ async def get_decks(store: StoreDep) -> AsyncIterator[DeckService]:
         log.debug("deck repo released")
 
 
-async def get_cards(store: StoreDep) -> AsyncIterator[CardService]:
-    try:
-        yield CardService(CardRepo(store))
-    finally:
-        log.debug("card repo released")
+async def get_cards(store: StoreDep) -> CardService:
+    return CardService(CardRepo(store))
+
+
+async def get_attempts(store: StoreDep) -> AttemptService:
+    return AttemptService(AttemptRepo(store))
 
 
 async def current_user(
@@ -57,19 +59,13 @@ async def require_admin(user: CurrentUser) -> None:
         raise HTTPException(403, "потрібна роль admin")
 
 
-class Pagination(BaseModel):
-    limit: int
-    offset: int
-
-
-async def pagination(
-    limit: Annotated[int, Query(ge=1, le=100)] = 20,
-    # стеля: глибший зсув без пошуку ніхто не гортає, а для БД (ЛР4) він дорогий
-    offset: Annotated[int, Query(ge=0, le=10_000)] = 0,
-) -> Pagination:
-    return Pagination(limit=limit, offset=offset)
+def or_404(obj: SimpleNamespace | None, what: str) -> SimpleNamespace:
+    # чужий і відсутній об'єкт відповідають однаково: перебір id нічого не розкриває
+    if obj is None:
+        raise HTTPException(404, f"{what} не знайдено")
+    return obj
 
 
 Decks = Annotated[DeckService, Depends(get_decks)]
 Cards = Annotated[CardService, Depends(get_cards)]
-Page = Annotated[Pagination, Depends(pagination)]
+Attempts = Annotated[AttemptService, Depends(get_attempts)]

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 
 from app.api.deps import Cards, Decks, require_admin
 
@@ -8,13 +8,9 @@ router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(requir
 
 @router.delete("/cards/{card_id}", status_code=204)
 async def remove_card(card_id: int, cards: Cards) -> None:
-    if cards.get(card_id) is None:
-        raise HTTPException(404, "картку не знайдено")
-    cards.delete(card_id)
+    cards.delete(card_id, None)
 
 
 @router.delete("/decks/{deck_id}", status_code=204)
 async def remove_deck(deck_id: int, decks: Decks) -> None:
-    if decks.get(deck_id) is None:
-        raise HTTPException(404, "колоду не знайдено")
-    decks.delete(deck_id)
+    decks.delete(deck_id, None)

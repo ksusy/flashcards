@@ -5,10 +5,12 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
+from fastapi.responses import JSONResponse
 
-from app.api import admin, cards, decks, system
+from app.api import admin, attempts, cards, decks, system
 from app.core.config import Settings
 from app.repositories.memory import seeded_store
+from app.services.errors import Conflict
 
 log = logging.getLogger("uvicorn.error")
 settings = Settings()  # падає на старті, якщо бракує обов'язкової змінної
@@ -37,7 +39,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.include_router(system.router)
-for module in (decks, cards, admin):
+for module in (decks, cards, attempts, admin):
     app.include_router(module.router, prefix="/api/v1")
 
 
@@ -49,3 +51,9 @@ async def process_time(
     response = await call_next(request)
     response.headers["X-Process-Time"] = f"{(time.perf_counter() - start) * 1000:.1f}"
     return response
+
+
+@app.exception_handler(Conflict)
+async def on_conflict(request: Request, exc: Conflict) -> JSONResponse:
+    # правило предметної області порушене поточним станом: 409 з будь-якого маршруту
+    return JSONResponse({"detail": str(exc)}, status_code=409)

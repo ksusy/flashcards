@@ -2,7 +2,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from app.repositories.deck import DeckRepo
-from app.schemas.deck import DeckCreate, check_new_within_goal
+from app.schemas.deck import DeckCreate, DeckQuery, check_new_within_goal
 from app.services.errors import Conflict
 
 
@@ -15,11 +15,11 @@ class DeckService:
             raise Conflict("колода з такою назвою вже є")
         return self.repo.add(owner_id, data.model_dump())
 
-    def get(self, deck_id: int) -> SimpleNamespace | None:
-        return self.repo.get(deck_id)
+    def get(self, deck_id: int, owner_id: int) -> SimpleNamespace | None:
+        return self.repo.get(deck_id, owner_id)
 
-    def list(self, q: str | None, limit: int, offset: int) -> list[SimpleNamespace]:
-        return self.repo.list(q, limit, offset)
+    def page(self, owner_id: int, query: DeckQuery) -> tuple[list[SimpleNamespace], int]:
+        return self.repo.page(owner_id, query)
 
     def update(self, deck: SimpleNamespace, fields: dict[str, Any]) -> SimpleNamespace:
         title = fields.get("title")
@@ -33,5 +33,5 @@ class DeckService:
             raise Conflict(str(exc)) from exc
         return self.repo.update(deck, fields)
 
-    def delete(self, deck_id: int) -> None:
-        self.repo.delete(deck_id)
+    def delete(self, deck_id: int, owner_id: int | None) -> None:
+        self.repo.delete(deck_id, owner_id)
