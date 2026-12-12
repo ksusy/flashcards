@@ -39,12 +39,18 @@ class DeckRepo:
         # id у хвості: стабільний порядок для однакових значень
         order = (col.desc(), Deck.id.desc()) if p.sort.startswith("-") else (col, Deck.id)
         total = await self.session.scalar(select(func.count()).select_from(Deck).where(*where))
-        stmt = select(Deck).where(*where).order_by(*order).limit(p.limit).offset(p.offset)
-        decks = list(await self.session.scalars(stmt))
-        rows = []
-        for deck in decks:
-            count = await self.session.scalar(select(func.count()).where(Card.deck_id == deck.id))
-            rows.append((deck, count or 0))
+        # потрібне лише число карток: агрегат у тому самому запиті, а не запит на колоду;
+        # outerjoin, бо з join колоди без карток зникли б зі сторінки
+        stmt = (
+            select(Deck, func.count(Card.id))
+            .outerjoin(Card, Card.deck_id == Deck.id)
+            .where(*where)
+            .group_by(Deck.id)
+            .order_by(*order)
+            .limit(p.limit)
+            .offset(p.offset)
+        )
+        rows = [(deck, count) for deck, count in await self.session.execute(stmt)]
         return rows, total or 0
 
     async def update(self, deck: Deck, fields: dict[str, Any]) -> Deck:

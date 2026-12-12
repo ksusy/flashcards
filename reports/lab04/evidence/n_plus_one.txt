@@ -1,0 +1,64 @@
+# N+1 у GET /api/v1/decks?limit=50 (ann: 100 колод по 30 карток). Лог — DB_ECHO=true, один запит.
+# Час — окремий запуск без echo: 3 прогрівні + 20 послідовних запитів, X-Process-Time.
+
+## ДО (коміт 7b111cc: cards_count окремим SELECT на кожну колоду)
+SELECT у лозі: 53  (1 користувач + 1 total + 1 сторінка + 50 count)
+X-Process-Time, мс (20 запитів): 105.6 98.1 97.2 134.7 123.1 133.4 96.2 119.8 126.5 103.5 98.5 106.3 96.3 96.8 110.3 110.6 95.4 146.7 100.7 111.6
+медіана: 105.9 мс
+--- фрагмент логу: перші 6 SELECT ---
+2026-12-16 15:46:47,369 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-16 15:46:47,370 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.role, users.created_at 
+FROM users 
+WHERE users.id = $1::INTEGER
+2026-12-16 15:46:47,370 INFO sqlalchemy.engine.Engine [cached since 0.4308s ago] (2,)
+2026-12-16 15:46:47,374 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1 
+FROM decks 
+WHERE decks.owner_id = $1::INTEGER
+2026-12-16 15:46:47,374 INFO sqlalchemy.engine.Engine [cached since 0.422s ago] (2,)
+2026-12-16 15:46:47,377 INFO sqlalchemy.engine.Engine SELECT decks.id, decks.owner_id, decks.title, decks.description, decks.daily_goal, decks.new_per_day, decks.settings, decks.archived_at, decks.card_slots, decks.created_at 
+FROM decks 
+WHERE decks.owner_id = $1::INTEGER ORDER BY decks.created_at, decks.id 
+ LIMIT $2::INTEGER OFFSET $3::INTEGER
+2026-12-16 15:46:47,377 INFO sqlalchemy.engine.Engine [cached since 0.4186s ago] (2, 50, 0)
+2026-12-16 15:46:47,381 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1 
+FROM cards 
+WHERE cards.deck_id = $1::INTEGER
+2026-12-16 15:46:47,381 INFO sqlalchemy.engine.Engine [cached since 0.4158s ago] (220,)
+2026-12-16 15:46:47,384 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1 
+FROM cards 
+WHERE cards.deck_id = $1::INTEGER
+2026-12-16 15:46:47,385 INFO sqlalchemy.engine.Engine [cached since 0.4192s ago] (219,)
+2026-12-16 15:46:47,387 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1 
+FROM cards 
+WHERE cards.deck_id = $1::INTEGER
+2026-12-16 15:46:47,387 INFO sqlalchemy.engine.Engine [cached since 0.422s ago] (218,)
+... ще 47 таких самих SELECT count(*) FROM cards WHERE cards.deck_id = $1 ...
+--- кінець логу ---
+2026-12-16 15:46:47,492 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1 
+FROM cards 
+WHERE cards.deck_id = $1::INTEGER
+2026-12-16 15:46:47,492 INFO sqlalchemy.engine.Engine [cached since 0.5267s ago] (171,)
+2026-12-16 15:46:47,495 INFO sqlalchemy.engine.Engine COMMIT
+INFO:     127.0.0.1:64922 - "GET /api/v1/decks?limit=50 HTTP/1.1" 200 OK
+
+## ПІСЛЯ (агрегат count(cards.id) з LEFT OUTER JOIN ... GROUP BY decks.id)
+SELECT у лозі: 3
+X-Process-Time, мс (20 запитів): 20.8 32.2 34.4 19.2 21.2 21.5 17.9 20.8 18.9 18.4 19.7 21.8 20.8 20.5 22.1 19.7 18.2 20.9 16.4 18.3
+медіана: 20.6 мс
+--- лог повністю ---
+2026-12-16 15:48:03,667 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-16 15:48:03,668 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.role, users.created_at 
+FROM users 
+WHERE users.id = $1::INTEGER
+2026-12-16 15:48:03,668 INFO sqlalchemy.engine.Engine [cached since 0.4785s ago] (2,)
+2026-12-16 15:48:03,672 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1 
+FROM decks 
+WHERE decks.owner_id = $1::INTEGER
+2026-12-16 15:48:03,673 INFO sqlalchemy.engine.Engine [cached since 0.4605s ago] (2,)
+2026-12-16 15:48:03,676 INFO sqlalchemy.engine.Engine SELECT decks.id, decks.owner_id, decks.title, decks.description, decks.daily_goal, decks.new_per_day, decks.settings, decks.archived_at, decks.card_slots, decks.created_at, count(cards.id) AS count_1 
+FROM decks LEFT OUTER JOIN cards ON cards.deck_id = decks.id 
+WHERE decks.owner_id = $1::INTEGER GROUP BY decks.id ORDER BY decks.created_at, decks.id 
+ LIMIT $2::INTEGER OFFSET $3::INTEGER
+2026-12-16 15:48:03,676 INFO sqlalchemy.engine.Engine [cached since 0.4524s ago] (2, 50, 0)
+2026-12-16 15:48:03,685 INFO sqlalchemy.engine.Engine COMMIT
+INFO:     127.0.0.1:54718 - "GET /api/v1/decks?limit=50 HTTP/1.1" 200 OK
