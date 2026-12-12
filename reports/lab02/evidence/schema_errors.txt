@@ -1,0 +1,8 @@
+$ uv run python -c "from app.schemas.deck import DeckCreate; DeckCreate(title=\"   \", daily_goal=0, owner_id=5)"
+pydantic_core._pydantic_core.ValidationError: 3 validation errors for DeckCreate
+title
+  String should have at least 1 character [type=string_too_short, input_value='', input_type=str]
+daily_goal
+  Input should be greater than or equal to 1 [type=greater_than_equal, input_value=0, input_type=int]
+owner_id
+  Extra inputs are not permitted [type=extra_forbidden, input_value=5, input_type=int]
