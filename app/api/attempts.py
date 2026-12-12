@@ -2,14 +2,19 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Query, Response
 
-from app.api.deps import Attempts, Cards, CurrentUser, Decks, current_user, or_404
+from app.api.deps import Attempts, Cards, CurrentUser, Decks, codes, current_user, or_404
 from app.schemas.attempt import AttemptCreate, AttemptPublic, AttemptQuery
 from app.schemas.common import Page
 
-router = APIRouter(prefix="/attempts", tags=["attempts"], dependencies=[Depends(current_user)])
+router = APIRouter(
+    prefix="/attempts",
+    tags=["attempts"],
+    dependencies=[Depends(current_user)],
+    responses=codes(401),
+)
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, responses=codes(404, 409))
 async def create_attempt(
     data: AttemptCreate,
     attempts: Attempts,
@@ -33,6 +38,6 @@ async def list_attempts(
     return Page[AttemptPublic].of(*attempts.page(user.id, p), p)
 
 
-@router.get("/{attempt_id}")
+@router.get("/{attempt_id}", responses=codes(404))
 async def get_attempt(attempt_id: int, attempts: Attempts, user: CurrentUser) -> AttemptPublic:
     return AttemptPublic.model_validate(or_404(attempts.get(attempt_id, user.id), "спробу"))

@@ -1,6 +1,81 @@
 {
   "components": {
     "schemas": {
+      "AttemptCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "card_id": {
+            "examples": [
+              1
+            ],
+            "minimum": 1.0,
+            "title": "Card Id",
+            "type": "integer"
+          },
+          "correct": {
+            "examples": [
+              true
+            ],
+            "title": "Correct",
+            "type": "boolean"
+          },
+          "response_ms": {
+            "examples": [
+              2300
+            ],
+            "maximum": 600000.0,
+            "minimum": 0.0,
+            "title": "Response Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "card_id",
+          "correct",
+          "response_ms"
+        ],
+        "title": "AttemptCreate",
+        "type": "object"
+      },
+      "AttemptPublic": {
+        "properties": {
+          "answered_at": {
+            "format": "date-time",
+            "title": "Answered At",
+            "type": "string"
+          },
+          "card_id": {
+            "title": "Card Id",
+            "type": "integer"
+          },
+          "correct": {
+            "title": "Correct",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "response_ms": {
+            "title": "Response Ms",
+            "type": "integer"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "card_id",
+          "user_id",
+          "correct",
+          "response_ms",
+          "answered_at"
+        ],
+        "title": "AttemptPublic",
+        "type": "object"
+      },
       "CardCreate": {
         "additionalProperties": false,
         "properties": {
@@ -58,6 +133,45 @@
         "title": "CardPublic",
         "type": "object"
       },
+      "CardUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "back": {
+            "anyOf": [
+              {
+                "examples": [
+                  "бігти"
+                ],
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Back"
+          },
+          "front": {
+            "anyOf": [
+              {
+                "examples": [
+                  "to run"
+                ],
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Front"
+          }
+        },
+        "title": "CardUpdate",
+        "type": "object"
+      },
       "DeckCreate": {
         "additionalProperties": false,
         "properties": {
@@ -102,6 +216,10 @@
       },
       "DeckPublic": {
         "properties": {
+          "archived": {
+            "title": "Archived",
+            "type": "boolean"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -152,6 +270,7 @@
           "title",
           "id",
           "owner_id",
+          "archived",
           "created_at"
         ],
         "title": "DeckPublic",
@@ -160,6 +279,17 @@
       "DeckUpdate": {
         "additionalProperties": false,
         "properties": {
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          },
           "daily_goal": {
             "anyOf": [
               {
@@ -260,6 +390,99 @@
         "title": "Health",
         "type": "object"
       },
+      "Page_AttemptPublic_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AttemptPublic"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[AttemptPublic]",
+        "type": "object"
+      },
+      "Page_CardPublic_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CardPublic"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[CardPublic]",
+        "type": "object"
+      },
+      "Page_DeckPublic_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DeckPublic"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "Page[DeckPublic]",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -355,6 +578,12 @@
           "204": {
             "description": "Successful Response"
           },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
+          },
+          "403": {
+            "description": "потрібна роль admin"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -406,6 +635,12 @@
           "204": {
             "description": "Successful Response"
           },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
+          },
+          "403": {
+            "description": "потрібна роль admin"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -423,7 +658,407 @@
         ]
       }
     },
+    "/api/v1/attempts": {
+      "get": {
+        "operationId": "list_attempts_api_v1_attempts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 10000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "card_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Card Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "correct",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Correct"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-user-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_AttemptPublic_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Attempts",
+        "tags": [
+          "attempts"
+        ]
+      },
+      "post": {
+        "operationId": "create_attempt_api_v1_attempts_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-user-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttemptCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptPublic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
+          },
+          "404": {
+            "description": "об'єкта немає або він належить іншому користувачу"
+          },
+          "409": {
+            "description": "запит суперечить поточному стану (дубль або архівна колода)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Attempt",
+        "tags": [
+          "attempts"
+        ]
+      }
+    },
+    "/api/v1/attempts/{attempt_id}": {
+      "get": {
+        "operationId": "get_attempt_api_v1_attempts__attempt_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "title": "Attempt Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-user-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptPublic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
+          },
+          "404": {
+            "description": "об'єкта немає або він належить іншому користувачу"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Attempt",
+        "tags": [
+          "attempts"
+        ]
+      }
+    },
+    "/api/v1/cards": {
+      "get": {
+        "operationId": "list_cards_api_v1_cards_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 10000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "deck_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Deck Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-user-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CardPublic_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Cards",
+        "tags": [
+          "cards"
+        ]
+      }
+    },
     "/api/v1/cards/{card_id}": {
+      "delete": {
+        "operationId": "delete_card_api_v1_cards__card_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "title": "Card Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-user-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Card",
+        "tags": [
+          "cards"
+        ]
+      },
       "get": {
         "operationId": "get_card_api_v1_cards__card_id__get",
         "parameters": [
@@ -464,6 +1099,12 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
+          },
+          "404": {
+            "description": "об'єкта немає або він належить іншому користувачу"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -479,29 +1120,90 @@
         "tags": [
           "cards"
         ]
+      },
+      "patch": {
+        "operationId": "patch_card_api_v1_cards__card_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "title": "Card Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-user-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardPublic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "порожнє тіло PATCH"
+          },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
+          },
+          "404": {
+            "description": "об'єкта немає або він належить іншому користувачу"
+          },
+          "409": {
+            "description": "запит суперечить поточному стану (дубль або архівна колода)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Card",
+        "tags": [
+          "cards"
+        ]
       }
     },
     "/api/v1/decks": {
       "get": {
         "operationId": "list_decks_api_v1_decks_get",
         "parameters": [
-          {
-            "in": "query",
-            "name": "q",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 100,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Q"
-            }
-          },
           {
             "in": "query",
             "name": "limit",
@@ -527,6 +1229,74 @@
             }
           },
           {
+            "description": "підрядок назви, без регістру",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "підрядок назви, без регістру",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "archived",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Archived"
+            }
+          },
+          {
+            "in": "query",
+            "name": "created_after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Created After"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "created_at",
+              "enum": [
+                "title",
+                "-title",
+                "created_at",
+                "-created_at"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
             "in": "header",
             "name": "x-user-id",
             "required": false,
@@ -548,15 +1318,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/DeckPublic"
-                  },
-                  "title": "Response List Decks Api V1 Decks Get",
-                  "type": "array"
+                  "$ref": "#/components/schemas/Page_DeckPublic_"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
           },
           "422": {
             "content": {
@@ -615,6 +1384,12 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
+          },
+          "409": {
+            "description": "запит суперечить поточному стану (дубль або архівна колода)"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -665,6 +1440,9 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
           },
           "422": {
             "content": {
@@ -721,6 +1499,12 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
+          },
+          "404": {
+            "description": "об'єкта немає або він належить іншому користувачу"
           },
           "422": {
             "content": {
@@ -787,6 +1571,18 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "description": "порожнє тіло PATCH"
+          },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
+          },
+          "404": {
+            "description": "об'єкта немає або він належить іншому користувачу"
+          },
+          "409": {
+            "description": "запит суперечить поточному стану (дубль або архівна колода)"
           },
           "422": {
             "content": {
@@ -864,15 +1660,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/CardPublic"
-                  },
-                  "title": "Response List Deck Cards Api V1 Decks  Deck Id  Cards Get",
-                  "type": "array"
+                  "$ref": "#/components/schemas/Page_CardPublic_"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
+          },
+          "404": {
+            "description": "об'єкта немає або він належить іншому користувачу"
           },
           "422": {
             "content": {
@@ -939,6 +1737,15 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "description": "немає заголовка X-User-Id відомого користувача"
+          },
+          "404": {
+            "description": "об'єкта немає або він належить іншому користувачу"
+          },
+          "409": {
+            "description": "запит суперечить поточному стану (дубль або архівна колода)"
           },
           "422": {
             "content": {

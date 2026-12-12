@@ -1,7 +1,7 @@
 import logging
 from collections.abc import AsyncIterator
 from types import SimpleNamespace
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, Header, HTTPException, Request
 
@@ -57,6 +57,20 @@ CurrentUser = Annotated[SimpleNamespace, Depends(current_user)]
 async def require_admin(user: CurrentUser) -> None:
     if user.role != "admin":
         raise HTTPException(403, "потрібна роль admin")
+
+
+# коди відмов для responses: документ обіцяє рівно те, що кидають маршрути
+ERRORS = {
+    400: "порожнє тіло PATCH",
+    401: "немає заголовка X-User-Id відомого користувача",
+    403: "потрібна роль admin",
+    404: "об'єкта немає або він належить іншому користувачу",
+    409: "запит суперечить поточному стану (дубль або архівна колода)",
+}
+
+
+def codes(*statuses: int) -> dict[int | str, dict[str, Any]]:
+    return {status: {"description": ERRORS[status]} for status in statuses}
 
 
 def or_404(obj: SimpleNamespace | None, what: str) -> SimpleNamespace:

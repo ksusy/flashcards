@@ -2,14 +2,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
-from app.api.deps import Cards, CurrentUser, Decks, current_user, or_404
+from app.api.deps import Cards, CurrentUser, Decks, codes, current_user, or_404
 from app.schemas.card import CardCreate, CardPublic, CardQuery, CardUpdate
 from app.schemas.common import Page, PageQuery
 
-router = APIRouter(tags=["cards"], dependencies=[Depends(current_user)])
+router = APIRouter(tags=["cards"], dependencies=[Depends(current_user)], responses=codes(401))
 
 
-@router.post("/decks/{deck_id}/cards", status_code=201)
+@router.post("/decks/{deck_id}/cards", status_code=201, responses=codes(404, 409))
 async def create_card(
     deck_id: int,
     data: CardCreate,
@@ -23,7 +23,7 @@ async def create_card(
     return CardPublic.model_validate(card)
 
 
-@router.get("/decks/{deck_id}/cards")
+@router.get("/decks/{deck_id}/cards", responses=codes(404))
 async def list_deck_cards(
     deck_id: int, decks: Decks, cards: Cards, user: CurrentUser, p: Annotated[PageQuery, Query()]
 ) -> Page[CardPublic]:
@@ -39,12 +39,12 @@ async def list_cards(
     return Page[CardPublic].of(*cards.page(user.id, p), p)
 
 
-@router.get("/cards/{card_id}")
+@router.get("/cards/{card_id}", responses=codes(404))
 async def get_card(card_id: int, cards: Cards, user: CurrentUser) -> CardPublic:
     return CardPublic.model_validate(or_404(cards.get(card_id, user.id), "картку"))
 
 
-@router.patch("/cards/{card_id}")
+@router.patch("/cards/{card_id}", responses=codes(400, 404, 409))
 async def patch_card(
     card_id: int, data: CardUpdate, cards: Cards, decks: Decks, user: CurrentUser
 ) -> CardPublic:
