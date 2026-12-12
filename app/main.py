@@ -67,10 +67,10 @@ def _hash(text: str) -> str:
 
 @app.get("/hash")
 async def make_hash(text: str, response: Response) -> dict[str, str]:
-    wall0, cpu0 = time.perf_counter(), time.process_time()
+    wall0, cpu0 = time.perf_counter(), time.thread_time()
     digest = _hash(text)
     wall = time.perf_counter() - wall0
-    cpu = time.process_time() - cpu0
+    cpu = time.thread_time() - cpu0
     response.headers["X-CPU-Share"] = f"{cpu / wall:.2f}"
     return {"digest": digest}
 
