@@ -1,0 +1,4 @@
+$ uv run mypy app/
+Success: no issues found in 33 source files
+$ uv run python -c "from app.models import Base; print(sorted(Base.metadata.tables))"
+['attempts', 'cards', 'decks', 'users']
