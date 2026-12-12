@@ -1,0 +1,5 @@
+$ mv .env.example /tmp && uv run python -c "import app.main"
+pydantic_core._pydantic_core.ValidationError: 1 validation error for Settings
+app_name
+  Field required [type=missing, input_value={}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing

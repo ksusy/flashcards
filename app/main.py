@@ -1,5 +1,4 @@
 import asyncio
-import hashlib
 import logging
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -7,10 +6,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 
-WAIT = 0.2  # однакове очікування для /sync і /async
-HASH_ITERATIONS = 260_000  # підібрано під ~0.2 с на машині вимірювання
+from app.api import system
+from app.core.config import Settings
 
 log = logging.getLogger("uvicorn.error")
+settings = Settings()  # падає на старті, якщо бракує обов'язкової змінної
 
 
 async def watchdog(threshold: float, interval: float = 0.05) -> None:
@@ -26,12 +26,15 @@ async def watchdog(threshold: float, interval: float = 0.05) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    log.info("lifespan: start")
     task = asyncio.create_task(watchdog(0.1))
     yield
     task.cancel()
+    log.info("lifespan: stop")
 
 
-app = FastAPI(title="Flashcards: User, Deck, Card, StudyAttempt", lifespan=lifespan)
+app = FastAPI(title=settings.app_name, lifespan=lifespan)
+app.include_router(system.router)
 
 
 @app.middleware("http")
@@ -42,40 +45,3 @@ async def process_time(
     response = await call_next(request)
     response.headers["X-Process-Time"] = f"{(time.perf_counter() - start) * 1000:.1f}"
     return response
-
-
-@app.get("/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
-
-
-@app.get("/sync")
-async def slow_sync() -> dict[str, float]:
-    time.sleep(WAIT)  # навмисно блокує цикл подій: async def не йде в пул потоків
-    return {"waited": WAIT}
-
-
-@app.get("/async")
-async def slow_async() -> dict[str, float]:
-    await asyncio.sleep(WAIT)
-    return {"waited": WAIT}
-
-
-def _hash(text: str) -> str:
-    return hashlib.pbkdf2_hmac("sha256", text.encode(), b"lab01", HASH_ITERATIONS).hex()
-
-
-@app.get("/hash")
-async def make_hash(text: str, response: Response) -> dict[str, str]:
-    wall0, cpu0 = time.perf_counter(), time.thread_time()
-    digest = _hash(text)
-    wall = time.perf_counter() - wall0
-    cpu = time.thread_time() - cpu0
-    response.headers["X-CPU-Share"] = f"{cpu / wall:.2f}"
-    return {"digest": digest}
-
-
-@app.get("/hash-thread")
-async def make_hash_thread(text: str) -> dict[str, str]:
-    # те саме обчислення в окремому потоці: цикл подій лишається вільним
-    return {"digest": await asyncio.to_thread(_hash, text)}
