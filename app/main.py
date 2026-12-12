@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 
-from app.api import decks, system
+from app.api import admin, cards, decks, system
 from app.core.config import Settings
 from app.repositories.memory import seeded_store
 
@@ -37,7 +37,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.include_router(system.router)
-app.include_router(decks.router, prefix="/api/v1")
+for module in (decks, cards, admin):
+    app.include_router(module.router, prefix="/api/v1")
 
 
 @app.middleware("http")

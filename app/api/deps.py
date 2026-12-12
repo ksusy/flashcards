@@ -6,8 +6,10 @@ from typing import Annotated
 from fastapi import Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel
 
+from app.repositories.card import CardRepo
 from app.repositories.deck import DeckRepo
 from app.repositories.memory import Store
+from app.services.card import CardService
 from app.services.deck import DeckService
 
 log = logging.getLogger("uvicorn.error")
@@ -28,6 +30,13 @@ async def get_decks(store: StoreDep) -> AsyncIterator[DeckService]:
     finally:
         # у ЛР4 тут закриватиметься сесія БД; виконується навіть після винятку в обробнику
         log.debug("deck repo released")
+
+
+async def get_cards(store: StoreDep) -> AsyncIterator[CardService]:
+    try:
+        yield CardService(CardRepo(store))
+    finally:
+        log.debug("card repo released")
 
 
 async def current_user(
@@ -61,4 +70,5 @@ async def pagination(
 
 
 Decks = Annotated[DeckService, Depends(get_decks)]
+Cards = Annotated[CardService, Depends(get_cards)]
 Page = Annotated[Pagination, Depends(pagination)]
