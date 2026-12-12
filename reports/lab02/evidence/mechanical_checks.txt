@@ -1,0 +1,38 @@
+$ grep -c minimum/maximum/maxLength docs/openapi.json
+"minimum": 10
+"maximum": 10
+"maxLength": 9
+"minLength": 5
+
+$ grep -rn "@app.get\|@app.post" app/main.py
+(нічого)
+
+$ grep -rnE "\-> (dict|Any)" app/api/
+(нічого)
+
+$ grep -rn "Settings()\|Store(\|DeckRepo(\|CardRepo(\|os.environ" app/api/
+app/api/deps.py:29:        yield DeckService(DeckRepo(store))
+app/api/deps.py:37:        yield CardService(CardRepo(store))
+
+$ grep -rn "HTTPException" app/services app/repositories
+(нічого)
+
+$ grep -rn "request.body()" app/
+(нічого)
+
+# вхідна і вихідна схема кожного маршруту (з docs/openapi.json)
+DELETE /api/v1/admin/cards/{card_id}        204  in=-  out=-
+DELETE /api/v1/admin/decks/{deck_id}        204  in=-  out=-
+GET    /api/v1/cards/{card_id}              200  in=-  out=CardPublic
+GET    /api/v1/decks                        200  in=-  out=list[DeckPublic]
+POST   /api/v1/decks                        201  in=DeckCreate  out=DeckPublic
+DELETE /api/v1/decks/{deck_id}              204  in=-  out=-
+GET    /api/v1/decks/{deck_id}              200  in=-  out=DeckPublic
+PATCH  /api/v1/decks/{deck_id}              200  in=DeckUpdate  out=DeckPublic
+GET    /api/v1/decks/{deck_id}/cards        200  in=-  out=list[CardPublic]
+POST   /api/v1/decks/{deck_id}/cards        201  in=CardCreate  out=CardPublic
+GET    /async                               200  in=-  out=Waited
+GET    /hash                                200  in=-  out=Digest
+GET    /hash-thread                         200  in=-  out=Digest
+GET    /health                              200  in=-  out=Health
+GET    /sync                                200  in=-  out=Waited
