@@ -88,6 +88,7 @@ class DeckPublic(DeckBase):
     id: int
     owner_id: int
     archived: bool
+    card_slots: int
     created_at: datetime
 
 

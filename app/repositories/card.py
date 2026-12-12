@@ -1,6 +1,6 @@
 from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Card, Deck
@@ -37,7 +37,11 @@ class CardRepo:
         return card
 
     async def delete(self, card_id: int, owner_id: int | None) -> None:
-        stmt = delete(Card).where(Card.id == card_id)
+        stmt = delete(Card).where(Card.id == card_id).returning(Card.deck_id)
         if owner_id is not None:
             stmt = stmt.where(Card.deck_id.in_(select(Deck.id).where(Deck.owner_id == owner_id)))
-        await self.session.execute(stmt)
+        deck_id = await self.session.scalar(stmt)
+        if deck_id is not None:
+            # місце повертається в тій самій транзакції, що й видалення
+            slot_back = update(Deck).where(Deck.id == deck_id)
+            await self.session.execute(slot_back.values(card_slots=Deck.card_slots + 1))

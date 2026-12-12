@@ -12,6 +12,7 @@ PUBLIC = {
     "daily_goal",
     "new_per_day",
     "archived",
+    "card_slots",
     "created_at",
 }
 
