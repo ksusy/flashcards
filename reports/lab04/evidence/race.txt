@@ -1,3 +1,6 @@
 $ uv run python -m scripts.race 20   # до виправлення: прочитати -> перевірити -> зменшити в Python
  18 × коди [201, 201], карток 2, card_slots 0
   2 × коди [201, 409], карток 1, card_slots 0
+
+$ uv run python -m scripts.race 20   # після: UPDATE ... WHERE card_slots > 0 RETURNING id
+ 20 × коди [201, 409], карток 1, card_slots 0

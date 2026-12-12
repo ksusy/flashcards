@@ -17,9 +17,8 @@ class CardService:
 
     async def create(self, deck: Deck, data: CardCreate) -> Card:
         ensure_active(deck)
-        if deck.card_slots == 0:
+        if not await self.repo.take_slot(deck.id):
             raise Conflict("у колоді немає вільних місць: ліміт карток вичерпано")
-        deck.card_slots -= 1
         return await self.repo.add(deck.id, data.model_dump())
 
     async def get(self, card_id: int, owner_id: int) -> Card | None:

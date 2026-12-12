@@ -17,6 +17,17 @@ class CardRepo:
         await self.session.flush()
         return card
 
+    async def take_slot(self, deck_id: int) -> bool:
+        # перевірка й зменшення в одному UPDATE: паралельний запит чекає на блокування рядка
+        # і бачить уже зменшене значення, тож останнє місце дістається одному
+        stmt = (
+            update(Deck)
+            .where(Deck.id == deck_id, Deck.card_slots > 0)
+            .values(card_slots=Deck.card_slots - 1)
+            .returning(Deck.id)
+        )
+        return await self.session.scalar(stmt) is not None
+
     async def get(self, card_id: int, owner_id: int) -> Card | None:
         # власник картки — власник її колоди
         stmt = select(Card).join(Card.deck).where(Card.id == card_id, Deck.owner_id == owner_id)
