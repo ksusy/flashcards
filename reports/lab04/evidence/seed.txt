@@ -1,0 +1,2 @@
+$ uv run python -m scripts.seed
+decks=120 cards=3600 attempts=36000
