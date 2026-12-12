@@ -16,16 +16,33 @@ async def seed(client: AsyncClient, *titles: str) -> list[dict[str, Any]]:
 @pytest.mark.parametrize(
     "params",
     [
+        {"limit": 0},
+        {"limit": 101},
         {"limit": 1_000_000},
         {"offset": -1},
+        {"offset": 10_001},
         {"sort": "id; drop table"},
         {"expand": "secret"},
         {"created_after": "2026-01-01T00:00:00"},
     ],
-    ids=["limit-ceiling", "negative-offset", "sort-injection", "unknown-param", "naive-datetime"],
+    ids=[
+        "limit-0",
+        "limit-101",
+        "limit-ceiling",
+        "negative-offset",
+        "offset-10001",
+        "sort-injection",
+        "unknown-param",
+        "naive-datetime",
+    ],
 )
 async def test_bad_query_is_422(client: AsyncClient, params: dict[str, Any]) -> None:
     assert (await client.get(URL, params=params, headers=ANN)).status_code == 422
+
+
+@pytest.mark.parametrize("params", [{"limit": 1}, {"limit": 100, "offset": 10_000}])
+async def test_edge_query_is_200(client: AsyncClient, params: dict[str, Any]) -> None:
+    assert (await client.get(URL, params=params, headers=ANN)).status_code == 200
 
 
 async def test_envelope_and_empty_result(client: AsyncClient) -> None:

@@ -1,4 +1,4 @@
-$ uv run python -m scripts.contract_check   # після виправлення таблиці
+$ uv run python -m scripts.contract_check
 ok   DELETE /api/v1/admin/cards/{card_id}      spec=['204', '401', '403', '422'] table=['204', '401', '403', '422']
 ok   DELETE /api/v1/admin/decks/{deck_id}      spec=['204', '401', '403', '422'] table=['204', '401', '403', '422']
 ok   GET    /api/v1/attempts                   spec=['200', '401', '422'] table=['200', '401', '422']
