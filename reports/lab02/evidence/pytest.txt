@@ -1,0 +1,19 @@
+$ uv run pytest -q
+......................                                                   [100%]
+22 passed in 1.35s
+
+$ uv run pytest -q tests/test_layers.py   # коректний код
+3 passed in 0.04s
+
+# навмисне порушення: дописано "from fastapi import HTTPException" у app/services/deck.py
+$ uv run pytest -q tests/test_layers.py
+______________________ test_layer_imports[app/services] _______________________
+layer = 'app/services'
+E       AssertionError: assert ['app\\servic...TTPException'] == []
+E         Left contains one more item: 'app\\services\\deck.py: from fastapi import HTTPException'
+tests\test_layers.py:25: AssertionError
+FAILED tests/test_layers.py::test_layer_imports[app/services] - AssertionErro...
+1 failed, 2 passed in 0.45s
+
+# порушення прибрано
+3 passed in 0.04s
