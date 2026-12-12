@@ -1,0 +1,15 @@
+DELETE /api/v1/admin/cards/{card_id}
+DELETE /api/v1/admin/decks/{deck_id}
+GET    /api/v1/cards/{card_id}
+GET    /api/v1/decks
+POST   /api/v1/decks
+DELETE /api/v1/decks/{deck_id}
+GET    /api/v1/decks/{deck_id}
+PATCH  /api/v1/decks/{deck_id}
+GET    /api/v1/decks/{deck_id}/cards
+POST   /api/v1/decks/{deck_id}/cards
+GET    /async
+GET    /hash
+GET    /hash-thread
+GET    /health
+GET    /sync
