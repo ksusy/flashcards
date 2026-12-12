@@ -1,0 +1,7 @@
+# рядки сторожа циклу подій (поріг 100 мс) по запусках, з журналу uvicorn
+hash_1 lines= 145 median_ms= 453 max_ms= 30255
+hash_thread_1 lines= 1 median_ms= 107 max_ms= 107
+hash_2 lines= 126 median_ms= 879.5 max_ms= 8706
+hash_thread_2 lines= 5 median_ms= 1001 max_ms= 30157
+hash_3 lines= 262 median_ms= 211.0 max_ms= 8695
+hash_thread_3 lines= 2 median_ms= 4806.0 max_ms= 8541

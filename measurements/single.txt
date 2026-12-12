@@ -1,0 +1,16 @@
+# одиничні запити curl без навантаження (сервер 4 воркери)
+/health: x-process-time: 1.6 total_s=0.005372 
+/health: x-process-time: 3.0 total_s=0.006727 
+/health: x-process-time: 0.5 total_s=0.004057 
+/sync: x-process-time: 201.2 total_s=0.206057 
+/sync: x-process-time: 201.4 total_s=0.205438 
+/sync: x-process-time: 201.1 total_s=0.205666 
+/async: x-process-time: 206.7 total_s=0.210440 
+/async: x-process-time: 216.0 total_s=0.219824 
+/async: x-process-time: 205.9 total_s=0.209046 
+/hash?text=card: x-cpu-share: 0.97 x-process-time: 227.4 total_s=0.231155 
+/hash?text=card: x-cpu-share: 0.95 x-process-time: 264.7 total_s=0.268909 
+/hash?text=card: x-cpu-share: 1.01 x-process-time: 232.4 total_s=0.236079 
+/hash-thread?text=card: x-process-time: 228.1 total_s=0.231548 
+/hash-thread?text=card: x-process-time: 245.1 total_s=0.248945 
+/hash-thread?text=card: x-process-time: 224.9 total_s=0.228410 
