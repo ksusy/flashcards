@@ -20,6 +20,8 @@ dev = [
 
 [tool.ruff]
 line-length = 100
+# звіти містять фрагменти коду в оригінальному вигляді
+extend-exclude = ["*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

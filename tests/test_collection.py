@@ -15,8 +15,14 @@ async def seed(client: AsyncClient, *titles: str) -> list[dict[str, Any]]:
 
 @pytest.mark.parametrize(
     "params",
-    [{"limit": 1_000_000}, {"offset": -1}, {"sort": "id; drop table"}, {"expand": "secret"}],
-    ids=["limit-ceiling", "negative-offset", "sort-injection", "unknown-param"],
+    [
+        {"limit": 1_000_000},
+        {"offset": -1},
+        {"sort": "id; drop table"},
+        {"expand": "secret"},
+        {"created_after": "2026-01-01T00:00:00"},
+    ],
+    ids=["limit-ceiling", "negative-offset", "sort-injection", "unknown-param", "naive-datetime"],
 )
 async def test_bad_query_is_422(client: AsyncClient, params: dict[str, Any]) -> None:
     assert (await client.get(URL, params=params, headers=ANN)).status_code == 422

@@ -36,3 +36,11 @@ async def test_post_without_key_creates_two(client: AsyncClient) -> None:
     for _ in range(2):
         await client.post("/api/v1/attempts", json=body, headers=ANN)
     assert (await client.get("/api/v1/attempts", headers=ANN)).json()["total"] == 2
+
+
+async def test_same_key_other_body_is_409(client: AsyncClient) -> None:
+    body = {"card_id": await make_card(client), "correct": True, "response_ms": 1500}
+    h = {**ANN, "Idempotency-Key": "k-2"}
+    await client.post("/api/v1/attempts", json=body, headers=h)
+    r = await client.post("/api/v1/attempts", json={**body, "correct": False}, headers=h)
+    assert r.status_code == 409

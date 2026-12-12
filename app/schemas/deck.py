@@ -1,7 +1,14 @@
 from datetime import datetime
 from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from app.schemas.common import PageQuery
 
@@ -81,5 +88,6 @@ class DeckPublic(DeckBase):
 class DeckQuery(PageQuery):
     q: str | None = Field(None, max_length=100, description="підрядок назви, без регістру")
     archived: bool | None = None
-    created_after: datetime | None = None
+    # лише з часовою зоною: локальний час без зони неоднозначний і не порівнюється з UTC
+    created_after: AwareDatetime | None = None
     sort: Literal["title", "-title", "created_at", "-created_at"] = "created_at"
