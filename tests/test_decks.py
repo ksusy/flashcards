@@ -71,6 +71,13 @@ async def test_patch_keeps_unsent_fields(client: AsyncClient) -> None:
     assert r.json() == {**deck, "daily_goal": 50}
 
 
+async def test_patch_explicit_null_is_422(client: AsyncClient) -> None:
+    deck = await create(client)
+    r = await client.patch(f"/api/v1/decks/{deck['id']}", json={"title": None}, headers=ANN)
+    assert r.status_code == 422
+    assert (await client.get(f"/api/v1/decks/{deck['id']}", headers=ANN)).json() == deck
+
+
 async def test_patch_checks_rule_against_stored_value(client: AsyncClient) -> None:
     deck = await create(client)
     r = await client.patch(f"/api/v1/decks/{deck['id']}", json={"daily_goal": 3}, headers=ANN)

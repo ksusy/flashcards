@@ -51,6 +51,14 @@ class DeckUpdate(BaseModel):
 
     _squash_title = field_validator("title", mode="before")(squash)
 
+    @field_validator("*")
+    @classmethod
+    def no_null(cls, value: Any) -> Any:
+        # пропущене поле лишається None без валідації; явний null затер би обов'язкове поле
+        if value is None:
+            raise ValueError("null не дозволено: поле можна лише не надсилати")
+        return value
+
     @model_validator(mode="after")
     def new_within_goal(self) -> Self:
         # лише коли надіслано обидва поля; пару «нове + збережене» перевіряє сервіс

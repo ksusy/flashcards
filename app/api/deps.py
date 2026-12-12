@@ -64,6 +64,7 @@ class Pagination(BaseModel):
 
 async def pagination(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    # стеля: глибший зсув без пошуку ніхто не гортає, а для БД (ЛР4) він дорогий
     offset: Annotated[int, Query(ge=0, le=10_000)] = 0,
 ) -> Pagination:
     return Pagination(limit=limit, offset=offset)
