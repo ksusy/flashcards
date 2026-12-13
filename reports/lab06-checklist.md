@@ -43,7 +43,7 @@
 ## Результати
 1. docs/errors.md: 14 видів, хвости без цифр, у кожного своя гілка клієнта; ERRORS_BASE_URI у Settings.
 2. Problem (extra="allow") + problem(); tests/test_problem.py 2 passed; без extra="allow" — червоний (перевірено).
-3. AppError і 13 нащадків (app/core/errors.py); grep HTTPException у app/ — лише імпорт у main для обробника.
+3. AppError (вид internal) і 12 нащадків (app/core/errors.py); validation — обробник RequestValidationError; grep HTTPException у app/ — лише імпорт у main для обробника.
 4. X-Request-ID: probe-42 зберігається, без заголовка — 12 hex; рядок журналу доступу rid=probe-42.
 5. Чотири обробники; /api/v1/decks/abc 422, /api/v1/nowhere 404, /boom 500 — усі problem+json; Traceback лише в
    журналі; зупинена база — 503 з Retry-After за 0.27 с (було 500 text/plain за 4.5 с).
