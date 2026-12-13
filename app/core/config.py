@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -17,6 +19,8 @@ class Settings(BaseSettings):
     argon2_time_cost: int = 2
     # базова адреса типів помилок — властивість розгортання, класи винятків знають лише хвіст
     errors_base_uri: str = "https://flashcards.example/problems"
+    # після цієї дати /api/v1/decks віддає 410 Gone з адресою v2
+    v1_decks_sunset: datetime = datetime(2027, 6, 30, 23, 59, 59, tzinfo=UTC)
 
 
 settings = Settings()  # падає на старті, якщо бракує обов'язкової змінної

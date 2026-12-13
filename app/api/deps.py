@@ -80,6 +80,7 @@ ERRORS = {
     403: "forbidden: роль не дозволяє дію",
     404: "not-found: об'єкта немає або він належить іншому користувачу",
     409: "duplicate, goal-exceeded, deck-archived, no-card-slots або idempotency-key-reused",
+    410: "gone: версію вимкнено, поле successor — новий шлях",
 }
 
 

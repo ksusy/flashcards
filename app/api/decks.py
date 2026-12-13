@@ -1,14 +1,39 @@
+import logging
+from datetime import UTC, datetime
+from email.utils import format_datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.api.deps import CurrentUser, Decks, PathId, ReadScope, codes, current_user, or_404
-from app.core.errors import EmptyUpdate
+from app.core.config import settings
+from app.core.errors import EmptyUpdate, Gone
 from app.schemas.common import Page
 from app.schemas.deck import DeckCreate, DeckListItem, DeckPublic, DeckQuery, DeckUpdate
 
+log = logging.getLogger("uvicorn.error")
+
+
+async def sunset(request: Request, response: Response, user: CurrentUser) -> None:
+    # v1 колод застаріла: до дати — заголовки RFC 8594, після — 410 з адресою наступника
+    successor = request.url.path.replace("/api/v1/", "/api/v2/", 1)
+    if datetime.now(UTC) >= settings.v1_decks_sunset:
+        date = settings.v1_decks_sunset.date()
+        raise Gone(f"/api/v1/decks вимкнено {date}; перейдіть на v2", successor=successor)
+    response.headers["Deprecation"] = "true"
+    response.headers["Sunset"] = format_datetime(settings.v1_decks_sunset, usegmt=True)
+    response.headers["Link"] = f'<{successor}>; rel="successor-version"'
+    # метрика звернень до v1 за клієнтами: хто ще не переїхав (план виведення у звіті ЛР6)
+    agent = request.headers.get("user-agent", "-")
+    log.info("v1_decks_call user=%s agent=%s %s", user.id, agent, request.url.path)
+
+
 router = APIRouter(
-    prefix="/decks", tags=["decks"], dependencies=[Depends(current_user)], responses=codes(401)
+    prefix="/decks",
+    tags=["decks v1 (застаріла)"],
+    dependencies=[Depends(current_user), Depends(sunset)],
+    responses=codes(401, 410),
+    deprecated=True,
 )
 
 

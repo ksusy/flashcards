@@ -1,0 +1,75 @@
+$ curl -si -X POST localhost:8000/api/v2/decks -H 'Authorization: Bearer $T' -H 'Content-Type: application/json' -d '{"title":"Версії","limits":{"daily_goal":30,"new_per_day":5}}'
+HTTP/1.1 201 Created
+date: Wed, 16 Dec 2026 15:55:50 GMT
+server: uvicorn
+content-length: 200
+content-type: application/json
+location: /api/v2/decks/255
+x-process-time: 84.7
+x-request-id: b84d873e75cd
+
+{
+    "id": 255,
+    "owner_id": 11,
+    "title": "Версії",
+    "description": "",
+    "limits": {
+        "daily_goal": 30,
+        "new_per_day": 5
+    },
+    "settings": {},
+    "archived_at": null,
+    "card_slots": 500,
+    "created_at": "2026-12-16T15:55:51.516711Z"
+}
+
+$ curl -si localhost:8000/api/v1/decks/255 -H 'Authorization: Bearer $T'   # та сама колода через v1
+HTTP/1.1 200 OK
+date: Wed, 16 Dec 2026 15:55:51 GMT
+server: uvicorn
+content-length: 206
+content-type: application/json
+deprecation: true
+sunset: Wed, 30 Jun 2027 23:59:59 GMT
+link: </api/v2/decks/255>; rel="successor-version"
+x-process-time: 22.6
+x-request-id: 00faff0f0509
+
+{
+    "title": "Версії",
+    "description": "",
+    "daily_goal": 30,
+    "new_per_day": 5,
+    "settings": {},
+    "id": 255,
+    "owner_id": 11,
+    "archived": false,
+    "card_slots": 500,
+    "created_at": "2026-12-16T15:55:51.516711Z",
+    "archived_at": null
+}
+
+$ grep v1_decks_call журнал-сервера   # метрика звернень до v1
+2026-12-16 16:55:52,566 INFO:     rid=00faff0f0509 v1_decks_call user=11 agent=curl/8.12.1 /api/v1/decks/255
+
+# сервер перезапущено з V1_DECKS_SUNSET=2020-01-01T00:00:00Z (дата вимкнення в минулому)
+$ curl -si localhost:8000/api/v1/decks/255 -H 'Authorization: Bearer $T'
+HTTP/1.1 410 Gone
+date: Wed, 16 Dec 2026 15:56:25 GMT
+server: uvicorn
+x-request-id: f9a3a94c1a82
+content-length: 267
+content-type: application/problem+json
+x-process-time: 127.8
+
+{
+    "type": "https://flashcards.example/problems/gone",
+    "title": "Версію API вимкнено",
+    "status": 410,
+    "detail": "/api/v1/decks вимкнено 2020-01-01; перейдіть на v2",
+    "instance": "urn:flashcards:case:f9a3a94c1a82",
+    "successor": "/api/v2/decks/255"
+}
+
+$ curl -s -o /dev/null -w '%{http_code}' localhost:8000/api/v2/decks/255 -H 'Authorization: Bearer $T'
+200

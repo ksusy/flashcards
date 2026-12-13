@@ -36,6 +36,13 @@ def check_new_within_goal(new_per_day: int | None, daily_goal: int | None) -> No
         raise ValueError("new_per_day не може перевищувати daily_goal")
 
 
+def reject_null(value: Any) -> Any:
+    # пропущене поле лишається None без валідації; явний null затер би обов'язкове поле
+    if value is None:
+        raise ValueError("null не дозволено: поле можна лише не надсилати")
+    return value
+
+
 class DeckBase(BaseModel):
     title: Title
     description: Description = ""
@@ -66,14 +73,7 @@ class DeckUpdate(BaseModel):
     archived: bool | None = None
 
     _squash_title = field_validator("title", mode="before")(squash)
-
-    @field_validator("*")
-    @classmethod
-    def no_null(cls, value: Any) -> Any:
-        # пропущене поле лишається None без валідації; явний null затер би обов'язкове поле
-        if value is None:
-            raise ValueError("null не дозволено: поле можна лише не надсилати")
-        return value
+    _no_null = field_validator("*")(reject_null)
 
     @model_validator(mode="after")
     def new_within_goal(self) -> Self:
@@ -104,3 +104,89 @@ class DeckQuery(PageQuery):
     # лише з часовою зоною: локальний час без зони неоднозначний і не порівнюється з UTC
     created_after: AwareDatetime | None = None
     sort: Literal["title", "-title", "created_at", "-created_at"] = "created_at"
+
+
+# ---- v2 (ЛР6): ліміти дня — вкладений об'єкт, замість archived: bool — archived_at ----
+
+
+class Limits(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    daily_goal: DailyGoal = 20
+    new_per_day: NewPerDay = 10
+
+    @model_validator(mode="after")
+    def new_within_goal(self) -> Self:
+        check_new_within_goal(self.new_per_day, self.daily_goal)
+        return self
+
+
+class LimitsPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    daily_goal: DailyGoal | None = None
+    new_per_day: NewPerDay | None = None
+
+    _no_null = field_validator("*")(reject_null)
+
+    @model_validator(mode="after")
+    def new_within_goal(self) -> Self:
+        check_new_within_goal(self.new_per_day, self.daily_goal)
+        return self
+
+
+class DeckCreateV2(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: Title
+    description: Description = ""
+    limits: Limits = Limits()
+    settings: Prefs = {}
+
+    _squash_title = field_validator("title", mode="before")(squash)
+
+    def to_v1(self) -> DeckCreate:
+        # v2 — лише інша форма: правила й сервіс спільні з v1
+        flat = self.model_dump(exclude={"limits"}) | self.limits.model_dump()
+        return DeckCreate.model_validate(flat)
+
+
+class DeckUpdateV2(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: Title | None = None
+    description: Description | None = None
+    limits: LimitsPatch | None = None
+    settings: Prefs | None = None
+    archived: bool | None = None
+
+    _squash_title = field_validator("title", mode="before")(squash)
+    _no_null = field_validator("*")(reject_null)
+
+    def to_fields(self) -> dict[str, Any]:
+        fields = self.model_dump(exclude_unset=True, exclude={"limits"})
+        limits = self.limits.model_dump(exclude_unset=True) if self.limits else {}
+        return fields | limits
+
+
+class DeckV2(BaseModel):
+    id: int
+    owner_id: int
+    title: str
+    description: str
+    limits: Limits
+    settings: dict[str, Any]
+    archived_at: datetime | None
+    card_slots: int
+    created_at: datetime
+
+    @classmethod
+    def of(cls, deck: Any) -> Self:
+        v1 = DeckPublic.model_validate(deck)
+        limits = Limits(daily_goal=v1.daily_goal, new_per_day=v1.new_per_day)
+        flat = v1.model_dump(exclude={"daily_goal", "new_per_day", "archived"})
+        return cls(**flat, limits=limits)
+
+
+class DeckListItemV2(DeckV2):
+    cards_count: int
