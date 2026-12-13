@@ -1,0 +1,19 @@
+$ POST /auth/token  username=petro@example.com  (токени скорочено)
+{
+    "access_token": "eyJhbGciOiJIUzI1NiIsInR5\u2026",
+    "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5\u2026",
+    "token_type": "bearer",
+    "expires_in": 900
+}
+$ jwt.decode(access_token, options={'verify_signature': False})
+{'sub': '11', 'exp': 1797436096, 'typ': 'access'}
+$ GET /api/v1/decks   (без заголовка)
+  401  www-authenticate: Bearer  {"detail":"Not authenticated"}
+$ GET /api/v1/decks   Authorization: Bearer abc
+  401  www-authenticate: Bearer  {"detail":"недійсний або прострочений access-токен"}
+$ GET /api/v1/decks   Authorization: Bearer <refresh_token>
+  401  www-authenticate: Bearer  {"detail":"недійсний або прострочений access-токен"}
+$ GET /api/v1/decks   Authorization: Bearer <access_token>
+  200  www-authenticate: None
+$ app.openapi()['components']['securitySchemes']   # кнопка Authorize у /docs
+{'OAuth2PasswordBearer': {'type': 'oauth2', 'flows': {'password': {'scopes': {}, 'tokenUrl': '/api/v1/auth/token'}}}}
