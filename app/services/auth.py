@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 
 from app.core.security import (
     ACCESS_TTL,
+    DUMMY_HASH,
     REFRESH_TTL,
     access_token,
     check_password,
@@ -26,9 +27,9 @@ class AuthService:
 
     async def login(self, email: str, password: str) -> TokenPair | None:
         user = await self.users.by_email(email)
-        if user is None:
-            return None
-        if not await check_password(user.pw_hash, password) or not user.is_active:
+        # пошти немає — однаково перевіряємо пароль, проти пустушки: час не видає, чи є акаунт
+        ok = await check_password(user.pw_hash if user else DUMMY_HASH, password)
+        if user is None or not ok or not user.is_active:
             return None
         return await self.issue(user.id, uuid.uuid4())
 

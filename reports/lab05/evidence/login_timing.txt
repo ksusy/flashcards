@@ -2,3 +2,8 @@ $ uv run python -m scripts.login_timing   # ДО: ранній вихід, ко�
 timing@example.com     медіана  159.0 мс  min  137.6  max  190.3
 nobody@example.com     медіана   18.0 мс  min   13.8  max   22.7
 різних тіл відповіді: 1  ({"detail":"невірна пошта або пароль"})
+
+$ uv run python -m scripts.login_timing   # ПІСЛЯ: перевірка проти хеша-пустушки
+timing@example.com     медіана  151.3 мс  min  136.8  max  160.7
+nobody@example.com     медіана  146.7 мс  min  135.7  max  181.5
+різних тіл відповіді: 1  ({"detail":"невірна пошта або пароль"})

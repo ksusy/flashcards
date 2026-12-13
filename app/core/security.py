@@ -18,6 +18,9 @@ hasher = PasswordHasher(
     time_cost=settings.argon2_time_cost, memory_cost=settings.argon2_memory_cost, parallelism=1
 )
 
+# пустушка для входу з неіснуючою поштою: перевірка коштує стільки ж, скільки справжня
+DUMMY_HASH = hasher.hash(secrets.token_hex(16))
+
 
 async def hash_password(password: str) -> str:
     # ~0.1 с CPU: у потоці, щоб не зупиняти цикл подій (урок ЛР1)
