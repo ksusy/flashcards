@@ -7,6 +7,7 @@ from fastapi.security import OAuth2PasswordBearer
 from app.core.db import Session
 from app.core.errors import Forbidden, NotFound, Unauthorized
 from app.core.security import access_user_id
+from app.errors import PROBLEM_CONTENT
 from app.models import Role, User
 from app.repositories.attempt import AttemptRepo
 from app.repositories.card import CardRepo
@@ -74,16 +75,18 @@ async def read_scope(user: CurrentUser) -> int | None:
 
 # коди відмов для responses: документ обіцяє рівно те, що кидають маршрути
 ERRORS = {
-    400: "порожнє тіло PATCH",
-    401: "немає чинного access-токена (Authorization: Bearer)",
-    403: "потрібна роль admin",
-    404: "об'єкта немає або він належить іншому користувачу",
-    409: "запит суперечить поточному стану (дубль або архівна колода)",
+    400: "empty-update: PATCH без жодного поля",
+    401: "unauthorized: немає чинного access-токена (Authorization: Bearer)",
+    403: "forbidden: роль не дозволяє дію",
+    404: "not-found: об'єкта немає або він належить іншому користувачу",
+    409: "duplicate, goal-exceeded, deck-archived, no-card-slots або idempotency-key-reused",
 }
 
 
 def codes(*statuses: int) -> dict[int | str, dict[str, Any]]:
-    return {status: {"description": ERRORS[status]} for status in statuses}
+    return {
+        status: {"description": ERRORS[status], "content": PROBLEM_CONTENT} for status in statuses
+    }
 
 
 def or_404[T](obj: T | None, what: str) -> T:

@@ -6,10 +6,12 @@ import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from http import HTTPStatus
+from typing import Any
 
 from fastapi import FastAPI, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -25,7 +27,7 @@ from app.core.errors import (
     Unavailable,
 )
 from app.core.logs import request_id as request_id_var
-from app.errors import app_error, case_id, problem
+from app.errors import PROBLEM_CONTENT, Problem, app_error, case_id, problem
 
 log = logging.getLogger("uvicorn.error")
 
@@ -55,6 +57,24 @@ app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.include_router(system.router)
 for module in (auth, decks, cards, attempts, admin):
     app.include_router(module.router, prefix="/api/v1")
+
+
+def openapi() -> dict[str, Any]:
+    # фреймворк описує 422 своєю схемою HTTPValidationError, а відповідаємо ми problem+json
+    if app.openapi_schema is None:
+        spec = get_openapi(title=app.title, version=app.version, routes=app.routes)
+        for operations in spec["paths"].values():
+            for operation in operations.values():
+                if "422" in operation["responses"]:
+                    operation["responses"]["422"]["content"] = PROBLEM_CONTENT
+        schemas = spec["components"]["schemas"]
+        schemas.pop("HTTPValidationError"), schemas.pop("ValidationError")
+        schemas["Problem"] = Problem.model_json_schema()
+        app.openapi_schema = spec
+    return app.openapi_schema
+
+
+app.openapi = openapi  # type: ignore[method-assign]
 
 
 # чужий ідентифікатор приймаємо лише безпечного вигляду: без переводу рядка в журнал

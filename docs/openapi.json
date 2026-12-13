@@ -615,19 +615,6 @@
         "title": "Digest",
         "type": "object"
       },
-      "HTTPValidationError": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "title": "Detail",
-            "type": "array"
-          }
-        },
-        "title": "HTTPValidationError",
-        "type": "object"
-      },
       "Health": {
         "properties": {
           "status": {
@@ -732,6 +719,40 @@
           "offset"
         ],
         "title": "Page[DeckListItem]",
+        "type": "object"
+      },
+      "Problem": {
+        "additionalProperties": true,
+        "properties": {
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "instance": {
+            "default": "",
+            "title": "Instance",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "default": "about:blank",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "status"
+        ],
+        "title": "Problem",
         "type": "object"
       },
       "Ready": {
@@ -862,46 +883,6 @@
         "title": "UserPublic",
         "type": "object"
       },
-      "ValidationError": {
-        "properties": {
-          "ctx": {
-            "title": "Context",
-            "type": "object"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "title": "Location",
-            "type": "array"
-          },
-          "msg": {
-            "title": "Message",
-            "type": "string"
-          },
-          "type": {
-            "title": "Error Type",
-            "type": "string"
-          }
-        },
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationError",
-        "type": "object"
-      },
       "Waited": {
         "properties": {
           "waited": {
@@ -955,16 +936,30 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "403": {
-            "description": "потрібна роль admin"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "forbidden: роль не дозволяє дію"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1003,16 +998,30 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "403": {
-            "description": "потрібна роль admin"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "forbidden: роль не дозволяє дію"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1105,13 +1114,20 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1172,19 +1188,40 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "404": {
-            "description": "об'єкта немає або він належить іншому користувачу"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "not-found: об'єкта немає або він належить іншому користувачу"
           },
           "409": {
-            "description": "запит суперечить поточному стану (дубль або архівна колода)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "duplicate, goal-exceeded, deck-archived, no-card-slots або idempotency-key-reused"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1230,16 +1267,30 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "404": {
-            "description": "об'єкта немає або він належить іншому користувачу"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "not-found: об'єкта немає або він належить іншому користувачу"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1276,9 +1327,9 @@
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1306,7 +1357,14 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           }
         },
         "security": [
@@ -1345,13 +1403,20 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1389,13 +1454,20 @@
             "description": "Successful Response"
           },
           "409": {
-            "description": "запит суперечить поточному стану (дубль або архівна колода)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "duplicate, goal-exceeded, deck-archived, no-card-slots або idempotency-key-reused"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1433,13 +1505,20 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1511,13 +1590,20 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1556,13 +1642,20 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1606,16 +1699,30 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "404": {
-            "description": "об'єкта немає або він належить іншому користувачу"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "not-found: об'єкта немає або він належить іншому користувачу"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1669,22 +1776,50 @@
             "description": "Successful Response"
           },
           "400": {
-            "description": "порожнє тіло PATCH"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "empty-update: PATCH без жодного поля"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "404": {
-            "description": "об'єкта немає або він належить іншому користувачу"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "not-found: об'єкта немає або він належить іншому користувачу"
           },
           "409": {
-            "description": "запит суперечить поточному стану (дубль або архівна колода)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "duplicate, goal-exceeded, deck-archived, no-card-slots або idempotency-key-reused"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1811,13 +1946,20 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1858,16 +2000,30 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "409": {
-            "description": "запит суперечить поточному стану (дубль або архівна колода)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "duplicate, goal-exceeded, deck-archived, no-card-slots або idempotency-key-reused"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1906,13 +2062,20 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -1956,16 +2119,30 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "404": {
-            "description": "об'єкта немає або він належить іншому користувачу"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "not-found: об'єкта немає або він належить іншому користувачу"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -2019,22 +2196,50 @@
             "description": "Successful Response"
           },
           "400": {
-            "description": "порожнє тіло PATCH"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "empty-update: PATCH без жодного поля"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "404": {
-            "description": "об'єкта немає або він належить іншому користувачу"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "not-found: об'єкта немає або він належить іншому користувачу"
           },
           "409": {
-            "description": "запит суперечить поточному стану (дубль або архівна колода)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "duplicate, goal-exceeded, deck-archived, no-card-slots або idempotency-key-reused"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -2104,16 +2309,30 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "404": {
-            "description": "об'єкта немає або він належить іншому користувачу"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "not-found: об'єкта немає або він належить іншому користувачу"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -2167,19 +2386,40 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "немає чинного access-токена (Authorization: Bearer)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
           "404": {
-            "description": "об'єкта немає або він належить іншому користувачу"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "not-found: об'єкта немає або він належить іншому користувачу"
           },
           "409": {
-            "description": "запит суперечить поточному стану (дубль або архівна колода)"
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "duplicate, goal-exceeded, deck-archived, no-card-slots або idempotency-key-reused"
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -2245,9 +2485,9 @@
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },
@@ -2287,9 +2527,9 @@
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             },

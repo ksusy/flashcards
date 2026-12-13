@@ -9,6 +9,8 @@ from app.core.errors import AppError
 
 # єдине місце, де згадано тип вмісту помилки
 MEDIA_TYPE = "application/problem+json"
+# опис тіла помилки в специфікації: схему Problem додає main.openapi
+PROBLEM_CONTENT = {MEDIA_TYPE: {"schema": {"$ref": "#/components/schemas/Problem"}}}
 
 
 class Problem(BaseModel):
