@@ -21,29 +21,45 @@
 7. `lazy="select"`: 1 + 50 = 51 запит; `selectinload`: 2.
 
 ## Кроки
-- [ ] 1. docker-compose.yml з PostgreSQL і томом; DATABASE_URL через Settings; рушій один на процес; /healthz з `select 1`
-- [ ] 2. app/models: base + модуль на сутність; `| None` лише зі змістом; іменовані CheckConstraint, складений індекс,
+- [x] 1. docker-compose.yml з PostgreSQL і томом; DATABASE_URL через Settings; рушій один на процес; /healthz з `select 1`
+- [x] 2. app/models: base + модуль на сутність; `| None` лише зі змістом; іменовані CheckConstraint, складений індекс,
       back_populates, lazy="raise"; mypy чистий; три+ таблиці в множині
-- [ ] 3. get_session (expire_on_commit=False, два менеджери), жодного commit() в app/api; 409 після add не лишає рядка (тест)
-- [ ] 4. alembic init -t async; env.py: target_metadata, URL з налаштувань, імпорт усіх моделей; перша міграція прочитана
-- [ ] 5. Чиста база: upgrade head, downgrade base, upgrade head; heads — одна голова; \dt; make migrate, make reset
-- [ ] 6. Друга міграція на базі з рядками: колонка nullable → UPDATE чистим SQL → NOT NULL; індекс під частий фільтр;
+- [x] 3. get_session (expire_on_commit=False, два менеджери), жодного commit() в app/api; 409 після add не лишає рядка (тест)
+- [x] 4. alembic init -t async; env.py: target_metadata, URL з налаштувань, імпорт усіх моделей; перша міграція прочитана
+- [x] 5. Чиста база: upgrade head, downgrade base, upgrade head; heads — одна голова; \dt; make migrate, make reset
+- [x] 6. Друга міграція на базі з рядками: колонка nullable → UPDATE чистим SQL → NOT NULL; індекс під частий фільтр;
       EXPLAIN ANALYZE до/після
-- [ ] 7. Репозиторії на сесії; у app/api немає select( і commit(); тест репозиторію без HTTP; --durations=5
-- [ ] 8. scripts/seed.py ≥ 2000 рядків; N+1 у списку: лог SQL до/після, час; тест на кількість запитів;
+- [x] 7. Репозиторії на сесії; у app/api немає select( і commit(); тест репозиторію без HTTP; --durations=5
+- [x] 8. scripts/seed.py ≥ 2000 рядків; N+1 у списку: лог SQL до/після, час; тест на кількість запитів;
       гонка на лічильнику: без блокування обидва 201, після — 201 і 409, лічильник 0
-- [ ] 9. ruff, mypy, pytest; ponytail-review; report.md, explain.md, чистий клон, PROGRESS.md
+- [x] 9. ruff, mypy, pytest; ponytail-review; report.md, explain.md, чистий клон, PROGRESS.md
 
 ## Вимоги до звіту (з методички)
-- [ ] Гілка lab-04 з окремими комітами на моделі, міграції й шар доступу; є .env.example, docker-compose.yml, make migrate, make reset
-- [ ] Лістинги моделей; одне речення на кожну необов'язкову колонку
-- [ ] Відтворення на чистій базі: upgrade head на порожньому контейнері, heads з однією головою, \dt
-- [ ] Друга міграція з виправленою чернеткою: три кроки й пояснення порядку
-- [ ] N+1: фрагмент логу SQL до/після з кількістю запитів і часом відповіді; чому ця стратегія
-- [ ] EXPLAIN ANALYZE до/після індексу з часом виконання
-- [ ] Гонка: як запускали, що без блокування, який механізм, які коди після виправлення
+- [x] Гілка lab-04 з окремими комітами на моделі, міграції й шар доступу; є .env.example, docker-compose.yml, make migrate, make reset
+- [x] Лістинги моделей; одне речення на кожну необов'язкову колонку
+- [x] Відтворення на чистій базі: upgrade head на порожньому контейнері, heads з однією головою, \dt
+- [x] Друга міграція з виправленою чернеткою: три кроки й пояснення порядку
+- [x] N+1: фрагмент логу SQL до/після з кількістю запитів і часом відповіді; чому ця стратегія
+- [x] EXPLAIN ANALYZE до/після індексу з часом виконання
+- [x] Гонка: як запускали, що без блокування, який механізм, які коди після виправлення
 
 ## Типові помилки
 - дата без `| None`, де значення ще немає; commit() в обробнику; забутий імпорт моделі в env.py (drop_table);
   create_all() у lifespan; upgrade head при старті застосунку; без expire_on_commit=False;
   joinedload на колекції з limit; фільтр по ключу JSONB
+
+## Результати
+1. docker-compose (postgres:17, том, порт 5440); DATABASE_URL у Settings; /healthz: 200 з базою, 503 без неї (db_up.txt).
+2. app/models: 4 таблиці, `| None` лише в archived_at і idempotency_key; CHECK, складений індекс, lazy="raise"; mypy чистий.
+3. get_session (expire_on_commit=False, scope="function"); grep select(/commit() в app/api — порожньо;
+   test_conflict_after_insert_rolls_back.
+4. Alembic async, env.py з Base.metadata і URL з налаштувань; перша чернетка: 4 create_table, 0 drop_table.
+5. Чистий контейнер: upgrade head, heads — одна голова, downgrade base, upgrade head, \dt — 4 таблиці + alembic_version;
+   make migrate / make reset (clean_db.txt, make.txt). Чистий клон: uv sync + make run → 200/201.
+6. card_slots: nullable → UPDATE → NOT NULL на 120 колодах (усі 470); NOT NULL одним кроком → contains null values;
+   EXPLAIN: Seq Scan 9.457 ms → Index Scan Backward 0.275 ms.
+7. Репозиторії на сесії; тест репозиторію 0.05 s, наскрізні 0.01–0.15 s (durations.txt).
+8. seed: 120 колод, 3600 карток, 36000 спроб. N+1: 53 → 3 SELECT, 105.9 → 20.6 ms, тест ≤ 3 запитів.
+   Гонка: 18/20 [201, 201] → 20/20 [201, 409], card_slots 0; тест двох сесій.
+9. Рев'ю: id понад integer → 422 (було 500); паралельний повтор з ключем → та сама спроба (було 409 у 9/10).
+   ruff/mypy чисті, pytest 55 passed. Звіт reports/lab04/report.md, explain — reports/lab04-explain.md.

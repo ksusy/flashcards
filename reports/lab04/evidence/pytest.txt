@@ -1,0 +1,73 @@
+$ uv run pytest -v
+============================= test session starts =============================
+platform win32 -- Python 3.14.0, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\kseni\Desktop\flashcards\.venv\Scripts\python.exe
+rootdir: c:\Users\kseni\Desktop\flashcards
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, locust-2.48.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 55 items
+
+tests/test_cards.py::test_card_in_deck_and_canonical_url PASSED          [  1%]
+tests/test_cards.py::test_card_in_unknown_deck_is_404 PASSED             [  3%]
+tests/test_collection.py::test_bad_query_is_422[limit-0] PASSED          [  5%]
+tests/test_collection.py::test_bad_query_is_422[limit-101] PASSED        [  7%]
+tests/test_collection.py::test_bad_query_is_422[limit-ceiling] PASSED    [  9%]
+tests/test_collection.py::test_bad_query_is_422[negative-offset] PASSED  [ 10%]
+tests/test_collection.py::test_bad_query_is_422[offset-10001] PASSED     [ 12%]
+tests/test_collection.py::test_bad_query_is_422[sort-injection] PASSED   [ 14%]
+tests/test_collection.py::test_bad_query_is_422[unknown-param] PASSED    [ 16%]
+tests/test_collection.py::test_bad_query_is_422[naive-datetime] PASSED   [ 18%]
+tests/test_collection.py::test_edge_query_is_200[params0] PASSED         [ 20%]
+tests/test_collection.py::test_edge_query_is_200[params1] PASSED         [ 21%]
+tests/test_collection.py::test_envelope_and_empty_result PASSED          [ 23%]
+tests/test_collection.py::test_sort_and_stable_pages PASSED              [ 25%]
+tests/test_collection.py::test_filters_archived_false_and_created_after PASSED [ 27%]
+tests/test_collection.py::test_collection_shows_only_own PASSED          [ 29%]
+tests/test_decks.py::test_create_returns_201_location_and_public_fields PASSED [ 30%]
+tests/test_decks.py::test_owner_id_in_body_is_rejected PASSED            [ 32%]
+tests/test_decks.py::test_bounds_give_422_with_all_fields PASSED         [ 34%]
+tests/test_decks.py::test_model_validator_new_not_above_goal PASSED      [ 36%]
+tests/test_decks.py::test_title_is_normalized PASSED                     [ 38%]
+tests/test_decks.py::test_duplicate_title_is_409 PASSED                  [ 40%]
+tests/test_decks.py::test_unknown_id_is_404 PASSED                       [ 41%]
+tests/test_decks.py::test_patch_keeps_unsent_fields PASSED               [ 43%]
+tests/test_decks.py::test_patch_explicit_null_is_422 PASSED              [ 45%]
+tests/test_decks.py::test_patch_checks_rule_against_stored_value PASSED  [ 47%]
+tests/test_decks.py::test_delete_is_204_without_body PASSED              [ 49%]
+tests/test_decks.py::test_limit_bounds PASSED                            [ 50%]
+tests/test_decks.py::test_list_filters_by_q PASSED                       [ 52%]
+tests/test_decks.py::test_no_user_header_is_401 PASSED                   [ 54%]
+tests/test_decks.py::test_admin_router_is_protected PASSED               [ 56%]
+tests/test_idempotency.py::test_delete_is_idempotent PASSED              [ 58%]
+tests/test_idempotency.py::test_repeat_post_keeps_one_row PASSED         [ 60%]
+tests/test_idempotency.py::test_post_without_key_creates_two PASSED      [ 61%]
+tests/test_idempotency.py::test_same_key_other_body_is_409 PASSED        [ 63%]
+tests/test_layers.py::test_layer_imports[app/api] PASSED                 [ 65%]
+tests/test_layers.py::test_layer_imports[app/services] PASSED            [ 67%]
+tests/test_layers.py::test_layer_imports[app/repositories] PASSED        [ 69%]
+tests/test_n_plus_one.py::test_deck_list_queries_do_not_grow_with_page PASSED [ 70%]
+tests/test_race.py::test_last_slot_goes_to_one_of_two PASSED             [ 72%]
+tests/test_race.py::test_parallel_retry_with_same_key_gets_first_attempt PASSED [ 74%]
+tests/test_repositories.py::test_deck_page_sees_only_owner_and_sorts PASSED [ 76%]
+tests/test_rules.py::test_duplicate_front_in_deck_is_409 PASSED          [ 78%]
+tests/test_rules.py::test_archived_deck_rejects_changes_with_409 PASSED  [ 80%]
+tests/test_rules.py::test_nested_list_equals_filter PASSED               [ 81%]
+tests/test_rules.py::test_foreign_objects_are_404 PASSED                 [ 83%]
+tests/test_rules.py::test_conflict_after_insert_rolls_back PASSED        [ 85%]
+tests/test_rules.py::test_id_beyond_integer_is_422[path] PASSED          [ 87%]
+tests/test_rules.py::test_id_beyond_integer_is_422[query-deck] PASSED    [ 89%]
+tests/test_rules.py::test_id_beyond_integer_is_422[query-card] PASSED    [ 90%]
+tests/test_rules.py::test_id_beyond_integer_is_422[body] PASSED          [ 92%]
+tests/test_rules.py::test_id_beyond_integer_is_422[header] PASSED        [ 94%]
+tests/test_system.py::test_health PASSED                                 [ 96%]
+tests/test_system.py::test_sync_and_async_wait PASSED                    [ 98%]
+tests/test_system.py::test_hash_same_in_thread PASSED                    [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\kseni\Desktop\flashcards\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 55 passed, 1 warning in 6.53s ========================

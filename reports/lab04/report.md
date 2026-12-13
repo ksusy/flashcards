@@ -1,0 +1,773 @@
+# Звіт до ЛР4. Моделі даних, міграції Alembic і межі транзакції
+
+- Дисципліна: ОК 24. Технології серверного програмування та API
+- Робота: лабораторна робота 4. Моделі даних, міграції Alembic і межі транзакції
+- Предметна область: сервіс карток для вивчення — User, Deck, Card, StudyAttempt.
+- Гілка: `lab-04`. Запит на злиття: _створюється після публікації репозиторію на GitHub_.
+- Запуск з чистого клону (потрібні uv, Docker, make): `uv sync`, потім `make run` — піднімає PostgreSQL у
+  docker, накочує міграції (`alembic upgrade head`) і запускає сервіс на :8000.
+- Цілі Makefile: `make migrate` (upgrade head), `make reset` (downgrade base + upgrade head), `make seed`,
+  `make run`, `make test`. Файли: [.env.example](../../.env.example), [docker-compose.yml](../../docker-compose.yml),
+  [Makefile](../../Makefile).
+
+## 1. Відображення індивідуального завдання
+
+Предметна область власна (затверджена в ЛР1), тому три сутності завдання відображено так:
+
+| Завдання | У сервісі | Чим виконано вимогу |
+|---|---|---|
+| каталожна позиція з лічильником | колода `decks` | `card_slots` — скільки карток ще можна додати (ліміт 500); `CHECK card_slots >= 0` |
+| особа | користувач `users` | власник колод і автор спроб |
+| подія з датою та необов'язковою датою завершення | спроба `attempts` (подія) і життєвий цикл колоди | `answered_at` — дата події; `decks.archived_at` — необов'язкова дата завершення (NULL — колода активна) |
+| колонка JSONB | `decks.settings` | довільні налаштування клієнта, фільтрів по них немає |
+
+Фільтри API (з ЛР3) і колонки, на які вони лягають: `q` → `decks.title`, `archived` → `decks.archived_at`,
+`created_after` → `decks.created_at`, `deck_id` → `cards.deck_id`, `card_id` і `correct` → однойменні колонки
+`attempts`. Жоден фільтр не читає ключ усередині JSONB.
+
+## 2. Коміти гілки
+
+Окремі коміти на моделі, міграції й шар доступу до даних (дати — за розкладом роботи):
+
+| Коміт | Що |
+|---|---|
+| `84d813d` | чекліст, залежності SQLAlchemy, asyncpg, Alembic |
+| `4fba23e` | PostgreSQL у docker-compose, `DATABASE_URL` у Settings, рушій, `get_session`, `/healthz`, Makefile |
+| `dac39cb` | **моделі** SQLAlchemy з іменованими обмеженнями й `lazy="raise"` |
+| `b5389ce` | **перша міграція** (Alembic async) |
+| `7b111cc` | **шар доступу до даних**: репозиторії й сервіси на сесії, транзакція в `get_session`, тести на PostgreSQL |
+| `6f51ab9` | `scripts/seed.py` |
+| `63dcc8c` | **друга міграція**: `card_slots` у три кроки, CHECK, індекс; EXPLAIN до/після |
+| `370751a` | N+1: агрегат замість запиту на колоду, тест на кількість запитів |
+| `9dae27e` | лічильник `card_slots` у наївному вигляді й експеримент гонки (стан «до») |
+| `114230d` | гонка: атомарний UPDATE з умовою, тест двох паралельних сесій |
+| `147fbcb` | відтворення на чистому контейнері, `make migrate/reset/seed`, README |
+| `77fea6f` | виправлення за рев'ю (див. розділ 10) |
+
+## 3. Підключення бази й межа транзакції
+
+[app/core/db.py](../../app/core/db.py) — рушій і фабрика одні на процес, сесія — одна на запит:
+
+```python
+import asyncio
+from collections.abc import AsyncIterator
+from typing import Annotated
+
+from fastapi import Depends
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+from app.core.config import settings
+
+# рушій і фабрика — одні на процес; сесія — одна на запит
+engine = create_async_engine(
+    settings.database_url, echo=settings.db_echo, pool_size=10, max_overflow=5, pool_pre_ping=True
+)
+# без expire_on_commit=False серіалізація після COMMIT дає MissingGreenlet
+SessionFactory = async_sessionmaker(engine, expire_on_commit=False)
+
+
+async def get_session() -> AsyncIterator[AsyncSession]:
+    # єдина межа транзакції: без винятку — COMMIT, з винятком — ROLLBACK, потім close()
+    async with SessionFactory() as session, session.begin():
+        yield session
+
+
+# scope="function": COMMIT до відправлення відповіді, інакше збій коміту клієнт не побачить
+Session = Annotated[AsyncSession, Depends(get_session, scope="function")]
+
+
+async def ping() -> bool:
+    try:
+        async with asyncio.timeout(2), engine.connect() as conn:
+            await conn.execute(text("select 1"))
+        return True
+    except (OSError, SQLAlchemyError):
+        return False
+```
+
+- В `app/api/` немає жодного `select(` чи `commit()` (`grep -rn "select(\|commit()" app/api/` нічого не знаходить):
+  обробники отримують сервіс, сервіс — репозиторій, репозиторій — сесію.
+- **`scope="function"`** — рішення, якого немає в методичці. У FastAPI 0.168 код після `yield` у залежності
+  за замовчуванням (`scope="request"`) виконується **після** відправлення відповіді. Тоді COMMIT ішов би вже
+  після того, як клієнт отримав 201, і збій коміту клієнт не побачив би. З `scope="function"` COMMIT
+  виконується до відповіді.
+- Репозиторії роблять `flush()` одразу після `add()`: `id` потрібен для `Location`, а порушення унікальності
+  має впасти всередині обробника. Обробник `IntegrityError` у [app/main.py](../../app/main.py) перетворює
+  відоме ім'я обмеження на 409 з зрозумілим текстом. Невідоме обмеження — помилка коду, воно лишається 500.
+- Відкат після 409 перевіряє тест `test_conflict_after_insert_rolls_back`: INSERT картки вже надіслано
+  (flush), унікальний індекс відмовив, клієнт отримав 409, а `SELECT count(*) FROM cards` дає те саме число.
+- `/healthz` перевіряє з'єднання `select 1` з тайм-аутом 2 с ([evidence/db_up.txt](evidence/db_up.txt)):
+
+```text
+$ docker compose exec db psql -U app -d flashcards -c "select 1"
+ ?column? 
+----------
+        1
+(1 row)
+
+$ curl -i localhost:8000/healthz
+HTTP/1.1 200 OK
+date: Wed, 16 Dec 2026 14:38:20 GMT
+server: uvicorn
+content-length: 25
+content-type: application/json
+x-process-time: 68.9
+
+{"status":"ok","db":"ok"}
+
+$ docker compose stop db; curl -i localhost:8000/healthz
+HTTP/1.1 503 Service Unavailable
+date: Wed, 16 Dec 2026 14:38:21 GMT
+server: uvicorn
+content-length: 33
+content-type: application/json
+x-process-time: 2002.0
+
+{"status":"degraded","db":"down"}
+```
+
+## 4. Моделі
+
+Пакет [app/models/](../../app/models/): `base.py` і модуль на сутність. `mypy app/` без помилок, у метаданих
+чотири таблиці ([evidence/models.txt](evidence/models.txt)):
+
+```text
+$ uv run mypy app/
+Success: no issues found in 33 source files
+$ uv run python -c "from app.models import Base; print(sorted(Base.metadata.tables))"
+['attempts', 'cards', 'decks', 'users']
+```
+
+```python
+# app/models/base.py
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import DateTime, MetaData
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase
+
+# імена ключів та індексів задані наперед: наступна міграція має знати, що прибирати
+CONVENTION = {
+    "pk": "pk_%(table_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s",
+    "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+    "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+}
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=CONVENTION)
+    # час завжди з зоною: сервер і клієнти можуть бути в різних поясах
+    type_annotation_map = {datetime: DateTime(timezone=True), dict[str, Any]: JSONB}
+```
+
+```python
+# app/models/user.py
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+from sqlalchemy import String, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models.deck import Deck
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    role: Mapped[str] = mapped_column(String(20), server_default="user")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    decks: Mapped[list[Deck]] = relationship(
+        back_populates="owner", lazy="raise", passive_deletes=True
+    )
+```
+
+```python
+# app/models/deck.py
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING, Any
+
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, func, text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models.card import Card
+    from app.models.user import User
+
+
+class Deck(Base):
+    __tablename__ = "decks"
+    __table_args__ = (
+        CheckConstraint("new_per_day <= daily_goal", name="ck_decks_new_within_goal"),
+        CheckConstraint("card_slots >= 0", name="ck_decks_card_slots_nonneg"),
+        # назва унікальна у власника без огляду на регістр, як перевіряв сервіс у ЛР2
+        Index("uq_decks_owner_title", "owner_id", text("lower(title)"), unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(100))
+    description: Mapped[str] = mapped_column(String(500), server_default="")
+    daily_goal: Mapped[int]
+    new_per_day: Mapped[int]
+    # довільні налаштування клієнта (тема, голос озвучення); фільтрів по них немає
+    settings: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
+    archived_at: Mapped[datetime | None]
+    # скільки карток ще можна додати: ліміт 500 на колоду безкоштовного плану
+    card_slots: Mapped[int] = mapped_column(server_default="500")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    owner: Mapped[User] = relationship(back_populates="decks", lazy="raise")
+    cards: Mapped[list[Card]] = relationship(
+        back_populates="deck", lazy="raise", passive_deletes=True
+    )
+
+    @property
+    def archived(self) -> bool:
+        return self.archived_at is not None
+```
+
+```python
+# app/models/card.py
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+from sqlalchemy import ForeignKey, String, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.models.base import Base
+
+if TYPE_CHECKING:
+    from app.models.deck import Deck
+
+
+class Card(Base):
+    __tablename__ = "cards"
+    __table_args__ = (UniqueConstraint("deck_id", "front", name="uq_cards_deck_front"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    deck_id: Mapped[int] = mapped_column(ForeignKey("decks.id", ondelete="CASCADE"))
+    front: Mapped[str] = mapped_column(String(300))
+    back: Mapped[str] = mapped_column(String(1000))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    deck: Mapped[Deck] = relationship(back_populates="cards", lazy="raise")
+```
+
+```python
+# app/models/attempt.py
+from datetime import datetime
+
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.models.base import Base
+
+
+class Attempt(Base):
+    __tablename__ = "attempts"
+    __table_args__ = (
+        # NULL-ключі різні для PostgreSQL: спроби без ключа не конфліктують
+        UniqueConstraint("user_id", "idempotency_key", name="uq_attempts_user_key"),
+        CheckConstraint("response_ms >= 0", name="ck_attempts_response_ms_nonneg"),
+        # журнал спроб користувача, новіші спершу: найчастіший запит GET /attempts
+        Index("ix_attempts_user_answered", "user_id", "answered_at", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    card_id: Mapped[int] = mapped_column(ForeignKey("cards.id", ondelete="CASCADE"))
+    correct: Mapped[bool]
+    response_ms: Mapped[int]
+    idempotency_key: Mapped[str | None] = mapped_column(String(100))
+    answered_at: Mapped[datetime] = mapped_column(server_default=func.now())
+```
+
+**Необов'язкові колонки** (`| None` у анотації — `NULL` у базі), по одному реченню:
+
+- `decks.archived_at: datetime | None` — `NULL` означає «колода активна»: у момент створення колоди дати
+  архівації ще немає, а API віддає з неї `archived: bool`.
+- `attempts.idempotency_key: str | None` — `NULL` означає «клієнт не надіслав `Idempotency-Key`»: такі
+  спроби не конфліктують між собою, бо PostgreSQL вважає `NULL` в унікальному обмеженні різними.
+
+Решта колонок обов'язкові. `description` і `settings` мають `server_default` (`''` і `'{}'`), щоб рядок
+завжди мав значення, а не «невідомо».
+
+Обмеження з явними іменами: `ck_decks_new_within_goal`, `ck_decks_card_slots_nonneg` (лічильник),
+`ck_attempts_response_ms_nonneg`, унікальні `uq_decks_owner_title` (функціональний індекс по
+`owner_id, lower(title)`), `uq_cards_deck_front`, `uq_attempts_user_key`. Складений індекс під найчастіший
+фільтр — `ix_attempts_user_answered (user_id, answered_at, id)`. Ключі та індекси без явного імені називає
+`naming_convention` у `Base`. Усі зв'язки `back_populates` і `lazy="raise"`: забутий `options()` падає з
+назвою поля, а не робить тихий запит.
+
+## 5. Відтворення схеми на чистій базі
+
+Окремий порожній контейнер PostgreSQL 17 на порту 5441: upgrade head, одна голова, downgrade base, знову
+upgrade head, `\dt`. Після цього застосунок на цій базі відповідає на запити
+([evidence/clean_db.txt](evidence/clean_db.txt)):
+
+```text
+$ docker run -d --name fc-clean -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=flashcards -p 5441:5432 postgres:17
+$ export DATABASE_URL=postgresql+asyncpg://app:app@localhost:5441/flashcards
+$ docker exec fc-clean psql -U app -d flashcards -c "\dt"   # порожня база
+Did not find any relations.
+$ uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> f712be90b1a4, initial schema
+INFO  [alembic.runtime.migration] Running upgrade f712be90b1a4 -> cb661891c844, deck card slots, attempts index
+$ uv run alembic heads
+cb661891c844 (head)
+$ uv run alembic current
+cb661891c844 (head)
+$ uv run alembic downgrade base
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade cb661891c844 -> f712be90b1a4, deck card slots, attempts index
+INFO  [alembic.runtime.migration] Running downgrade f712be90b1a4 -> , initial schema
+$ uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> f712be90b1a4, initial schema
+INFO  [alembic.runtime.migration] Running upgrade f712be90b1a4 -> cb661891c844, deck card slots, attempts index
+$ docker exec fc-clean psql -U app -d flashcards -c "\dt"
+            List of relations
+ Schema |      Name       | Type  | Owner 
+--------+-----------------+-------+-------
+ public | alembic_version | table | app
+ public | attempts        | table | app
+ public | cards           | table | app
+ public | decks           | table | app
+ public | users           | table | app
+(5 rows)
+
+$ DATABASE_URL=...:5441/flashcards uv run uvicorn app.main:app --port 8002
+$ curl -s localhost:8002/healthz
+{"status":"ok","db":"ok"}
+$ curl -s -X POST localhost:8002/api/v1/decks -H 'X-User-Id: 2' -H 'Content-Type: application/json' -d '{"title":"Перша"}'
+{
+    "title": "Перша",
+    "description": "",
+    "daily_goal": 20,
+    "new_per_day": 10,
+    "settings": {},
+    "id": 1,
+    "owner_id": 2,
+    "archived": false,
+    "card_slots": 500,
+    "created_at": "2026-12-16T14:51:40.402417Z"
+}
+```
+
+Ті самі кроки на робочій базі через make ([evidence/make.txt](evidence/make.txt)):
+
+```text
+$ make migrate
+docker compose up -d --wait db
+ Container flashcards-db-1 Running 
+ Container flashcards-db-1 Waiting 
+ Container flashcards-db-1 Healthy 
+uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+$ make reset
+docker compose up -d --wait db
+ Container flashcards-db-1 Running 
+ Container flashcards-db-1 Waiting 
+ Container flashcards-db-1 Healthy 
+uv run alembic downgrade base
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade cb661891c844 -> f712be90b1a4, deck card slots, attempts index
+INFO  [alembic.runtime.migration] Running downgrade f712be90b1a4 -> , initial schema
+uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> f712be90b1a4, initial schema
+INFO  [alembic.runtime.migration] Running upgrade f712be90b1a4 -> cb661891c844, deck card slots, attempts index
+$ make seed
+docker compose up -d --wait db
+ Container flashcards-db-1 Running 
+ Container flashcards-db-1 Waiting 
+ Container flashcards-db-1 Healthy 
+uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+uv run python -m scripts.seed
+decks=120 cards=3600 attempts=36000
+```
+
+Чистий клон гілки (`git clone -b lab-04`, `uv sync`, `make run`) підняв власний порожній контейнер, накотив
+обидві ланки й відповів 200 на `/healthz` і 201 на `POST /api/v1/decks`.
+
+Перша чернетка ([evidence/migration1_draft.py.txt](evidence/migration1_draft.py.txt)) містила `create_table`
+для всіх чотирьох таблиць і жодного `drop_table`. Руками додано лише `INSERT` трьох користувачів для
+заглушки `X-User-Id` (позначено `shortcut:`, приберуться з реєстрацією в ЛР5). `alembic check` після
+`upgrade head` дає «No new upgrade operations detected», тобто моделі й схема збігаються.
+
+## 6. Друга міграція: обов'язкова колонка в таблиці з рядками
+
+Чернетка `alembic revision --autogenerate` ([evidence/migration2_draft.py.txt](evidence/migration2_draft.py.txt)):
+
+```python
+    op.add_column(
+        "decks", sa.Column("card_slots", sa.Integer(), server_default="500", nullable=False)
+    )
+```
+
+Що в ній не так:
+
+1. Вона б виконалась, але **з неправильними даними**: PostgreSQL заповнив би всі 120 наявних колод числом
+   500, хоча в кожній уже 30 карток (правильно — 470).
+2. `CHECK (card_slots >= 0)` у чернетці немає: autogenerate не бачить CHECK-обмежень.
+
+Виправлена міграція ([migrations/versions/cb661891c844_deck_card_slots_attempts_index.py](../../migrations/versions/cb661891c844_deck_card_slots_attempts_index.py)):
+
+```python
+"""deck card slots, attempts index
+
+Revision ID: cb661891c844
+Revises: f712be90b1a4
+Create Date: 2026-12-16 15:45:20.604191
+
+"""
+
+from collections.abc import Sequence
+
+import sqlalchemy as sa
+from alembic import op
+
+# revision identifiers, used by Alembic.
+revision: str = "cb661891c844"
+down_revision: str | Sequence[str] | None = "f712be90b1a4"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
+
+
+def upgrade() -> None:
+    """Лічильник вільних місць у колоді та індекс журналу спроб."""
+    # 1. колонка спершу NULL: у таблиці вже є колоди, і правильне значення в кожної своє
+    op.add_column("decks", sa.Column("card_slots", sa.Integer(), nullable=True))
+    # 2. заповнення чистим SQL, а не моделлю: модель згодом зміниться, міграція — ні
+    op.execute(
+        "UPDATE decks SET card_slots ="
+        " greatest(0, 500 - (SELECT count(*) FROM cards WHERE cards.deck_id = decks.id))"
+    )
+    # 3. лише тепер NOT NULL; server_default — для нових колод
+    op.alter_column("decks", "card_slots", nullable=False, server_default="500")
+    # autogenerate не бачить CHECK: додано руками
+    op.create_check_constraint("ck_decks_card_slots_nonneg", "decks", "card_slots >= 0")
+    op.create_index(
+        "ix_attempts_user_answered", "attempts", ["user_id", "answered_at", "id"], unique=False
+    )
+
+
+def downgrade() -> None:
+    op.drop_index("ix_attempts_user_answered", table_name="attempts")
+    op.drop_constraint("ck_decks_card_slots_nonneg", "decks", type_="check")
+    op.drop_column("decks", "card_slots")
+```
+
+Чому саме такий порядок трьох кроків:
+
+1. **Колонка `nullable=True`.** У таблиці вже є рядки, і правильне значення в кожного своє, тому одного
+   спільного значення за замовчуванням немає. Якщо додати `NOT NULL` одним кроком без значення, база
+   відмовить: `column ... contains null values` (відтворено нижче).
+2. **Заповнення `op.execute()` чистим SQL.** Модель відображає схему сьогодні, а міграція виконається
+   колись на базі, де моделі вже інші. SQL не залежить від коду застосунку. `greatest(0, …)` не дає
+   порушити CHECK колодам, у яких понад 500 карток.
+3. **Лише потім `NOT NULL` і `server_default`.** Тепер у кожному рядку є значення, а нові колоди отримують
+   500 від бази.
+
+Застосування на базі з 120 колодами ([evidence/migration2.txt](evidence/migration2.txt)):
+
+```text
+$ docker compose exec db psql -U app -d flashcards -c "select count(*) from decks"   # рядки вже є
+ count 
+-------
+   120
+(1 row)
+
+$ uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade f712be90b1a4 -> cb661891c844, deck card slots, attempts index
+$ docker compose exec db psql -U app -d flashcards -c "select card_slots, count(*) from decks group by 1"
+ card_slots | count 
+------------+-------
+        470 |   120
+(1 row)
+
+$ uv run alembic heads
+cb661891c844 (head)
+$ uv run alembic check
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.schemas
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.tables
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.types
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.constraints
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.defaults
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.comments
+No new upgrade operations detected.
+
+# чому не одним кроком: NOT NULL без значення на таблиці з рядками (у транзакції з відкотом)
+$ docker compose exec db psql -U app -d flashcards -c "BEGIN; ALTER TABLE decks ADD COLUMN probe integer NOT NULL; ROLLBACK;"
+BEGIN
+ERROR:  column "probe" of relation "decks" contains null values
+```
+
+## 7. Індекс: EXPLAIN ANALYZE до й після
+
+Запит — той, що виконує `GET /api/v1/attempts` для журналу спроб: свої спроби, новіші спершу. Дані —
+`scripts/seed.py` ([evidence/seed.txt](evidence/seed.txt)): 120 колод, 3600 карток, 36 000 спроб (30 000 у ann).
+
+До індексу ([evidence/explain_before.txt](evidence/explain_before.txt)):
+
+```text
+$ docker compose exec db psql -U app -d flashcards -c "EXPLAIN ANALYZE SELECT * FROM attempts WHERE user_id = 2 ORDER BY answered_at DESC, id DESC LIMIT 20;"   # до індексу
+                                                        QUERY PLAN                                                        
+--------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1513.48..1513.53 rows=20 width=243) (actual time=9.399..9.404 rows=20 loops=1)
+   ->  Sort  (cost=1513.48..1588.49 rows=30007 width=243) (actual time=9.397..9.400 rows=20 loops=1)
+         Sort Key: answered_at DESC, id DESC
+         Sort Method: top-N heapsort  Memory: 27kB
+         ->  Seq Scan on attempts  (cost=0.00..715.00 rows=30007 width=243) (actual time=0.017..5.928 rows=30000 loops=1)
+               Filter: (user_id = 2)
+               Rows Removed by Filter: 6000
+ Planning Time: 0.796 ms
+ Execution Time: 9.457 ms
+(9 rows)
+```
+
+Після `ix_attempts_user_answered (user_id, answered_at, id)` ([evidence/explain_after.txt](evidence/explain_after.txt)):
+
+```text
+$ docker compose exec db psql -U app -d flashcards -c "EXPLAIN ANALYZE SELECT * FROM attempts WHERE user_id = 2 ORDER BY answered_at DESC, id DESC LIMIT 20;"   # після індексу
+                                                                         QUERY PLAN                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.29..1.57 rows=20 width=243) (actual time=0.084..0.223 rows=20 loops=1)
+   ->  Index Scan Backward using ix_attempts_user_answered on attempts  (cost=0.29..1913.55 rows=29976 width=243) (actual time=0.082..0.218 rows=20 loops=1)
+         Index Cond: (user_id = 2)
+ Planning Time: 1.120 ms
+ Execution Time: 0.275 ms
+(5 rows)
+```
+
+| | План | Execution Time |
+|---|---|---|
+| до | Seq Scan по 36 000 рядках + top-N heapsort | 9.457 ms |
+| після | Index Scan Backward, читає 20 рядків | 0.275 ms |
+
+`id` у хвості індексу збігається з хвостом `ORDER BY answered_at DESC, id DESC`, тому база не сортує взагалі:
+індекс уже впорядкований, вона читає його з кінця й зупиняється на 20-му рядку.
+
+## 8. N+1 у списку колод
+
+Список колод віддає в кожній колоді `cards_count`. Перша реалізація (коміт `7b111cc`) рахувала його окремим
+`SELECT count(*)` на кожну колоду сторінки. Вимір: `GET /api/v1/decks?limit=50` від ann (100 колод по 30
+карток). Лог — з `DB_ECHO=true`. Час — окремий запуск без журналу SQL: 3 прогрівні та 20 послідовних
+запитів, `X-Process-Time`.
+
+| | SELECT на запит | медіана X-Process-Time |
+|---|---|---|
+| до | 53 (користувач + total + сторінка + 50 × count) | 105.9 ms |
+| після | 3 (користувач + total + сторінка з агрегатом) | 20.6 ms |
+
+```text
+# N+1 у GET /api/v1/decks?limit=50 (ann: 100 колод по 30 карток). Лог — DB_ECHO=true, один запит.
+# Час — окремий запуск без echo: 3 прогрівні + 20 послідовних запитів, X-Process-Time.
+
+## ДО (коміт 7b111cc: cards_count окремим SELECT на кожну колоду)
+SELECT у лозі: 53  (1 користувач + 1 total + 1 сторінка + 50 count)
+X-Process-Time, мс (20 запитів): 105.6 98.1 97.2 134.7 123.1 133.4 96.2 119.8 126.5 103.5 98.5 106.3 96.3 96.8 110.3 110.6 95.4 146.7 100.7 111.6
+медіана: 105.9 мс
+--- фрагмент логу: перші 6 SELECT ---
+2026-12-16 15:46:47,369 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-16 15:46:47,370 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.role, users.created_at 
+FROM users 
+WHERE users.id = $1::INTEGER
+2026-12-16 15:46:47,370 INFO sqlalchemy.engine.Engine [cached since 0.4308s ago] (2,)
+2026-12-16 15:46:47,374 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1 
+FROM decks 
+WHERE decks.owner_id = $1::INTEGER
+2026-12-16 15:46:47,374 INFO sqlalchemy.engine.Engine [cached since 0.422s ago] (2,)
+2026-12-16 15:46:47,377 INFO sqlalchemy.engine.Engine SELECT decks.id, decks.owner_id, decks.title, decks.description, decks.daily_goal, decks.new_per_day, decks.settings, decks.archived_at, decks.card_slots, decks.created_at 
+FROM decks 
+WHERE decks.owner_id = $1::INTEGER ORDER BY decks.created_at, decks.id 
+ LIMIT $2::INTEGER OFFSET $3::INTEGER
+2026-12-16 15:46:47,377 INFO sqlalchemy.engine.Engine [cached since 0.4186s ago] (2, 50, 0)
+2026-12-16 15:46:47,381 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1 
+FROM cards 
+WHERE cards.deck_id = $1::INTEGER
+2026-12-16 15:46:47,381 INFO sqlalchemy.engine.Engine [cached since 0.4158s ago] (220,)
+2026-12-16 15:46:47,384 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1 
+FROM cards 
+WHERE cards.deck_id = $1::INTEGER
+2026-12-16 15:46:47,385 INFO sqlalchemy.engine.Engine [cached since 0.4192s ago] (219,)
+2026-12-16 15:46:47,387 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1 
+FROM cards 
+WHERE cards.deck_id = $1::INTEGER
+2026-12-16 15:46:47,387 INFO sqlalchemy.engine.Engine [cached since 0.422s ago] (218,)
+... ще 47 таких самих SELECT count(*) FROM cards WHERE cards.deck_id = $1 ...
+--- кінець логу ---
+2026-12-16 15:46:47,492 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1 
+FROM cards 
+WHERE cards.deck_id = $1::INTEGER
+2026-12-16 15:46:47,492 INFO sqlalchemy.engine.Engine [cached since 0.5267s ago] (171,)
+2026-12-16 15:46:47,495 INFO sqlalchemy.engine.Engine COMMIT
+INFO:     127.0.0.1:64922 - "GET /api/v1/decks?limit=50 HTTP/1.1" 200 OK
+
+## ПІСЛЯ (агрегат count(cards.id) з LEFT OUTER JOIN ... GROUP BY decks.id)
+SELECT у лозі: 3
+X-Process-Time, мс (20 запитів): 20.8 32.2 34.4 19.2 21.2 21.5 17.9 20.8 18.9 18.4 19.7 21.8 20.8 20.5 22.1 19.7 18.2 20.9 16.4 18.3
+медіана: 20.6 мс
+--- лог повністю ---
+2026-12-16 15:48:03,667 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-12-16 15:48:03,668 INFO sqlalchemy.engine.Engine SELECT users.id, users.email, users.role, users.created_at 
+FROM users 
+WHERE users.id = $1::INTEGER
+2026-12-16 15:48:03,668 INFO sqlalchemy.engine.Engine [cached since 0.4785s ago] (2,)
+2026-12-16 15:48:03,672 INFO sqlalchemy.engine.Engine SELECT count(*) AS count_1 
+FROM decks 
+WHERE decks.owner_id = $1::INTEGER
+2026-12-16 15:48:03,673 INFO sqlalchemy.engine.Engine [cached since 0.4605s ago] (2,)
+2026-12-16 15:48:03,676 INFO sqlalchemy.engine.Engine SELECT decks.id, decks.owner_id, decks.title, decks.description, decks.daily_goal, decks.new_per_day, decks.settings, decks.archived_at, decks.card_slots, decks.created_at, count(cards.id) AS count_1 
+FROM decks LEFT OUTER JOIN cards ON cards.deck_id = decks.id 
+WHERE decks.owner_id = $1::INTEGER GROUP BY decks.id ORDER BY decks.created_at, decks.id 
+ LIMIT $2::INTEGER OFFSET $3::INTEGER
+2026-12-16 15:48:03,676 INFO sqlalchemy.engine.Engine [cached since 0.4524s ago] (2, 50, 0)
+2026-12-16 15:48:03,685 INFO sqlalchemy.engine.Engine COMMIT
+INFO:     127.0.0.1:54718 - "GET /api/v1/decks?limit=50 HTTP/1.1" 200 OK
+```
+
+**Чому агрегат, а не `selectinload`.** Відповіді потрібне лише число карток, а не самі картки.
+`selectinload(Deck.cards)` теж дав би два запити замість 51, але витягнув би 50 × 30 = 1500 рядків карток
+лише заради `len()`, і цей обсяг ріс би разом із колодами. `count(cards.id)` з `LEFT OUTER JOIN` рахує в
+базі й повертає по одному числу на колоду. `outerjoin`, а не `join`: зі звичайним join колоди без карток
+зникли б зі сторінки. `joinedload` з `limit` для колекції не підходить: LIMIT обмежив би рядки JOIN, а не
+колоди.
+
+Результат закріплено тестом `tests/test_n_plus_one.py`: кількість SELECT на сторінку ≤ 3. На коді «до» тест
+падав (`assert len(selects) <= 3`), після виправлення проходить.
+
+## 9. Гонка на лічильнику `card_slots`
+
+**Як запускалось.** [scripts/race.py](../../scripts/race.py) проти сервера на :8000 (один процес uvicorn).
+Кожна з 20 спроб створює колоду і SQL-ом лишає їй одне вільне місце (`card_slots = 1`). Потім через
+`asyncio.gather` надсилає **дві одночасні** `POST /decks/{id}/cards` з різними питаннями. Після цього скрипт
+читає `card_slots` і кількість карток, а колоду видаляє.
+
+**Без блокування** (коміт `9dae27e`): сервіс читав колоду, перевіряв `card_slots == 0` і зменшував значення в
+Python (`deck.card_slots -= 1`). ORM записував у базу вже обчислене число. Обидва запити прочитали 1, обидва
+записали 0.
+
+**Механізм виправлення** (коміт `114230d`) — атомарний `UPDATE` з умовою в
+[app/repositories/card.py](../../app/repositories/card.py):
+
+```python
+stmt = (
+    update(Deck)
+    .where(Deck.id == deck_id, Deck.card_slots > 0)
+    .values(card_slots=Deck.card_slots - 1)
+    .returning(Deck.id)
+)
+```
+
+Перевірка й зміна стоять в одному операторі. Другий запит чекає на блокування рядка, яке тримає перший до
+COMMIT. Потім PostgreSQL (READ COMMITTED) перевіряє умову `card_slots > 0` на новій версії рядка, бачить 0,
+не повертає рядка, і сервіс відповідає 409. `with_for_update()` теж спрацював би, але потребує окремого
+SELECT і довше тримає блокування; одного UPDATE досить.
+
+Результат ([evidence/race.txt](evidence/race.txt)):
+
+```text
+$ uv run python -m scripts.race 20   # до виправлення: прочитати -> перевірити -> зменшити в Python
+ 18 × коди [201, 201], карток 2, card_slots 0
+  2 × коди [201, 409], карток 1, card_slots 0
+
+$ uv run python -m scripts.race 20   # після: UPDATE ... WHERE card_slots > 0 RETURNING id
+ 20 × коди [201, 409], карток 1, card_slots 0
+```
+
+| | Коди двох запитів | Карток | card_slots |
+|---|---|---|---|
+| до (20 спроб) | 18 × [201, 201], 2 × [201, 409] | 2 у 18 спробах із 20 | 0 |
+| після (20 спроб) | 20 × [201, 409] | 1 | 0 |
+
+`CHECK (card_slots >= 0)` жодного разу не спрацював: до виправлення кожен запит записував 0, тобто
+обмеження не порушувалось, а дані все одно були зіпсовані (дві картки на одне місце). Після виправлення
+перевірку робить умова `WHERE`, а CHECK лишається останнім захистом. Тест
+`tests/test_race.py::test_last_slot_goes_to_one_of_two` запускає дві окремі сесії з реальними COMMIT. На
+наївному коді він падав (`['Card', 'Card'] == ['Card', 'Conflict']`), на виправленому проходить.
+
+## 10. Рев'ю й виправлення
+
+Після всіх кроків рев'ю знайшло дві помилки, обидві перевірені на живому сервері
+([evidence/review.txt](evidence/review.txt)):
+
+1. id більший за межу PostgreSQL `integer` (у шляху, параметрі, тілі, заголовку) давав **500** — помилку
+   драйвера. Тепер межі `ge=1, le=2147483647` у `Path`, `Header` і схемах дають 422.
+2. Паралельний повтор `POST /attempts` з тим самим `Idempotency-Key` давав 409 у 9 з 10 пар: обидва запити
+   не бачили рядок один одного, другий падав на унікальному індексі. Тепер вставка йде через
+   `INSERT … ON CONFLICT DO NOTHING RETURNING`: другий запит чекає на індексі й повертає першу спробу.
+   Результат — 10 з 10 пар `(201, 201)` з тим самим id.
+
+## 11. Тести
+
+Тести працюють з тестовою базою `flashcards_test` у тому самому контейнері. Схема створюється тим самим
+ланцюгом міграцій (`alembic upgrade head` у фікстурі), а не `create_all()`. Кожен тест іде в зовнішній
+транзакції з відкотом; транзакція запиту в ньому стає SAVEPOINT. Тести гонок відкривають окремі сесії з
+реальними COMMIT і прибирають за собою. Повний вивід: [evidence/pytest.txt](evidence/pytest.txt).
+
+```text
+$ uv run pytest -v
+...
+tests/test_n_plus_one.py::test_deck_list_queries_do_not_grow_with_page PASSED [ 70%]
+tests/test_race.py::test_last_slot_goes_to_one_of_two PASSED             [ 72%]
+tests/test_race.py::test_parallel_retry_with_same_key_gets_first_attempt PASSED [ 74%]
+tests/test_repositories.py::test_deck_page_sees_only_owner_and_sorts PASSED [ 76%]
+tests/test_rules.py::test_conflict_after_insert_rolls_back PASSED        [ 85%]
+tests/test_rules.py::test_id_beyond_integer_is_422[path] PASSED          [ 87%]
+tests/test_rules.py::test_id_beyond_integer_is_422[query-deck] PASSED    [ 89%]
+tests/test_rules.py::test_id_beyond_integer_is_422[query-card] PASSED    [ 90%]
+tests/test_rules.py::test_id_beyond_integer_is_422[body] PASSED          [ 92%]
+tests/test_rules.py::test_id_beyond_integer_is_422[header] PASSED        [ 94%]
+======================== 55 passed, 1 warning in 6.53s ========================
+```
+
+Тест репозиторію без HTTP проти наскрізних ([evidence/durations.txt](evidence/durations.txt), рядки `call`):
+`test_deck_page_sees_only_owner_and_sorts` — 0.05 s. Наскрізні тести колод — від 0.01 s (відмова 401 без
+запиту до бази) до 0.15 s; більшість 0.02–0.08 s. Різниця менша, ніж у методичці (десятки проти сотень
+мілісекунд): `ASGITransport` викликає застосунок у тому самому процесі без мережі, тож основну частину часу
+обидва види тестів витрачають на ту саму базу.
+
+Особливість, знайдена тестами: `now()` у PostgreSQL — час початку транзакції. У тесті всі запити йдуть
+однією транзакцією, тому `created_at` двох колод однаковий. Тест фільтра `created_after` тепер зсуває
+«стару» колоду в минуле SQL-ом.
+
+## 12. Висновки
+
+- Схему відтворює одна команда (`make migrate` / `make run`) з порожньої бази. Ланцюг із двох ланок проходить
+  вперед, назад і знову вперед, голова одна.
+- Межа транзакції одна: `get_session` з `scope="function"`, тож COMMIT відбувається до відповіді.
+- Друга міграція заповнює нову обов'язкову колонку правильними значеннями, а не значенням за замовчуванням.
+- Індекс під найчастіший запит: 9.457 → 0.275 ms; N+1: 53 → 3 запити, 105.9 → 20.6 ms; гонка: дві картки на
+  одне місце → 201 + 409.
