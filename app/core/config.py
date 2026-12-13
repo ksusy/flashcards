@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     # Argon2id: ~124 мс на перевірку на машині вимірювання (scripts/argon2_calibrate.py)
     argon2_memory_cost: int = 47104  # KiB
     argon2_time_cost: int = 2
+    # базова адреса типів помилок — властивість розгортання, класи винятків знають лише хвіст
+    errors_base_uri: str = "https://flashcards.example/problems"
 
 
 settings = Settings()  # падає на старті, якщо бракує обов'язкової змінної

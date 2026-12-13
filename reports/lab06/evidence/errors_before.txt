@@ -1,0 +1,26 @@
+# ДО ЛР6 (гілка lab-05): обхід хибними запитами
+GET /api/v1/decks/abc (схема) -> 422 application/json
+    {"detail":[{"type":"int_parsing","loc":["path","deck_id"],"msg":"Input should be a valid integer, unable to parse string as an integer","inp
+GET /api/v1/nowhere (шлях) -> 404 application/json
+    {"detail":"Not Found"}
+DELETE /health (метод) -> 405 application/json
+    {"detail":"Method Not Allowed"}
+GET /api/v1/decks без токена -> 401 application/json
+    {"detail":"Not authenticated"}
+DELETE /api/v1/admin/decks/1 (роль) -> 403 application/json
+    {"detail":"недостатньо прав"}
+GET /api/v1/decks/999999 (немає) -> 404 application/json
+    {"detail":"колоду не знайдено"}
+POST /api/v1/decks дубль (правило) -> 409 application/json
+    {"detail":"колода з такою назвою вже є"}
+PATCH /api/v1/decks/{id} {} (порожнє) -> 400 application/json
+    {"detail":"порожнє тіло запиту"}
+POST /api/v1/decks тіло-рядок -> 422 application/json
+    {"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","input
+# база зупинена: docker compose stop db
+    {"detail":"недійсний або прострочений access-токен"}
+    401 application/json 0.213174s
+    Internal Server Error
+    500 text/plain; charset=utf-8 4.511172s
+    {"status":"degraded","db":"down"}
+    503 application/json
