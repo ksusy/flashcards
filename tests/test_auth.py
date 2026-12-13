@@ -139,3 +139,12 @@ async def test_password_is_masked_in_422(client: AsyncClient) -> None:
     r = await register(client, "mask@example.com", "short7")
     assert r.status_code == 422
     assert "short7" not in r.text and r.json()["detail"][0]["input"] == "***"
+
+
+@pytest.mark.parametrize("extra", [{"role": "admin"}, {"is_active": True}, {"id": 1}])
+async def test_register_rejects_privileged_fields(
+    client: AsyncClient, extra: dict[str, Any]
+) -> None:
+    # роль і стан акаунта не приходять від клієнта: інакше будь-хто зареєструється адміном
+    body = {"email": "esc@example.com", "password": PASSWORD, **extra}
+    assert (await client.post(f"{AUTH}/register", json=body)).status_code == 422
