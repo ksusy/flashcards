@@ -1,4 +1,5 @@
 import asyncio
+import socket
 from collections.abc import AsyncIterator
 from typing import Annotated
 
@@ -18,8 +19,8 @@ engine = create_async_engine(
     pool_pre_ping=True,
     connect_args={"timeout": 3},  # недоступна база — 503 за секунди, а не хвилину очікування
 )
-# збої з'єднання з базою: інфраструктура, а не код — 503 замість 500
-DB_DOWN = (OSError, OperationalError, InterfaceError)
+# збої з'єднання з базою: інфраструктура, а не код — 503 замість 500; решта OSError — баг, 500
+DB_DOWN = (ConnectionError, TimeoutError, socket.gaierror, OperationalError, InterfaceError)
 # без expire_on_commit=False серіалізація після COMMIT дає MissingGreenlet
 SessionFactory = async_sessionmaker(engine, expire_on_commit=False)
 

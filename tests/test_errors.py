@@ -114,3 +114,16 @@ async def test_db_down_is_503_with_retry_after(unsafe: AsyncClient) -> None:
     r = await unsafe.get(DECKS, headers=ANN)
     assert r.status_code == 503 and r.headers["content-type"] == PROBLEM
     assert r.headers["retry-after"] == "5"
+
+
+async def test_file_error_in_code_stays_500(unsafe: AsyncClient) -> None:
+    # OSError не від бази — баг коду: 500 з трасуванням у журналі, а не «повторіть пізніше»
+    async def broken() -> None:
+        raise FileNotFoundError("templates/missing.html")
+
+    app.add_api_route("/broken-test", broken)
+    try:
+        r = await unsafe.get("/broken-test")
+    finally:
+        app.router.routes.pop()
+    assert r.status_code == 500 and "retry-after" not in r.headers
