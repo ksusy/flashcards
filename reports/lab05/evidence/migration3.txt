@@ -1,0 +1,49 @@
+$ uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Running upgrade cb661891c844 -> e434bedad223, accounts and refresh tokens
+$ uv run alembic downgrade -1
+INFO  [alembic.runtime.migration] Running downgrade e434bedad223 -> cb661891c844, accounts and refresh tokens
+$ uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Running upgrade cb661891c844 -> e434bedad223, accounts and refresh tokens
+$ uv run alembic heads
+e434bedad223 (head)
+$ docker compose exec db psql -U app -d flashcards -c "\d users"
+                                       Table "public.users"
+   Column   |           Type           | Collation | Nullable |              Default              
+------------+--------------------------+-----------+----------+-----------------------------------
+ id         | integer                  |           | not null | nextval('users_id_seq'::regclass)
+ email      | character varying(254)   |           | not null | 
+ role       | character varying(20)    |           | not null | 'user'::character varying
+ created_at | timestamp with time zone |           | not null | now()
+ is_active  | boolean                  |           | not null | true
+ pw_hash    | character varying(200)   |           | not null | 
+Indexes:
+    "pk_users" PRIMARY KEY, btree (id)
+    "uq_users_email" UNIQUE CONSTRAINT, btree (email)
+Check constraints:
+    "ck_users_role" CHECK (role::text = ANY (ARRAY['user'::character varying, 'moderator'::character varying, 'admin'::character varying]::text[]))
+Referenced by:
+    TABLE "attempts" CONSTRAINT "fk_attempts_user_id" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    TABLE "decks" CONSTRAINT "fk_decks_owner_id" FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+    TABLE "refresh_tokens" CONSTRAINT "fk_refresh_tokens_user_id" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+
+$ docker compose exec db psql -U app -d flashcards -c "\d refresh_tokens"
+                                       Table "public.refresh_tokens"
+   Column   |           Type           | Collation | Nullable |                  Default                   
+------------+--------------------------+-----------+----------+--------------------------------------------
+ id         | integer                  |           | not null | nextval('refresh_tokens_id_seq'::regclass)
+ token_hash | character varying(64)    |           | not null | 
+ family_id  | uuid                     |           | not null | 
+ user_id    | integer                  |           | not null | 
+ expires_at | timestamp with time zone |           | not null | 
+ used_at    | timestamp with time zone |           |          | 
+ revoked    | boolean                  |           | not null | false
+ created_at | timestamp with time zone |           | not null | now()
+Indexes:
+    "pk_refresh_tokens" PRIMARY KEY, btree (id)
+    "ix_refresh_tokens_family_id" btree (family_id)
+    "uq_refresh_tokens_token_hash" UNIQUE CONSTRAINT, btree (token_hash)
+Foreign-key constraints:
+    "fk_refresh_tokens_user_id" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+
+$ uv run alembic check
+No new upgrade operations detected.
