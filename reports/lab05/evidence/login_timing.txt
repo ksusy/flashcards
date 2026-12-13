@@ -1,0 +1,4 @@
+$ uv run python -m scripts.login_timing   # ДО: ранній вихід, коли пошти немає
+timing@example.com     медіана  159.0 мс  min  137.6  max  190.3
+nobody@example.com     медіана   18.0 мс  min   13.8  max   22.7
+різних тіл відповіді: 1  ({"detail":"невірна пошта або пароль"})
