@@ -133,3 +133,9 @@ async def test_logout_closes_family(client: AsyncClient) -> None:
     r = await client.post(f"{AUTH}/logout", json={"refresh_token": token})
     assert r.status_code == 204
     assert (await refresh(client, token)).status_code == 401
+
+
+async def test_password_is_masked_in_422(client: AsyncClient) -> None:
+    r = await register(client, "mask@example.com", "short7")
+    assert r.status_code == 422
+    assert "short7" not in r.text and r.json()["detail"][0]["input"] == "***"

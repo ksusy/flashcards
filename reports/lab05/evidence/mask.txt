@@ -1,0 +1,2 @@
+$ curl -s -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"x@example.com","password":"short7"}'   # до: "input":"short7"
+{"detail":[{"type":"too_short","loc":["body","password"],"msg":"Value should have at least 8 items after validation, not 6","input":"***","ctx":{"field_type":"Value","min_length":8,"actual_length":6}}]}

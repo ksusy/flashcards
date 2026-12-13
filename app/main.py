@@ -5,6 +5,8 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
@@ -75,3 +77,10 @@ async def on_integrity(request: Request, exc: IntegrityError) -> JSONResponse:
     if name not in CONFLICTS:
         raise exc
     return JSONResponse({"detail": CONFLICTS[name]}, status_code=409)
+
+
+@app.exception_handler(RequestValidationError)
+async def on_invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
+    # пароль не повертається в тілі 422, а з ним — у журнали клієнтів і проксі
+    errors = [{**e, "input": "***"} if "password" in e["loc"] else e for e in exc.errors()]
+    return JSONResponse({"detail": jsonable_encoder(errors)}, status_code=422)
