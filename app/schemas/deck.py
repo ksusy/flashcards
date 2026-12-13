@@ -90,6 +90,8 @@ class DeckPublic(DeckBase):
     archived: bool
     card_slots: int
     created_at: datetime
+    # сумісна зміна ЛР6: нове необов'язкове поле, старі клієнти його просто не читають
+    archived_at: datetime | None = None
 
 
 class DeckListItem(DeckPublic):

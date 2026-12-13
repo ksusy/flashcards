@@ -307,6 +307,18 @@
             "title": "Archived",
             "type": "boolean"
           },
+          "archived_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
           "card_slots": {
             "title": "Card Slots",
             "type": "integer"
@@ -405,6 +417,18 @@
           "archived": {
             "title": "Archived",
             "type": "boolean"
+          },
+          "archived_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
           },
           "card_slots": {
             "title": "Card Slots",
