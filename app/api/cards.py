@@ -1,8 +1,9 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.deps import Cards, CurrentUser, Decks, PathId, ReadScope, codes, current_user, or_404
+from app.core.errors import EmptyUpdate
 from app.schemas.card import CardCreate, CardPublic, CardQuery, CardUpdate
 from app.schemas.common import Page, PageQuery
 
@@ -50,7 +51,7 @@ async def patch_card(
 ) -> CardPublic:
     fields = data.model_dump(exclude_unset=True)
     if not fields:
-        raise HTTPException(400, "порожнє тіло запиту")
+        raise EmptyUpdate("PATCH без жодного поля нічого не змінює")
     card = or_404(await cards.get(card_id, user.id), "картку")
     deck = or_404(await decks.get(card.deck_id, user.id), "колоду")
     return CardPublic.model_validate(await cards.update(card, deck, fields))

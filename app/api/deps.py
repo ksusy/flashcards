@@ -1,10 +1,11 @@
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Any
 
-from fastapi import Depends, HTTPException, Path
+from fastapi import Depends, Path
 from fastapi.security import OAuth2PasswordBearer
 
 from app.core.db import Session
+from app.core.errors import Forbidden, NotFound, Unauthorized
 from app.core.security import access_user_id
 from app.models import Role, User
 from app.repositories.attempt import AttemptRepo
@@ -43,18 +44,13 @@ async def get_auth(session: Session) -> AuthService:
 bearer = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token")
 
 
-def unauthorized(detail: str) -> HTTPException:
-    # WWW-Authenticate підказує клієнту отримати новий токен
-    return HTTPException(401, detail, headers={"WWW-Authenticate": "Bearer"})
-
-
 async def current_user(session: Session, token: Annotated[str, Depends(bearer)]) -> User:
     # ланка 2: «хто ти» — підпис, строк і тип токена, потім акаунт із бази
     user_id = access_user_id(token)
     user = await session.get(User, user_id) if user_id else None
     # звернення до бази робить блокування миттєвим, а не через 15 хвилин
     if user is None or not user.is_active:
-        raise unauthorized("недійсний або прострочений access-токен")
+        raise Unauthorized("недійсний або прострочений access-токен")
     return user
 
 
@@ -65,7 +61,7 @@ def require_role(*roles: Role) -> Callable[[User], Awaitable[User]]:
     # ланка 3: роль дозволяє дію, але нічого не каже про конкретний об'єкт
     async def check(user: CurrentUser) -> User:
         if user.role not in roles:
-            raise HTTPException(403, "недостатньо прав")
+            raise Forbidden(f"дія потребує ролі {'/'.join(roles)}", required_role=roles[0])
         return user
 
     return check
@@ -93,7 +89,7 @@ def codes(*statuses: int) -> dict[int | str, dict[str, Any]]:
 def or_404[T](obj: T | None, what: str) -> T:
     # чужий і відсутній об'єкт відповідають однаково: перебір id нічого не розкриває
     if obj is None:
-        raise HTTPException(404, f"{what} не знайдено")
+        raise NotFound(f"{what} не знайдено")
     return obj
 
 

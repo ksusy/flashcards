@@ -4,6 +4,9 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
+from app.core.config import settings
+from app.core.errors import AppError
+
 # єдине місце, де згадано тип вмісту помилки
 MEDIA_TYPE = "application/problem+json"
 
@@ -35,3 +38,10 @@ def problem(
     # X-Request-ID і тут: відповідь обробника Exception не проходить через проміжні обробники
     headers = {**(headers or {}), "X-Request-ID": case_id(request)}
     return JSONResponse(body.model_dump(mode="json"), status, headers, media_type=MEDIA_TYPE)
+
+
+def app_error(request: Request, error: AppError) -> JSONResponse:
+    # повну адресу type складає обробник: базова адреса — налаштування, клас знає лише хвіст
+    kind = f"{settings.errors_base_uri}/{error.code}"
+    fields = {"type": kind, "title": error.title, "detail": error.detail, **error.extra}
+    return problem(request, error.status, error.headers, **fields)

@@ -1,13 +1,13 @@
+from app.core.errors import KeyReused
 from app.models import Attempt, Deck
 from app.repositories.attempt import AttemptRepo
 from app.schemas.attempt import AttemptCreate, AttemptQuery
 from app.services.card import ensure_active
-from app.services.errors import Conflict
 
 
 def same_request(done: Attempt | None, data: AttemptCreate) -> Attempt:
     if done is None or any(getattr(done, f) != v for f, v in data.model_dump().items()):
-        raise Conflict("Idempotency-Key уже використано для іншого запиту")
+        raise KeyReused("цей Idempotency-Key уже застосовано до іншої відповіді")
     return done
 
 

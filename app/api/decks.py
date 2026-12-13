@@ -1,8 +1,9 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.deps import CurrentUser, Decks, PathId, ReadScope, codes, current_user, or_404
+from app.core.errors import EmptyUpdate
 from app.schemas.common import Page
 from app.schemas.deck import DeckCreate, DeckListItem, DeckPublic, DeckQuery, DeckUpdate
 
@@ -42,7 +43,7 @@ async def patch_deck(
 ) -> DeckPublic:
     fields = data.model_dump(exclude_unset=True)
     if not fields:
-        raise HTTPException(400, "порожнє тіло запиту")
+        raise EmptyUpdate("PATCH без жодного поля нічого не змінює")
     deck = or_404(await decks.get(deck_id, user.id), "колоду")
     return DeckPublic.model_validate(await decks.update(deck, fields))
 

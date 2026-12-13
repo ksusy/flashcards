@@ -4,7 +4,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Card, Deck
-from app.repositories.common import owner_is
+from app.repositories.common import flush, owner_is
 from app.schemas.card import CardQuery
 
 
@@ -15,7 +15,7 @@ class CardRepo:
     async def add(self, deck_id: int, data: dict[str, Any]) -> Card:
         card = Card(deck_id=deck_id, **data)
         self.session.add(card)
-        await self.session.flush()
+        await flush(self.session)
         return card
 
     async def take_slot(self, deck_id: int) -> bool:
@@ -49,7 +49,7 @@ class CardRepo:
     async def update(self, card: Card, fields: dict[str, Any]) -> Card:
         for name, value in fields.items():
             setattr(card, name, value)
-        await self.session.flush()
+        await flush(self.session)
         return card
 
     async def delete(self, card_id: int, owner_id: int | None) -> None:

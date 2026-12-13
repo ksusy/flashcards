@@ -5,6 +5,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import RefreshToken
+from app.repositories.common import flush
 
 
 class TokenRepo:
@@ -18,7 +19,7 @@ class TokenRepo:
             token_hash=token_hash, family_id=family_id, user_id=user_id, expires_at=expires
         )
         self.session.add(row)
-        await self.session.flush()
+        await flush(self.session)
 
     async def claim(self, token_hash: str) -> tuple[int, uuid.UUID] | None:
         # перевірка й позначка в одному UPDATE: два паралельні обміни не отримають дві пари

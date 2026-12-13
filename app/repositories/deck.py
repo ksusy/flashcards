@@ -4,7 +4,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Card, Deck
-from app.repositories.common import owner_is
+from app.repositories.common import flush, owner_is
 from app.schemas.deck import DeckQuery
 
 # білий список сортувань: клієнт обирає ключ, а не колонку
@@ -18,7 +18,7 @@ class DeckRepo:
     async def add(self, owner_id: int, data: dict[str, Any]) -> Deck:
         deck = Deck(owner_id=owner_id, **data)
         self.session.add(deck)
-        await self.session.flush()  # id для Location; дубль назви падає тут, а не після відповіді
+        await flush(self.session)  # id для Location; дубль назви падає тут, а не після відповіді
         return deck
 
     async def get(self, deck_id: int, owner_id: int | None) -> Deck | None:
@@ -60,7 +60,7 @@ class DeckRepo:
             fields["archived_at"] = func.now() if fields.pop("archived") else None
         for name, value in fields.items():
             setattr(deck, name, value)
-        await self.session.flush()
+        await flush(self.session)
         await self.session.refresh(deck)  # archived_at з бази, а не SQL-вираз
         return deck
 

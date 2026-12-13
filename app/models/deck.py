@@ -13,6 +13,10 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 
+# ліміт карток у колоді безкоштовного плану
+CARD_SLOTS = 500
+
+
 class Deck(Base):
     __tablename__ = "decks"
     __table_args__ = (
@@ -32,7 +36,7 @@ class Deck(Base):
     settings: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
     archived_at: Mapped[datetime | None]
     # скільки карток ще можна додати: ліміт 500 на колоду безкоштовного плану
-    card_slots: Mapped[int] = mapped_column(server_default="500")
+    card_slots: Mapped[int] = mapped_column(server_default=str(CARD_SLOTS))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
     owner: Mapped[User] = relationship(back_populates="decks", lazy="raise")

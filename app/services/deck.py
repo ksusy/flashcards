@@ -1,9 +1,9 @@
 from typing import Any
 
+from app.core.errors import GoalExceeded
 from app.models import Deck
 from app.repositories.deck import DeckRepo
 from app.schemas.deck import DeckCreate, DeckQuery, check_new_within_goal
-from app.services.errors import Conflict
 
 
 class DeckService:
@@ -31,7 +31,7 @@ class DeckService:
             # правило двох полів, коли одне з них уже збережене
             check_new_within_goal(new, goal)
         except ValueError as exc:
-            raise Conflict(str(exc)) from exc
+            raise GoalExceeded(str(exc), new_per_day=new, daily_goal=goal) from exc
         return await self.repo.update(deck, fields)
 
     async def delete(self, deck_id: int, owner_id: int | None) -> None:

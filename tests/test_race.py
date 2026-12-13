@@ -35,7 +35,7 @@ async def test_last_slot_goes_to_one_of_two() -> None:
     try:
         both = [add_card(engine, deck_id, f"q{i}") for i in (1, 2)]
         results = await asyncio.gather(*both, return_exceptions=True)
-        assert sorted(type(r).__name__ for r in results) == ["Card", "Conflict"]
+        assert sorted(type(r).__name__ for r in results) == ["Card", "NoCardSlots"]
         async with engine.connect() as conn:
             slots = await conn.scalar(
                 text("select card_slots from decks where id = :id"), {"id": deck_id}

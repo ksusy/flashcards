@@ -8,12 +8,12 @@ from fastapi import FastAPI, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import IntegrityError
 
 from app.api import admin, attempts, auth, cards, decks, system
 from app.core.config import settings
 from app.core.db import engine
-from app.services.errors import Conflict
+from app.core.errors import AppError
+from app.errors import app_error
 
 log = logging.getLogger("uvicorn.error")
 
@@ -55,28 +55,10 @@ async def process_time(
     return response
 
 
-@app.exception_handler(Conflict)
-async def on_conflict(request: Request, exc: Conflict) -> JSONResponse:
-    # правило предметної області порушене поточним станом: 409 з будь-якого маршруту
-    return JSONResponse({"detail": str(exc)}, status_code=409)
-
-
-# порушене обмеження бази -> зрозуміла відмова; невідоме обмеження — помилка коду, лишається 500
-CONFLICTS = {
-    "uq_users_email": "акаунт з такою поштою вже є",
-    "uq_decks_owner_title": "колода з такою назвою вже є",
-    "ck_decks_new_within_goal": "new_per_day не може перевищувати daily_goal",
-    "uq_cards_deck_front": "у колоді вже є картка з таким питанням",
-}
-
-
-@app.exception_handler(IntegrityError)
-async def on_integrity(request: Request, exc: IntegrityError) -> JSONResponse:
-    # asyncpg кладе ім'я обмеження у виняток-причину
-    name = getattr(getattr(exc.orig, "__cause__", None), "constraint_name", None)
-    if name not in CONFLICTS:
-        raise exc
-    return JSONResponse({"detail": CONFLICTS[name]}, status_code=409)
+@app.exception_handler(AppError)
+async def on_app_error(request: Request, exc: AppError) -> JSONResponse:
+    # усі види помилок каталогу: маршрути кидають виняток і не знають формату відповіді
+    return app_error(request, exc)
 
 
 @app.exception_handler(RequestValidationError)
