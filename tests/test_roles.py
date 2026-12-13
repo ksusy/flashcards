@@ -40,7 +40,8 @@ async def test_new_admin_route_is_closed_without_own_check(client: AsyncClient) 
     async def probe() -> dict[str, str]:
         return {"ok": "yes"}
 
-    probe_app = FastAPI(exception_handlers=app.exception_handlers)
+    probe_app = FastAPI()
+    probe_app.exception_handlers.update(app.exception_handlers)  # ті самі відповіді problem+json
     probe_app.include_router(router)
     probe_app.dependency_overrides = app.dependency_overrides  # та сама тестова сесія
     async with AsyncClient(transport=ASGITransport(app=probe_app), base_url="http://t") as c:

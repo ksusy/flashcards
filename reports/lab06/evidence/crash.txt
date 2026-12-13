@@ -1,0 +1,29 @@
+$ T=<access-токен petro>; for u in /api/v1/decks/abc /api/v1/nowhere /boom; do curl -s -o /dev/null -w "%{http_code} %{content_type}" -H "Authorization: Bearer $T" localhost:8000$u; done
+/api/v1/decks/abc 422 application/problem+json
+/api/v1/nowhere 404 application/problem+json
+/boom 500 application/problem+json
+
+$ curl -si -H 'X-Request-ID: boom-7' localhost:8000/boom
+HTTP/1.1 500 Internal Server Error
+date: Wed, 16 Dec 2026 15:48:01 GMT
+server: uvicorn
+x-request-id: boom-7
+content-length: 233
+content-type: application/problem+json
+
+{"type":"https://flashcards.example/problems/internal","title":"Внутрішня помилка","status":500,"detail":"Випадок boom-7: повідомте його підтримці","instance":"urn:flashcards:case:boom-7"}
+
+$ grep -n -A12 "rid=boom-7 необроблений" журнал-сервера   # трасування в журналі з тим самим id
+358:2026-12-16 16:48:01,553 ERROR:    rid=boom-7 необроблений виняток rid=boom-7
+359-  + Exception Group Traceback (most recent call last):
+360-  |   File "C:\Users\kseni\Desktop\flashcards\.venv\Lib\site-packages\starlette\_utils.py", line 104, in create_collapsing_task_group
+361-  |     async with anyio.create_task_group() as tg:
+362-  |                ~~~~~~~~~~~~~~~~~~~~~~~^^
+363-  |   File "C:\Users\kseni\Desktop\flashcards\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 871, in __aexit__
+364-  |     raise BaseExceptionGroup(
+365-  |         "unhandled errors in a TaskGroup", self._exceptions
+366-  |     ) from None
+367-  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+368-  +-+---------------- 1 ----------------
+369-    | Traceback (most recent call last):
+370-    |   File "C:\Users\kseni\Desktop\flashcards\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__

@@ -35,14 +35,14 @@ async def test_create_returns_201_location_and_public_fields(client: AsyncClient
 async def test_owner_id_in_body_is_rejected(client: AsyncClient) -> None:
     r = await client.post("/api/v1/decks", json={**DECK, "owner_id": 1}, headers=ANN)
     assert r.status_code == 422
-    assert r.json()["detail"][0]["type"] == "extra_forbidden"
+    assert r.json()["errors"][0]["type"] == "extra_forbidden"
 
 
 async def test_bounds_give_422_with_all_fields(client: AsyncClient) -> None:
     bad = {"title": "   ", "daily_goal": 0, "new_per_day": 101}
     r = await client.post("/api/v1/decks", json=bad, headers=ANN)
     assert r.status_code == 422
-    assert {e["loc"][-1] for e in r.json()["detail"]} == {"title", "daily_goal", "new_per_day"}
+    assert {e["loc"][-1] for e in r.json()["errors"]} == {"title", "daily_goal", "new_per_day"}
 
 
 async def test_model_validator_new_not_above_goal(client: AsyncClient) -> None:

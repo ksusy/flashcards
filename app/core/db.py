@@ -4,15 +4,22 @@ from typing import Annotated
 
 from fastapi import Depends
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import settings
 
 # рушій і фабрика — одні на процес; сесія — одна на запит
 engine = create_async_engine(
-    settings.database_url, echo=settings.db_echo, pool_size=10, max_overflow=5, pool_pre_ping=True
+    settings.database_url,
+    echo=settings.db_echo,
+    pool_size=10,
+    max_overflow=5,
+    pool_pre_ping=True,
+    connect_args={"timeout": 3},  # недоступна база — 503 за секунди, а не хвилину очікування
 )
+# збої з'єднання з базою: інфраструктура, а не код — 503 замість 500
+DB_DOWN = (OSError, OperationalError, InterfaceError)
 # без expire_on_commit=False серіалізація після COMMIT дає MissingGreenlet
 SessionFactory = async_sessionmaker(engine, expire_on_commit=False)
 

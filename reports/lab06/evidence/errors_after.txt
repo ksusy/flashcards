@@ -1,0 +1,19 @@
+# ПІСЛЯ: той самий обхід хибними запитами
+GET /api/v1/decks/abc (схема) -> 422 application/problem+json
+    {"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"
+GET /api/v1/nowhere (шлях) -> 404 application/problem+json
+    {"type":"https://flashcards.example/problems/not-found","title":"Ресурс не знайдено","status":404,"detail":"Not Found","inst
+DELETE /health (метод) -> 405 application/problem+json
+    {"type":"https://flashcards.example/problems/method-not-allowed","title":"Метод не підтримується","status":405,"detail":
+GET /api/v1/decks без токена -> 401 application/problem+json
+    {"type":"https://flashcards.example/problems/unauthorized","title":"Потрібна автентифікація","status":401,"detail":"No
+DELETE /api/v1/admin/decks/1 (роль) -> 403 application/problem+json
+    {"type":"https://flashcards.example/problems/forbidden","title":"Недостатньо прав","status":403,"detail":"дія потреб
+GET /api/v1/decks/999999 (немає) -> 404 application/problem+json
+    {"type":"https://flashcards.example/problems/not-found","title":"Ресурс не знайдено","status":404,"detail":"колоду н�
+POST /api/v1/decks дубль (правило) -> 409 application/problem+json
+    {"type":"https://flashcards.example/problems/duplicate","title":"Такий об'єкт уже існує","status":409,"detail":"колод
+PATCH /api/v1/decks/{id} {} (порожнє) -> 400 application/problem+json
+    {"type":"https://flashcards.example/problems/empty-update","title":"Порожня зміна","status":400,"detail":"PATCH без жодн�
+POST /api/v1/decks тіло-рядок -> 422 application/problem+json
+    {"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"

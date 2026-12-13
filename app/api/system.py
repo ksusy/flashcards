@@ -6,6 +6,7 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel
 
 from app.core.db import ping
+from app.core.errors import Unavailable
 
 # службові й вимірювальні маршрути ЛР1: без префікса й поза контрактом /api/v1
 router = APIRouter(tags=["system"])
@@ -38,11 +39,10 @@ async def health() -> Health:
 
 
 @router.get("/healthz", responses={503: {"description": "база недоступна"}})
-async def healthz(response: Response) -> Ready:
-    if await ping():
-        return Ready(status="ok", db="ok")
-    response.status_code = 503
-    return Ready(status="degraded", db="down")
+async def healthz() -> Ready:
+    if not await ping():
+        raise Unavailable("немає з'єднання з базою даних")
+    return Ready(status="ok", db="ok")
 
 
 @router.get("/sync")

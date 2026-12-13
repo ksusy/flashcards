@@ -5,18 +5,27 @@ import secrets
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from http import HTTPStatus
 
 from fastapi import FastAPI, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import admin, attempts, auth, cards, decks, system
 from app.core.config import settings
-from app.core.db import engine
-from app.core.errors import AppError
+from app.core.db import DB_DOWN, engine
+from app.core.errors import (
+    AppError,
+    Forbidden,
+    MethodNotAllowed,
+    NotFound,
+    Unauthorized,
+    Unavailable,
+)
 from app.core.logs import request_id as request_id_var
-from app.errors import app_error
+from app.errors import app_error, case_id, problem
 
 log = logging.getLogger("uvicorn.error")
 
@@ -86,4 +95,44 @@ async def on_app_error(request: Request, exc: AppError) -> JSONResponse:
 async def on_invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
     # пароль не повертається в тілі 422, а з ним — у журнали клієнтів і проксі
     errors = [{**e, "input": "***"} if "password" in e["loc"] else e for e in exc.errors()]
-    return JSONResponse({"detail": jsonable_encoder(errors)}, status_code=422)
+    return problem(
+        request,
+        422,
+        type=f"{settings.errors_base_uri}/validation",
+        title="Запит не пройшов перевірку",
+        detail=f"хибних полів: {len(errors)}",
+        # jsonable_encoder: у ctx бувають винятки, без нього хибне тіло дало б 500 замість 422
+        errors=jsonable_encoder(errors),
+    )
+
+
+# коди, які кидає сам фреймворк (невідомий шлях, метод, відсутній токен), -> види каталогу
+FRAMEWORK: dict[int, type[AppError]] = {
+    401: Unauthorized,
+    403: Forbidden,
+    404: NotFound,
+    405: MethodNotAllowed,
+}
+
+
+@app.exception_handler(StarletteHTTPException)
+async def on_http(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    kind = FRAMEWORK.get(exc.status_code)
+    if kind is None:
+        title = HTTPStatus(exc.status_code).phrase
+        headers = dict(exc.headers or {})
+        return problem(request, exc.status_code, headers, title=title, detail=str(exc.detail))
+    response = app_error(request, kind(str(exc.detail)))
+    response.headers.update(exc.headers or {})  # Allow для 405, WWW-Authenticate для 401
+    return response
+
+
+@app.exception_handler(Exception)
+async def on_crash(request: Request, exc: Exception) -> JSONResponse:
+    if isinstance(exc, DB_DOWN):
+        log.warning("база недоступна rid=%s: %r", case_id(request), exc)
+        return app_error(request, Unavailable("база даних недоступна, повторіть пізніше"))
+    # порядок: id випадку -> повне трасування в журнал -> тіло без технічних подробиць
+    cid = case_id(request)
+    log.exception("необроблений виняток rid=%s", cid)
+    return app_error(request, AppError(f"Випадок {cid}: повідомте його підтримці"))
