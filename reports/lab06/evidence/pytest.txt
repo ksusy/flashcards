@@ -1,0 +1,29 @@
+$ uv run pytest -q
+.....................................                                    [100%]
+109 passed in 14.62s
+
+$ uv run pytest -v tests/test_problem.py tests/test_errors.py tests/test_openapi_compat.py tests/test_compat_v1.py tests/test_versions.py
+tests/test_problem.py::test_problem_has_five_fields_and_extras_on_top PASSED [  4%]
+tests/test_problem.py::test_problem_media_type_and_case_header PASSED    [  8%]
+tests/test_errors.py::test_request_id_kept_or_generated PASSED           [ 13%]
+tests/test_errors.py::test_every_error_is_problem_json[GET-/api/v1/decks/abc-headers0-None-422-validation] PASSED [ 17%]
+tests/test_errors.py::test_every_error_is_problem_json[GET-/api/v1/nowhere-headers1-None-404-not-found] PASSED [ 21%]
+tests/test_errors.py::test_every_error_is_problem_json[DELETE-/health-headers2-None-405-method-not-allowed] PASSED [ 26%]
+tests/test_errors.py::test_every_error_is_problem_json[GET-/api/v1/decks-headers3-None-401-unauthorized] PASSED [ 30%]
+tests/test_errors.py::test_every_error_is_problem_json[DELETE-/api/v1/admin/decks/1-headers4-None-403-forbidden] PASSED [ 34%]
+tests/test_errors.py::test_every_error_is_problem_json[GET-/api/v1/decks/999999-headers5-None-404-not-found] PASSED [ 39%]
+tests/test_errors.py::test_every_error_is_problem_json[PATCH-/api/v1/decks/1-headers6-body6-400-empty-update] PASSED [ 43%]
+tests/test_errors.py::test_validation_lists_bad_fields PASSED            [ 47%]
+tests/test_errors.py::test_rule_409_carries_own_fields PASSED            [ 52%]
+tests/test_errors.py::test_crash_is_500_without_traceback PASSED         [ 56%]
+tests/test_errors.py::test_db_down_is_503_with_retry_after PASSED        [ 60%]
+tests/test_errors.py::test_file_error_in_code_stays_500 PASSED           [ 65%]
+tests/test_openapi_compat.py::test_no_breaking_changes_against_snapshot PASSED [ 69%]
+tests/test_openapi_compat.py::test_checker_catches_each_sign_and_allows_optional_field PASSED [ 73%]
+tests/test_compat_v1.py::test_old_client_still_reads_v1_deck PASSED      [ 78%]
+tests/test_compat_v1.py::test_new_field_is_visible_to_new_clients PASSED [ 82%]
+tests/test_versions.py::test_v1_announces_sunset PASSED                  [ 86%]
+tests/test_versions.py::test_v2_shape_and_shared_service PASSED          [ 91%]
+tests/test_versions.py::test_after_sunset_v1_is_410_and_v2_works PASSED  [ 95%]
+tests/test_versions.py::test_v1_decks_marked_deprecated_in_openapi PASSED [100%]
+============================= 23 passed in 2.50s ==============================
