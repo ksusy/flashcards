@@ -1,14 +1,20 @@
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     # .env.example дає безпечні значення для розробки, .env перекриває їх локально
-    model_config = SettingsConfigDict(env_file=(".env.example", ".env"))
+    # hide_input_in_errors: закороткий секрет не потрапить у текст помилки й журнал
+    model_config = SettingsConfigDict(env_file=(".env.example", ".env"), hide_input_in_errors=True)
 
     app_name: str = Field(min_length=1)  # обов'язкове: без нього застосунок не стартує
     database_url: str = Field(min_length=1)
     db_echo: bool = False  # SQL у журнал лише для розробки й вимірювань
+    # секрет підпису JWT: у .env.example лише ім'я, значення генерує make (32 випадкові байти)
+    jwt_secret: SecretStr = Field(min_length=32)
+    # Argon2id: ~124 мс на перевірку на машині вимірювання (scripts/argon2_calibrate.py)
+    argon2_memory_cost: int = 47104  # KiB
+    argon2_time_cost: int = 2
 
 
 settings = Settings()  # падає на старті, якщо бракує обов'язкової змінної

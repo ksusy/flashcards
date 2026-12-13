@@ -1,0 +1,5 @@
+$ uv run python -m scripts.argon2_calibrate   # медіана 15 перевірок
+memory_cost=65536 time_cost=3 parallelism=1: 248.5 ms
+memory_cost=65536 time_cost=2 parallelism=1: 174.1 ms
+memory_cost=47104 time_cost=2 parallelism=1: 120.3 ms
+memory_cost=19456 time_cost=2 parallelism=1: 47.7 ms

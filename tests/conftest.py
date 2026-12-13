@@ -1,3 +1,10 @@
+import os
+
+# до імпорту застосунку: свій секрет (захардкоджений у коді ключ тут не спрацює) і дешевий Argon2
+os.environ["JWT_SECRET"] = "test-only-secret-" + "x" * 32
+os.environ["ARGON2_MEMORY_COST"] = "8192"
+os.environ["ARGON2_TIME_COST"] = "1"
+
 import asyncio
 from collections.abc import AsyncIterator
 from typing import Any

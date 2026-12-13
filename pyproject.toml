@@ -32,6 +32,10 @@ extend-exclude = ["*.md"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
+[tool.ruff.lint.per-file-ignores]
+# змінні середовища тестів мають стати до імпорту застосунку
+"tests/conftest.py" = ["E402"]
+
 [tool.mypy]
 strict = true
 plugins = ["pydantic.mypy"]
