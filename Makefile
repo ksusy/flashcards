@@ -20,7 +20,7 @@ seed: migrate
 	uv run python -m scripts.seed
 
 run: migrate
-	uv run uvicorn app.main:app --port 8000
+	uv run uvicorn app.main:app --port 8000 --log-config logging.json
 
 test: migrate
 	uv run pytest
