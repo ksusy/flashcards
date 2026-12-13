@@ -6,6 +6,7 @@
 | 1 | lab-01 | виконано, чекає захисту й merge |
 | 2 | lab-02 | виконано, чекає захисту й merge |
 | 3 | lab-03 | виконано, чекає захисту й merge |
+| 4 | lab-04 | виконано, чекає захисту й merge |
 
 ## ЛР1
 - Що зупиняло: розкид /async 26 % у першій серії (фонові процеси на ноутбуці: інсталятор оновлення VS Code,
@@ -35,3 +36,17 @@
 - Скріншоти: /docs з розгорнутим POST /attempts (заголовок Idempotency-Key, коди 201/401/404/409/422);
   GET /decks у /docs з параметрами sort, limit, offset; вивід `uv run python -m scripts.contract_check`.
 - Далі: ЛР4 (PostgreSQL, Alembic, docker-compose, make migrate/reset).
+
+## ЛР4
+- Що зупиняло: нічого блокуючого.
+  - На машині не було `make`: поставив через `winget install ezwinports.make`.
+  - Порти 5432/5433 зайняті іншими проєктами, тому база в docker-compose слухає **5440** (змінюється `DB_PORT`).
+  - Рев'ю знайшло 500 на id понад межу integer і 409 на паралельний повтор з Idempotency-Key. Обидва виправлено, є тести.
+- Важливо: README тепер `uv sync` + `make run`; потрібні Docker і make. Тести вимагають запущеної бази (`make test`).
+- Що лишилось тобі: push і PR lab-04 → main; посилання на гілку в report.md.
+- Скріншоти:
+  - `docker compose ps` з healthy db;
+  - `\dt` у psql;
+  - вивід `uv run python -m scripts.race 20` до/після — є в evidence, можна повторити наживо на захисті;
+  - EXPLAIN ANALYZE з Index Scan.
+- Далі: ЛР5 (автентифікація, ролі, JWT; JWT_SECRET без значення в .env.example — генерувати при першому запуску).
