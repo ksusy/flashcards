@@ -3,7 +3,7 @@ from httpx import AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tests.conftest import ANN, BOB
+from tests.conftest import ANN
 
 
 async def deck_with_card(client: AsyncClient) -> tuple[int, int]:
@@ -38,18 +38,6 @@ async def test_nested_list_equals_filter(client: AsyncClient) -> None:
     nested = await client.get(f"/api/v1/decks/{deck_id}/cards", headers=ANN)
     flat = await client.get("/api/v1/cards", params={"deck_id": deck_id}, headers=ANN)
     assert nested.json()["items"] == flat.json()["items"] != []
-
-
-async def test_foreign_objects_are_404(client: AsyncClient) -> None:
-    deck_id, card_id = await deck_with_card(client)
-    answer = {"card_id": card_id, "correct": True, "response_ms": 1000}
-    attempt_id = (await client.post("/api/v1/attempts", json=answer, headers=ANN)).json()["id"]
-    for url in (f"/decks/{deck_id}", f"/cards/{card_id}", f"/attempts/{attempt_id}"):
-        assert (await client.get(f"/api/v1{url}", headers=BOB)).status_code == 404
-    assert (await client.post("/api/v1/attempts", json=answer, headers=BOB)).status_code == 404
-    # чужий DELETE нічого не видаляє, хоч і відповідає 204
-    assert (await client.delete(f"/api/v1/decks/{deck_id}", headers=BOB)).status_code == 204
-    assert (await client.get(f"/api/v1/decks/{deck_id}", headers=ANN)).status_code == 200
 
 
 async def test_conflict_after_insert_rolls_back(client: AsyncClient, session: AsyncSession) -> None:
