@@ -85,3 +85,51 @@ async def test_deactivated_account_is_401_at_once(
         )
     # access ще чинний за підписом, але залежність читає акаунт із бази
     assert (await client.get(f"{AUTH}/me", headers=ANN)).status_code == 401
+
+
+async def refresh(client: AsyncClient, token: str) -> Any:
+    return await client.post(f"{AUTH}/refresh", json={"refresh_token": token})
+
+
+async def test_refresh_is_single_use_and_reuse_kills_family(
+    client: AsyncClient, session: AsyncSession
+) -> None:
+    first = (await login(client, "ann@example.com")).json()["refresh_token"]
+    rotated = await refresh(client, first)
+    assert rotated.status_code == 200
+    second = rotated.json()["refresh_token"]
+    # повтор першого: вкрадений або відтворений — 401 і скасування всієї родини
+    assert (await refresh(client, first)).status_code == 401
+    assert (await refresh(client, second)).status_code == 401
+    query = text(
+        "select bool_and(revoked) from refresh_tokens where family_id ="
+        " (select family_id from refresh_tokens order by id desc limit 1)"
+    )
+    async with session.begin():
+        assert await session.scalar(query) is True  # скасування закомічене, а не відкочене з 401
+
+
+async def test_expired_refresh_is_401_without_revoking(
+    client: AsyncClient, session: AsyncSession
+) -> None:
+    token = (await login(client, "ann@example.com")).json()["refresh_token"]
+    async with session.begin():
+        await session.execute(
+            text(
+                "update refresh_tokens set expires_at = now() - interval '1 minute'"
+                " where id = (select max(id) from refresh_tokens)"
+            )
+        )
+    assert (await refresh(client, token)).status_code == 401
+    async with session.begin():
+        revoked = await session.scalar(
+            text("select revoked from refresh_tokens order by id desc limit 1")
+        )
+    assert revoked is False  # прострочення — звичайне завершення, а не інцидент
+
+
+async def test_logout_closes_family(client: AsyncClient) -> None:
+    token = (await login(client, "ann@example.com")).json()["refresh_token"]
+    r = await client.post(f"{AUTH}/logout", json={"refresh_token": token})
+    assert r.status_code == 204
+    assert (await refresh(client, token)).status_code == 401

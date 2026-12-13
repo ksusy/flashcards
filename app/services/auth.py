@@ -39,3 +39,23 @@ class AuthService:
         await self.tokens.add(digest(refresh), family_id, user_id, expires)
         ttl = int(ACCESS_TTL.total_seconds())
         return TokenPair(access_token=access_token(user_id), refresh_token=refresh, expires_in=ttl)
+
+    async def refresh(self, token: str) -> TokenPair | None:
+        token_hash = digest(token)
+        claimed = await self.tokens.claim(token_hash)
+        if claimed is None:
+            row = await self.tokens.get(token_hash)
+            # повтор використаного чи скасованого: токен украли або відтворили — гасимо всю родину,
+            # бо невідомо, яка з двох сторін легітимна; прострочений — звичайне завершення
+            if row is not None and (row.used_at is not None or row.revoked):
+                await self.tokens.revoke_family(row.family_id)
+            return None
+        user_id, family_id = claimed
+        if not await self.users.is_active(user_id):
+            return None
+        return await self.issue(user_id, family_id)
+
+    async def logout(self, token: str) -> None:
+        row = await self.tokens.get(digest(token))
+        if row is not None:
+            await self.tokens.revoke_family(row.family_id)

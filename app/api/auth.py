@@ -1,10 +1,11 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
+from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api.deps import Auth, CurrentUser, codes, unauthorized
-from app.schemas.auth import Register, TokenPair, UserPublic
+from app.schemas.auth import RefreshIn, Register, TokenPair, UserPublic
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -25,6 +26,22 @@ async def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], auth: Aut
         # один текст для «немає пошти» і «не той пароль»: відповідь не перелічує акаунти
         raise unauthorized("невірна пошта або пароль")
     return pair
+
+
+@router.post("/refresh", response_model=TokenPair, responses=codes(401))
+async def refresh(data: RefreshIn, auth: Auth) -> TokenPair | JSONResponse:
+    pair = await auth.refresh(data.refresh_token)
+    if pair is None:
+        # відповідь, а не виняток: виняток відкотив би транзакцію разом зі скасуванням родини
+        error = unauthorized("недійсний refresh-токен")
+        return JSONResponse({"detail": error.detail}, error.status_code, error.headers)
+    return pair
+
+
+@router.post("/logout", status_code=204)
+async def logout(data: RefreshIn, auth: Auth) -> None:
+    # повтор і невідомий токен теж 204: кінцевий стан той самий — родина не діє
+    await auth.logout(data.refresh_token)
 
 
 @router.get("/me", responses=codes(401))

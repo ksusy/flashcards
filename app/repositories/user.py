@@ -17,3 +17,7 @@ class UserRepo:
 
     async def by_email(self, email: str) -> User | None:
         return await self.session.scalar(select(User).where(User.email == email))
+
+    async def is_active(self, user_id: int) -> bool:
+        stmt = select(User.is_active).where(User.id == user_id)
+        return bool(await self.session.scalar(stmt))
