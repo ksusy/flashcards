@@ -59,7 +59,9 @@ async def test_unknown_email_and_wrong_password_look_the_same(client: AsyncClien
     unknown = await login(client, "nobody@example.com", "wrong-password")
     wrong = await login(client, "ann@example.com", "wrong-password")
     assert unknown.status_code == wrong.status_code == 401
-    assert unknown.content == wrong.content  # тіло до байта: відповідь не перелічує акаунти
+    # тіло однакове до поля, крім instance — ідентифікатора саме цього випадку
+    same = [{k: v for k, v in r.json().items() if k != "instance"} for r in (unknown, wrong)]
+    assert same[0] == same[1]
     assert unknown.headers["www-authenticate"] == "Bearer"
 
 
