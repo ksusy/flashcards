@@ -5,6 +5,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Attempt
+from app.repositories.common import owner_is
 from app.schemas.attempt import AttemptQuery
 
 
@@ -26,12 +27,12 @@ class AttemptRepo:
         stmt = select(Attempt).where(Attempt.user_id == user_id, Attempt.idempotency_key == key)
         return await self.session.scalar(stmt)
 
-    async def get(self, attempt_id: int, user_id: int) -> Attempt | None:
-        stmt = select(Attempt).where(Attempt.id == attempt_id, Attempt.user_id == user_id)
+    async def get(self, attempt_id: int, user_id: int | None) -> Attempt | None:
+        stmt = select(Attempt).where(Attempt.id == attempt_id, *owner_is(Attempt.user_id, user_id))
         return await self.session.scalar(stmt)
 
-    async def page(self, user_id: int, p: AttemptQuery) -> tuple[list[Attempt], int]:
-        stmt = select(Attempt).where(Attempt.user_id == user_id)
+    async def page(self, user_id: int | None, p: AttemptQuery) -> tuple[list[Attempt], int]:
+        stmt = select(Attempt).where(*owner_is(Attempt.user_id, user_id))
         if p.card_id is not None:
             stmt = stmt.where(Attempt.card_id == p.card_id)
         if p.correct is not None:

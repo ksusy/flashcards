@@ -1,6 +1,7 @@
 # гонка на decks.card_slots: дві паралельні POST /decks/{id}/cards на останнє місце
 # запуск (сервер на :8000): uv run python -m scripts.race [спроб]
 import asyncio
+import secrets
 import sys
 
 import httpx
@@ -9,7 +10,15 @@ from sqlalchemy import text
 from app.core.db import engine
 
 API = "http://localhost:8000/api/v1"
-ANN = {"X-User-Id": "2"}
+ANN: dict[str, str] = {}  # заголовок Authorization тимчасового користувача
+
+
+async def login(c: httpx.AsyncClient) -> None:
+    creds = {"email": f"race-{secrets.token_hex(4)}@example.com", "password": secrets.token_hex(8)}
+    await c.post("/auth/register", json=creds)
+    form = {"username": creds["email"], "password": creds["password"]}
+    token = (await c.post("/auth/token", data=form)).json()["access_token"]
+    ANN["Authorization"] = f"Bearer {token}"
 
 
 async def last_slot(c: httpx.AsyncClient, n: int) -> int:
@@ -32,7 +41,7 @@ async def trial(c: httpx.AsyncClient, n: int) -> str:
 
 async def main(trials: int) -> None:
     async with httpx.AsyncClient(base_url=API) as c:
-        await c.get("/decks", headers=ANN)  # прогрів з'єднання
+        await login(c)  # заодно прогріває з'єднання
         results = [await trial(c, n) for n in range(trials)]
     await engine.dispose()
     for line in sorted(set(results)):

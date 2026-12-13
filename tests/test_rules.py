@@ -69,18 +69,17 @@ BIG = 2**31  # перший id за межею PostgreSQL integer
 
 
 @pytest.mark.parametrize(
-    ("method", "url", "body", "user"),
+    ("method", "url", "body"),
     [
-        ("GET", f"/decks/{BIG}", None, "2"),
-        ("GET", f"/cards?deck_id={BIG}", None, "2"),
-        ("GET", f"/attempts?card_id={BIG}", None, "2"),
-        ("POST", "/attempts", {"card_id": BIG, "correct": True, "response_ms": 1}, "2"),
-        ("GET", "/decks", None, str(BIG)),
+        ("GET", f"/decks/{BIG}", None),
+        ("GET", f"/cards?deck_id={BIG}", None),
+        ("GET", f"/attempts?card_id={BIG}", None),
+        ("POST", "/attempts", {"card_id": BIG, "correct": True, "response_ms": 1}),
     ],
-    ids=["path", "query-deck", "query-card", "body", "header"],
+    ids=["path", "query-deck", "query-card", "body"],
 )
 async def test_id_beyond_integer_is_422(
-    client: AsyncClient, method: str, url: str, body: dict[str, object] | None, user: str
+    client: AsyncClient, method: str, url: str, body: dict[str, object] | None
 ) -> None:
-    r = await client.request(method, f"/api/v1{url}", json=body, headers={"X-User-Id": user})
+    r = await client.request(method, f"/api/v1{url}", json=body, headers=ANN)
     assert r.status_code == 422

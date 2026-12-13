@@ -26,8 +26,8 @@ class AttemptService:
         # None: паралельний повтор із тим самим ключем записав спробу першим
         return attempt or same_request(await self.repo.by_key(user_id, key or ""), data)
 
-    async def get(self, attempt_id: int, user_id: int) -> Attempt | None:
+    async def get(self, attempt_id: int, user_id: int | None) -> Attempt | None:
         return await self.repo.get(attempt_id, user_id)
 
-    async def page(self, user_id: int, query: AttemptQuery) -> tuple[list[Attempt], int]:
+    async def page(self, user_id: int | None, query: AttemptQuery) -> tuple[list[Attempt], int]:
         return await self.repo.page(user_id, query)

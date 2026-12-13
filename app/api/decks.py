@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
-from app.api.deps import CurrentUser, Decks, PathId, codes, current_user, or_404
+from app.api.deps import CurrentUser, Decks, PathId, ReadScope, codes, current_user, or_404
 from app.schemas.common import Page
 from app.schemas.deck import DeckCreate, DeckListItem, DeckPublic, DeckQuery, DeckUpdate
 
@@ -13,9 +13,9 @@ router = APIRouter(
 
 @router.get("")
 async def list_decks(
-    decks: Decks, user: CurrentUser, p: Annotated[DeckQuery, Query()]
+    decks: Decks, scope: ReadScope, p: Annotated[DeckQuery, Query()]
 ) -> Page[DeckListItem]:
-    rows, total = await decks.page(user.id, p)
+    rows, total = await decks.page(scope, p)
     items = [
         DeckListItem(**DeckPublic.model_validate(d).model_dump(), cards_count=n) for d, n in rows
     ]
@@ -23,8 +23,8 @@ async def list_decks(
 
 
 @router.get("/{deck_id}", responses=codes(404))
-async def get_deck(deck_id: PathId, decks: Decks, user: CurrentUser) -> DeckPublic:
-    return DeckPublic.model_validate(or_404(await decks.get(deck_id, user.id), "колоду"))
+async def get_deck(deck_id: PathId, decks: Decks, scope: ReadScope) -> DeckPublic:
+    return DeckPublic.model_validate(or_404(await decks.get(deck_id, scope), "колоду"))
 
 
 @router.post("", status_code=201, responses=codes(409))

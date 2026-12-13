@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
-from app.api import admin, attempts, cards, decks, system
+from app.api import admin, attempts, auth, cards, decks, system
 from app.core.config import settings
 from app.core.db import engine
 from app.services.errors import Conflict
@@ -39,7 +39,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.include_router(system.router)
-for module in (decks, cards, attempts, admin):
+for module in (auth, decks, cards, attempts, admin):
     app.include_router(module.router, prefix="/api/v1")
 
 
@@ -61,6 +61,7 @@ async def on_conflict(request: Request, exc: Conflict) -> JSONResponse:
 
 # порушене обмеження бази -> зрозуміла відмова; невідоме обмеження — помилка коду, лишається 500
 CONFLICTS = {
+    "uq_users_email": "акаунт з такою поштою вже є",
     "uq_decks_owner_title": "колода з такою назвою вже є",
     "ck_decks_new_within_goal": "new_per_day не може перевищувати daily_goal",
     "uq_cards_deck_front": "у колоді вже є картка з таким питанням",

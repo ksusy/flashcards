@@ -14,10 +14,12 @@ class DeckService:
         # дубль назви ловить унікальний індекс: перевірка перед записом мала б гонку
         return await self.repo.add(owner_id, data.model_dump())
 
-    async def get(self, deck_id: int, owner_id: int) -> Deck | None:
+    async def get(self, deck_id: int, owner_id: int | None) -> Deck | None:
         return await self.repo.get(deck_id, owner_id)
 
-    async def page(self, owner_id: int, query: DeckQuery) -> tuple[list[tuple[Deck, int]], int]:
+    async def page(
+        self, owner_id: int | None, query: DeckQuery
+    ) -> tuple[list[tuple[Deck, int]], int]:
         return await self.repo.page(owner_id, query)
 
     async def update(self, deck: Deck, fields: dict[str, Any]) -> Deck:

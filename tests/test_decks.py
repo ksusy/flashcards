@@ -1,6 +1,6 @@
 from httpx import AsyncClient
 
-from tests.conftest import ADMIN, ANN
+from tests.conftest import ADMIN, ANN, IDS
 
 DECK = {"title": "Іспанська A1", "daily_goal": 30, "new_per_day": 5}
 PUBLIC = {
@@ -29,7 +29,7 @@ async def test_create_returns_201_location_and_public_fields(client: AsyncClient
     body = r.json()
     assert r.headers["location"] == f"/api/v1/decks/{body['id']}"
     assert set(body) == PUBLIC  # жодних внутрішніх полів
-    assert body["owner_id"] == 2
+    assert body["owner_id"] == IDS["ann@example.com"]
 
 
 async def test_owner_id_in_body_is_rejected(client: AsyncClient) -> None:

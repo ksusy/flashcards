@@ -1,12 +1,13 @@
 from fastapi import APIRouter, Depends
 
-from app.api.deps import Cards, Decks, PathId, codes, require_admin
+from app.api.deps import Cards, Decks, PathId, codes, require_role
+from app.models import Role
 
 # захист на рівні маршрутизатора: новий маршрут тут закритий без жодного слова в підписі
 router = APIRouter(
     prefix="/admin",
     tags=["admin"],
-    dependencies=[Depends(require_admin)],
+    dependencies=[Depends(require_role(Role.admin))],
     responses=codes(401, 403),
 )
 

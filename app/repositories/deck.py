@@ -4,6 +4,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Card, Deck
+from app.repositories.common import owner_is
 from app.schemas.deck import DeckQuery
 
 # білий список сортувань: клієнт обирає ключ, а не колонку
@@ -20,13 +21,13 @@ class DeckRepo:
         await self.session.flush()  # id для Location; дубль назви падає тут, а не після відповіді
         return deck
 
-    async def get(self, deck_id: int, owner_id: int) -> Deck | None:
-        # умова власника в запиті: чужа колода не відрізняється від відсутньої
-        stmt = select(Deck).where(Deck.id == deck_id, Deck.owner_id == owner_id)
+    async def get(self, deck_id: int, owner_id: int | None) -> Deck | None:
+        # чужа колода не відрізняється від відсутньої: обидві дають None, далі 404
+        stmt = select(Deck).where(Deck.id == deck_id, *owner_is(Deck.owner_id, owner_id))
         return await self.session.scalar(stmt)
 
-    async def page(self, owner_id: int, p: DeckQuery) -> tuple[list[tuple[Deck, int]], int]:
-        where = [Deck.owner_id == owner_id]
+    async def page(self, owner_id: int | None, p: DeckQuery) -> tuple[list[tuple[Deck, int]], int]:
+        where = owner_is(Deck.owner_id, owner_id)
         if p.q:
             where.append(Deck.title.icontains(p.q, autoescape=True))
         if p.archived is not None:
@@ -65,7 +66,6 @@ class DeckRepo:
 
     async def delete(self, deck_id: int, owner_id: int | None) -> None:
         # owner_id=None — модерація: будь-яка колода; картки видаляє ON DELETE CASCADE
-        stmt = delete(Deck).where(Deck.id == deck_id)
-        if owner_id is not None:
-            stmt = stmt.where(Deck.owner_id == owner_id)
-        await self.session.execute(stmt)
+        await self.session.execute(
+            delete(Deck).where(Deck.id == deck_id, *owner_is(Deck.owner_id, owner_id))
+        )

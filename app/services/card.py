@@ -21,10 +21,10 @@ class CardService:
             raise Conflict("у колоді немає вільних місць: ліміт карток вичерпано")
         return await self.repo.add(deck.id, data.model_dump())
 
-    async def get(self, card_id: int, owner_id: int) -> Card | None:
+    async def get(self, card_id: int, owner_id: int | None) -> Card | None:
         return await self.repo.get(card_id, owner_id)
 
-    async def page(self, owner_id: int, query: CardQuery) -> tuple[list[Card], int]:
+    async def page(self, owner_id: int | None, query: CardQuery) -> tuple[list[Card], int]:
         return await self.repo.page(owner_id, query)
 
     async def update(self, card: Card, deck: Deck, fields: dict[str, Any]) -> Card:

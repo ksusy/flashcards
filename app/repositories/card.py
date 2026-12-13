@@ -4,6 +4,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Card, Deck
+from app.repositories.common import owner_is
 from app.schemas.card import CardQuery
 
 
@@ -28,13 +29,17 @@ class CardRepo:
         )
         return await self.session.scalar(stmt) is not None
 
-    async def get(self, card_id: int, owner_id: int) -> Card | None:
+    async def get(self, card_id: int, owner_id: int | None) -> Card | None:
         # власник картки — власник її колоди
-        stmt = select(Card).join(Card.deck).where(Card.id == card_id, Deck.owner_id == owner_id)
+        stmt = (
+            select(Card)
+            .join(Card.deck)
+            .where(Card.id == card_id, *owner_is(Deck.owner_id, owner_id))
+        )
         return await self.session.scalar(stmt)
 
-    async def page(self, owner_id: int, p: CardQuery) -> tuple[list[Card], int]:
-        stmt = select(Card).join(Card.deck).where(Deck.owner_id == owner_id)
+    async def page(self, owner_id: int | None, p: CardQuery) -> tuple[list[Card], int]:
+        stmt = select(Card).join(Card.deck).where(*owner_is(Deck.owner_id, owner_id))
         if p.deck_id is not None:
             stmt = stmt.where(Card.deck_id == p.deck_id)
         total = await self.session.scalar(select(func.count()).select_from(stmt.subquery()))
@@ -48,9 +53,10 @@ class CardRepo:
         return card
 
     async def delete(self, card_id: int, owner_id: int | None) -> None:
-        stmt = delete(Card).where(Card.id == card_id).returning(Card.deck_id)
-        if owner_id is not None:
-            stmt = stmt.where(Card.deck_id.in_(select(Deck.id).where(Deck.owner_id == owner_id)))
+        mine = select(Deck.id).where(*owner_is(Deck.owner_id, owner_id))
+        stmt = (
+            delete(Card).where(Card.id == card_id, Card.deck_id.in_(mine)).returning(Card.deck_id)
+        )
         deck_id = await self.session.scalar(stmt)
         if deck_id is not None:
             # місце повертається в тій самій транзакції, що й видалення

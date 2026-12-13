@@ -11,7 +11,7 @@ from app.schemas.attempt import AttemptCreate
 from app.schemas.card import CardCreate
 from app.services.attempt import AttemptService
 from app.services.card import CardService
-from tests.conftest import TEST_URL
+from tests.conftest import IDS, TEST_URL
 
 
 async def add_card(engine: AsyncEngine, deck_id: int, front: str) -> Card:
@@ -28,8 +28,9 @@ async def test_last_slot_goes_to_one_of_two() -> None:
         deck_id = await conn.scalar(
             text(
                 "insert into decks (owner_id, title, daily_goal, new_per_day, card_slots)"
-                " values (2, 'race', 20, 10, 1) returning id"
-            )
+                " values (:owner, 'race', 20, 10, 1) returning id"
+            ),
+            {"owner": IDS["ann@example.com"]},
         )
     try:
         both = [add_card(engine, deck_id, f"q{i}") for i in (1, 2)]
@@ -53,7 +54,9 @@ async def answer(engine: AsyncEngine, deck_id: int, card_id: int) -> Attempt:
     async with AsyncSession(engine, expire_on_commit=False) as s, s.begin():
         deck = await s.get_one(Deck, deck_id)
         data = AttemptCreate(card_id=card_id, correct=True, response_ms=900)
-        return await AttemptService(AttemptRepo(s)).create(2, deck, data, "retry-1")
+        return await AttemptService(AttemptRepo(s)).create(
+            IDS["ann@example.com"], deck, data, "retry-1"
+        )
 
 
 async def test_parallel_retry_with_same_key_gets_first_attempt() -> None:
@@ -62,8 +65,9 @@ async def test_parallel_retry_with_same_key_gets_first_attempt() -> None:
         deck_id = await conn.scalar(
             text(
                 "insert into decks (owner_id, title, daily_goal, new_per_day)"
-                " values (2, 'retry', 20, 10) returning id"
-            )
+                " values (:owner, 'retry', 20, 10) returning id"
+            ),
+            {"owner": IDS["ann@example.com"]},
         )
         card_id = await conn.scalar(
             text("insert into cards (deck_id, front, back) values (:d, 'q', 'a') returning id"),

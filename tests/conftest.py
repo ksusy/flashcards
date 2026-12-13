@@ -19,11 +19,25 @@ from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
 from app.core.db import get_session
+from app.core.security import access_token, hash_password
 from app.main import app
 
-ANN = {"X-User-Id": "2"}
-ADMIN = {"X-User-Id": "1"}
-BOB = {"X-User-Id": "3"}
+# заголовки Authorization заповнює фікстура schema: токен містить id, а id видає тестова база
+ANN: dict[str, str] = {}
+BOB: dict[str, str] = {}
+MOD: dict[str, str] = {}
+ADMIN: dict[str, str] = {}
+IDS: dict[str, int] = {}  # пошта -> id у тестовій базі
+PASSWORD = "correct horse battery"
+USERS = [
+    ("ann@example.com", "user", ANN),
+    ("bob@example.com", "user", BOB),
+    ("mod@example.com", "moderator", MOD),
+    ("admin@example.com", "admin", ADMIN),
+]
+UPSERT = """insert into users (email, pw_hash, role) values (:email, :pw_hash, :role)
+on conflict (email) do update set pw_hash = excluded.pw_hash, role = excluded.role, is_active = true
+returning id"""
 
 # тестова база поруч із робочою в тому самому контейнері
 TEST_URL = make_url(settings.database_url).set(database="flashcards_test")
@@ -40,6 +54,17 @@ async def create_test_db() -> None:
     await engine.dispose()
 
 
+async def seed_users() -> None:
+    engine = create_async_engine(TEST_URL, poolclass=NullPool)
+    pw_hash = await hash_password(PASSWORD)
+    async with engine.begin() as conn:
+        for email, role, headers in USERS:
+            params = {"email": email, "pw_hash": pw_hash, "role": role}
+            user_id = IDS[email] = await conn.scalar(text(UPSERT), params)
+            headers["Authorization"] = f"Bearer {access_token(user_id)}"
+    await engine.dispose()
+
+
 @pytest.fixture(scope="session", autouse=True)
 def schema() -> None:
     # схема тим самим ланцюгом міграцій, що й у бою, а не create_all()
@@ -47,6 +72,7 @@ def schema() -> None:
     cfg = Config("alembic.ini")
     cfg.set_main_option("sqlalchemy.url", TEST_URL.render_as_string(hide_password=False))
     command.upgrade(cfg, "head")
+    asyncio.run(seed_users())
 
 
 @pytest.fixture

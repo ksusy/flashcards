@@ -2,7 +2,17 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Query, Response
 
-from app.api.deps import Attempts, Cards, CurrentUser, Decks, PathId, codes, current_user, or_404
+from app.api.deps import (
+    Attempts,
+    Cards,
+    CurrentUser,
+    Decks,
+    PathId,
+    ReadScope,
+    codes,
+    current_user,
+    or_404,
+)
 from app.schemas.attempt import AttemptCreate, AttemptPublic, AttemptQuery
 from app.schemas.common import Page
 
@@ -33,11 +43,11 @@ async def create_attempt(
 
 @router.get("")
 async def list_attempts(
-    attempts: Attempts, user: CurrentUser, p: Annotated[AttemptQuery, Query()]
+    attempts: Attempts, scope: ReadScope, p: Annotated[AttemptQuery, Query()]
 ) -> Page[AttemptPublic]:
-    return Page[AttemptPublic].of(*await attempts.page(user.id, p), p)
+    return Page[AttemptPublic].of(*await attempts.page(scope, p), p)
 
 
 @router.get("/{attempt_id}", responses=codes(404))
-async def get_attempt(attempt_id: PathId, attempts: Attempts, user: CurrentUser) -> AttemptPublic:
-    return AttemptPublic.model_validate(or_404(await attempts.get(attempt_id, user.id), "спробу"))
+async def get_attempt(attempt_id: PathId, attempts: Attempts, scope: ReadScope) -> AttemptPublic:
+    return AttemptPublic.model_validate(or_404(await attempts.get(attempt_id, scope), "спробу"))

@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
-from app.api.deps import Cards, CurrentUser, Decks, PathId, codes, current_user, or_404
+from app.api.deps import Cards, CurrentUser, Decks, PathId, ReadScope, codes, current_user, or_404
 from app.schemas.card import CardCreate, CardPublic, CardQuery, CardUpdate
 from app.schemas.common import Page, PageQuery
 
@@ -25,23 +25,23 @@ async def create_card(
 
 @router.get("/decks/{deck_id}/cards", responses=codes(404))
 async def list_deck_cards(
-    deck_id: PathId, decks: Decks, cards: Cards, user: CurrentUser, p: Annotated[PageQuery, Query()]
+    deck_id: PathId, decks: Decks, cards: Cards, scope: ReadScope, p: Annotated[PageQuery, Query()]
 ) -> Page[CardPublic]:
-    or_404(await decks.get(deck_id, user.id), "колоду")
+    or_404(await decks.get(deck_id, scope), "колоду")
     query = CardQuery(deck_id=deck_id, limit=p.limit, offset=p.offset)
-    return Page[CardPublic].of(*await cards.page(user.id, query), query)
+    return Page[CardPublic].of(*await cards.page(scope, query), query)
 
 
 @router.get("/cards")
 async def list_cards(
-    cards: Cards, user: CurrentUser, p: Annotated[CardQuery, Query()]
+    cards: Cards, scope: ReadScope, p: Annotated[CardQuery, Query()]
 ) -> Page[CardPublic]:
-    return Page[CardPublic].of(*await cards.page(user.id, p), p)
+    return Page[CardPublic].of(*await cards.page(scope, p), p)
 
 
 @router.get("/cards/{card_id}", responses=codes(404))
-async def get_card(card_id: PathId, cards: Cards, user: CurrentUser) -> CardPublic:
-    return CardPublic.model_validate(or_404(await cards.get(card_id, user.id), "картку"))
+async def get_card(card_id: PathId, cards: Cards, scope: ReadScope) -> CardPublic:
+    return CardPublic.model_validate(or_404(await cards.get(card_id, scope), "картку"))
 
 
 @router.patch("/cards/{card_id}", responses=codes(400, 404, 409))
