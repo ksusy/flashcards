@@ -1,29 +1,34 @@
+import re
 from datetime import datetime
 from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
     AwareDatetime,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     field_validator,
     model_validator,
 )
+from pydantic.json_schema import SkipJsonSchema
 
-from app.schemas.common import PageQuery
+from app.schemas.common import JsonFloat, PageQuery, Storable
 
 # назва вміщується в один рядок списку колод на телефоні
-Title = Annotated[str, Field(min_length=1, max_length=100, examples=["Іспанська A1"])]
+Title = Annotated[str, Field(min_length=1, max_length=100, examples=["Іспанська A1"]), Storable]
 # опис — абзац, не стаття
-Description = Annotated[str, Field(max_length=500, examples=["Дієслова теперішнього часу"])]
+Description = Annotated[
+    str, Field(max_length=500, examples=["Дієслова теперішнього часу"]), Storable
+]
 # 0 означало б «не вчити»; понад 500 повторень на день — помилка вводу
 DailyGoal = Annotated[int, Field(ge=1, le=500)]
 # 0 дозволено: день лише повторень без нових карток
 NewPerDay = Annotated[int, Field(ge=0, le=100)]
 # довільні налаштування клієнта (тема, голос озвучення); 20 ключів досить, більше — зловживання
-Prefs = Annotated[
-    dict[str, str | int | float | bool], Field(max_length=20, examples=[{"theme": "dark"}])
-]
+PrefKey = Annotated[str, Field(max_length=50), Storable]
+PrefValue = Annotated[str, Field(max_length=200), Storable] | int | JsonFloat | bool
+Prefs = Annotated[dict[PrefKey, PrefValue], Field(max_length=20, examples=[{"theme": "dark"}])]
 
 
 def squash(value: Any) -> Any:
@@ -34,6 +39,13 @@ def squash(value: Any) -> Any:
 def check_new_within_goal(new_per_day: int | None, daily_goal: int | None) -> None:
     if new_per_day is not None and daily_goal is not None and new_per_day > daily_goal:
         raise ValueError("new_per_day не може перевищувати daily_goal")
+
+
+def iso_only(value: Any) -> Any:
+    # pydantic прийняв би й unix-час (?created_after=0.5), а документ обіцяє дату-час ISO 8601
+    if isinstance(value, str) and not re.match(r"\d{4}-\d{2}-\d{2}", value):
+        raise ValueError("очікується дата-час ISO 8601, наприклад 2026-12-01T00:00:00+02:00")
+    return value
 
 
 def reject_null(value: Any) -> Any:
@@ -79,15 +91,19 @@ class DeckCreate(DeckBase):
 class DeckUpdate(BaseModel):
     # приклад копіюється в curl без правок; tests/test_examples.py тримає його в межах схеми
     model_config = ConfigDict(
-        extra="forbid", json_schema_extra={"examples": [{"new_per_day": 8}, {"archived": True}]}
+        extra="forbid",
+        json_schema_extra={
+            "minProperties": 1,
+            "examples": [{"new_per_day": 8}, {"archived": True}],
+        },
     )
 
-    title: Title | None = None
-    description: Description | None = None
-    daily_goal: DailyGoal | None = None
-    new_per_day: NewPerDay | None = None
-    settings: Prefs | None = None
-    archived: bool | None = None
+    title: Title | SkipJsonSchema[None] = None
+    description: Description | SkipJsonSchema[None] = None
+    daily_goal: DailyGoal | SkipJsonSchema[None] = None
+    new_per_day: NewPerDay | SkipJsonSchema[None] = None
+    settings: Prefs | SkipJsonSchema[None] = None
+    archived: bool | SkipJsonSchema[None] = None
 
     _squash_title = field_validator("title", mode="before")(squash)
     _no_null = field_validator("*")(reject_null)
@@ -116,10 +132,12 @@ class DeckListItem(DeckPublic):
 
 
 class DeckQuery(PageQuery):
-    q: str | None = Field(None, max_length=100, description="підрядок назви, без регістру")
+    q: Annotated[str, Storable] | None = Field(
+        None, max_length=100, description="підрядок назви, без регістру"
+    )
     archived: bool | None = Field(None, description="лише архівні (true) чи лише активні (false)")
     # лише з часовою зоною: локальний час без зони неоднозначний і не порівнюється з UTC
-    created_after: AwareDatetime | None = Field(
+    created_after: Annotated[AwareDatetime, BeforeValidator(iso_only)] | None = Field(
         None,
         description="створені після моменту; обов'язково з часовою зоною",
         examples=["2026-12-01T00:00:00+02:00"],
@@ -145,10 +163,10 @@ class Limits(BaseModel):
 
 
 class LimitsPatch(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", json_schema_extra={"minProperties": 1})
 
-    daily_goal: DailyGoal | None = None
-    new_per_day: NewPerDay | None = None
+    daily_goal: DailyGoal | SkipJsonSchema[None] = None
+    new_per_day: NewPerDay | SkipJsonSchema[None] = None
 
     _no_null = field_validator("*")(reject_null)
 
@@ -184,14 +202,17 @@ class DeckUpdateV2(BaseModel):
     # приклад копіюється в curl без правок; tests/test_examples.py тримає його в межах схеми
     model_config = ConfigDict(
         extra="forbid",
-        json_schema_extra={"examples": [{"limits": {"new_per_day": 8}}, {"archived": True}]},
+        json_schema_extra={
+            "minProperties": 1,
+            "examples": [{"limits": {"new_per_day": 8}}, {"archived": True}],
+        },
     )
 
-    title: Title | None = None
-    description: Description | None = None
-    limits: LimitsPatch | None = None
-    settings: Prefs | None = None
-    archived: bool | None = None
+    title: Title | SkipJsonSchema[None] = None
+    description: Description | SkipJsonSchema[None] = None
+    limits: LimitsPatch | SkipJsonSchema[None] = None
+    settings: Prefs | SkipJsonSchema[None] = None
+    archived: bool | SkipJsonSchema[None] = None
 
     _squash_title = field_validator("title", mode="before")(squash)
     _no_null = field_validator("*")(reject_null)

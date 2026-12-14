@@ -1,13 +1,14 @@
 from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic.json_schema import SkipJsonSchema
 
-from app.schemas.common import DbId, PageQuery
+from app.schemas.common import DbId, PageQuery, Storable
 
 # питання має вміститися на одну сторону картки
-Front = Annotated[str, Field(min_length=1, max_length=300, examples=["to run"])]
+Front = Annotated[str, Field(min_length=1, max_length=300, examples=["to run"]), Storable]
 # відповідь може бути довшою: переклад із прикладом
-Back = Annotated[str, Field(min_length=1, max_length=1000, examples=["бігти"])]
+Back = Annotated[str, Field(min_length=1, max_length=1000, examples=["бігти"]), Storable]
 
 
 class CardCreate(BaseModel):
@@ -27,11 +28,11 @@ class CardUpdate(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
         str_strip_whitespace=True,
-        json_schema_extra={"examples": [{"back": "бігати; бігти"}]},
+        json_schema_extra={"minProperties": 1, "examples": [{"back": "бігати; бігти"}]},
     )
 
-    front: Front | None = None
-    back: Back | None = None
+    front: Front | SkipJsonSchema[None] = None
+    back: Back | SkipJsonSchema[None] = None
 
     @field_validator("*")
     @classmethod

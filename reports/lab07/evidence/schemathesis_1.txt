@@ -1,0 +1,382 @@
+# прогін 1 (до виправлень): токен fuzz@example.com, 3 колоди в базі; час 2 хв 47 с (time)
+Schemathesis v4.36.2
+━━━━━━━━━━━━━━━━━━━━
+
+ ✅  Loaded specification from spec.json (in 6.64s)
+
+     Base URL:         http://localhost:8000
+     Specification:    Open API 3.1.0
+     Operations:       26 selected / 26 total
+
+ ✅  API capabilities:
+
+     Supports NULL byte in headers:                            ✘
+     Accepts backslash and control characters in URL paths:    ✓
+
+ ❌  Examples (in 33.07s)
+
+     ✅ 10 passed  ❌  2 failed  ⏭  14 skipped
+
+ ❌  Coverage (in 74.40s)
+
+     ✅ 19 passed  ❌ 7 failed
+
+ ❌  Fuzzing (in 32.60s)
+
+     ✅ 18 passed  ❌  8 failed
+
+ ❌  Stateful (in 7.92s)
+
+     Scenarios:    32
+     API Links:    14 covered / 33 selected / 33 total (33 inferred)
+
+     ✅ 30 passed  ❌ 2 failed
+
+=================================== FAILURES ===================================
+______________________________ GET /api/v1/decks _______________________________
+1. Test Case ID: XSjGnW
+
+- ST201 Schema-violating request accepted
+
+    Invalid data should have been rejected
+    Expected: 400, 401, 403, 404, 405, 406, 409, 415, 422, 428, 429, 5xx
+    Invalid component: parameter `created_after` in query - created_after: Incorrect type
+
+[200] OK:
+
+    `{"items":[{"title":"Fuzz 1","description":"","daily_goal":20,"new_per_day":10,"settings":{},"id":260,"owner_id":15,"archived":false,"card_slots":499,"created_at":"2026-12-16T16:15:06.293139Z","archived_at":null,"cards_count":1},{"title":"Fuzz 2","description":"","daily_goal":20,"new_per_day":10,"settings":{},"id":261,"owner_id":15,"archived":false,"card_slots":499,"created_at":"2026-12-16T16:15:06.653696Z","archived_at":null,"cards_count":1},{"title":"Fuzz 3","description":"","daily_goal":20,"new_per_day":1 // Output truncated...`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' 'http://localhost:8000/api/v1/decks?created_after=0.5'
+
+    st replay XSjGnW
+
+______________________________ GET /api/v2/decks _______________________________
+1. Test Case ID: RdL6mm
+
+- ST201 Schema-violating request accepted
+
+    Invalid data should have been rejected
+    Expected: 400, 401, 403, 404, 405, 406, 409, 415, 422, 428, 429, 5xx
+    Invalid component: parameter `created_after` in query - created_after: Incorrect type
+
+[200] OK:
+
+    `{"items":[{"id":260,"owner_id":15,"title":"Fuzz 1","description":"","limits":{"daily_goal":20,"new_per_day":10},"settings":{},"archived_at":null,"card_slots":499,"created_at":"2026-12-16T16:15:06.293139Z","cards_count":1},{"id":261,"owner_id":15,"title":"Fuzz 2","description":"","limits":{"daily_goal":20,"new_per_day":10},"settings":{},"archived_at":null,"card_slots":499,"created_at":"2026-12-16T16:15:06.653696Z","cards_count":1},{"id":262,"owner_id":15,"title":"Fuzz 3","description":"","limits":{"daily_goa // Output truncated...`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' 'http://localhost:8000/api/v2/decks?created_after=0.5'
+
+    st replay RdL6mm
+
+________________________ PATCH /api/v1/cards/{card_id} _________________________
+1. Test Case ID: YWJnFr
+
+- ST202 Schema-valid request rejected
+
+    Valid data should have been accepted
+    Expected: 2xx, 3xx, 401, 403, 404, 409, 429, 5xx
+
+[422] Unprocessable Content:
+
+    `{"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 1","instance":"urn:flashcards:case:ce1c3c9d35a5","errors":[{"type":"value_error","loc":["body","front"],"msg":"Value error, null не дозволено: поле можна лише не надсилати","input":null,"ctx":{"error":{}}}]}`
+
+Reproduce with:
+
+    curl -X PATCH -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{"back": "\u0431\u0456\u0433\u0430\u0442\u0438; \u0431\u0456\u0433\u0442\u0438", "front": null}' http://localhost:8000/api/v1/cards/7210
+
+    st replay YWJnFr
+
+2. Test Case ID: PEOWAp
+
+- ST202 Schema-valid request rejected
+
+    Valid data should have been accepted
+    Expected: 2xx, 3xx, 401, 403, 404, 409, 429, 5xx
+
+[400] Bad Request:
+
+    `{"type":"https://flashcards.example/problems/empty-update","title":"Порожня зміна","status":400,"detail":"PATCH без жодного поля нічого не змінює","instance":"urn:flashcards:case:cf4fb0aa04c5"}`
+
+Reproduce with:
+
+    curl -X PATCH -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{}' http://localhost:8000/api/v1/cards/1
+
+    st replay PEOWAp
+
+________________________ PATCH /api/v1/decks/{deck_id} _________________________
+1. Test Case ID: DiByao
+
+- ST202 Schema-valid request rejected
+
+    Valid data should have been accepted
+    Expected: 2xx, 3xx, 401, 403, 404, 409, 429, 5xx
+
+[422] Unprocessable Content:
+
+    `{"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 3","instance":"urn:flashcards:case:828c5d36070a","errors":[{"type":"value_error","loc":["body","daily_goal"],"msg":"Value error, null не дозволено: поле можна лише не надсилати","input":null,"ctx":{"error":{}}},{"type":"value_error","loc":["body","new_per_day"],"msg":"Value error, null не дозволено: поле можна лише не надсилати","input":null,"ctx":{"error":{}}},{"type":"value_er // Output truncated...`
+
+Reproduce with:
+
+    curl -X PATCH -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{"description": "\u0414\u0456\u0454\u0441\u043b\u043e\u0432\u0430 \u0442\u0435\u043f\u0435\u0440\u0456\u0448\u043d\u044c\u043e\u0433\u043e \u0447\u0430\u0441\u0443", "settings": {"theme": "dark"}, "title": "\u0406\u0441\u043f\u0430\u043d\u0441\u044c\u043a\u0430 A1", "archived": null, "daily_goal": null, "new_per_day": null}' http://localhost:8000/api/v1/decks/263
+
+    st replay DiByao
+
+2. Test Case ID: 40vTAZ
+
+- ST202 Schema-valid request rejected
+
+    Valid data should have been accepted
+    Expected: 2xx, 3xx, 401, 403, 404, 409, 429, 5xx
+
+[400] Bad Request:
+
+    `{"type":"https://flashcards.example/problems/empty-update","title":"Порожня зміна","status":400,"detail":"PATCH без жодного поля нічого не змінює","instance":"urn:flashcards:case:02978fb0b369"}`
+
+Reproduce with:
+
+    curl -X PATCH -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{}' http://localhost:8000/api/v1/decks/1
+
+    st replay 40vTAZ
+
+________________________ PATCH /api/v2/decks/{deck_id} _________________________
+1. Test Case ID: ptKXQz
+
+- ST202 Schema-valid request rejected
+
+    Valid data should have been accepted
+    Expected: 2xx, 3xx, 401, 403, 404, 409, 429, 5xx
+
+[422] Unprocessable Content:
+
+    `{"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 2","instance":"urn:flashcards:case:38f4203f11f4","errors":[{"type":"value_error","loc":["body","limits"],"msg":"Value error, null не дозволено: поле можна лише не надсилати","input":null,"ctx":{"error":{}}},{"type":"value_error","loc":["body","archived"],"msg":"Value error, null не дозволено: поле можна лише не надсилати","input":null,"ctx":{"error":{}}}]}`
+
+Reproduce with:
+
+    curl -X PATCH -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{"description": "\u0414\u0456\u0454\u0441\u043b\u043e\u0432\u0430 \u0442\u0435\u043f\u0435\u0440\u0456\u0448\u043d\u044c\u043e\u0433\u043e \u0447\u0430\u0441\u0443", "settings": {"theme": "dark"}, "title": "\u0406\u0441\u043f\u0430\u043d\u0441\u044c\u043a\u0430 A1", "archived": null, "limits": null}' http://localhost:8000/api/v2/decks/268
+
+    st replay ptKXQz
+
+2. Test Case ID: WyrkIp
+
+- ST202 Schema-valid request rejected
+
+    Valid data should have been accepted
+    Expected: 2xx, 3xx, 401, 403, 404, 409, 429, 5xx
+
+[400] Bad Request:
+
+    `{"type":"https://flashcards.example/problems/empty-update","title":"Порожня зміна","status":400,"detail":"PATCH без жодного поля нічого не змінює","instance":"urn:flashcards:case:336de9be7ca5"}`
+
+Reproduce with:
+
+    curl -X PATCH -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{}' http://localhost:8000/api/v2/decks/1
+
+    st replay WyrkIp
+
+____________________________ POST /api/v1/attempts _____________________________
+1. Test Case ID: cPORs9
+
+- ST103 Undocumented status code
+
+    Received: 400
+    Documented: 201, 401, 404, 409, 422
+
+[400] Bad Request:
+
+    `{"type":"about:blank","title":"Bad Request","status":400,"detail":"There was an error parsing the body","instance":"urn:flashcards:case:19ab7ae0d0ca"}`
+
+Reproduce with:
+
+    curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '�' http://localhost:8000/api/v1/attempts
+
+    st replay cPORs9
+
+__________________________ POST /api/v1/auth/refresh ___________________________
+1. Test Case ID: NJQnI4
+
+- ST103 Undocumented status code
+
+    Received: 400
+    Documented: 200, 401, 422
+
+[400] Bad Request:
+
+    `{"type":"about:blank","title":"Bad Request","status":400,"detail":"There was an error parsing the body","instance":"urn:flashcards:case:85d79d885c32"}`
+
+Reproduce with:
+
+    curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '�' http://localhost:8000/api/v1/auth/refresh
+
+    st replay NJQnI4
+
+__________________________ POST /api/v1/auth/register __________________________
+1. Test Case ID: IS3HQ7
+
+- ST103 Undocumented status code
+
+    Received: 400
+    Documented: 201, 409, 422
+
+[400] Bad Request:
+
+    `{"type":"about:blank","title":"Bad Request","status":400,"detail":"There was an error parsing the body","instance":"urn:flashcards:case:2a2542e98951"}`
+
+Reproduce with:
+
+    curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '�' http://localhost:8000/api/v1/auth/register
+
+    st replay IS3HQ7
+
+______________________________ POST /api/v1/decks ______________________________
+1. Test Case ID: jV3i1n
+
+- ST202 Schema-valid request rejected
+
+    Valid data should have been accepted
+    Expected: 2xx, 3xx, 401, 403, 404, 409, 429, 5xx
+
+[422] Unprocessable Content:
+
+    `{"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 1","instance":"urn:flashcards:case:770c945223b0","errors":[{"type":"value_error","loc":["body"],"msg":"Value error, new_per_day не може перевищувати daily_goal","input":{"daily_goal":20,"description":"","new_per_day":99,"settings":{},"title":"Іспанська A1"},"ctx":{"error":{}}}]}`
+
+Reproduce with:
+
+    curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{"daily_goal": 20, "description": "", "new_per_day": 99, "settings": {}, "title": "\u0406\u0441\u043f\u0430\u043d\u0441\u044c\u043a\u0430 A1"}' http://localhost:8000/api/v1/decks
+
+    st replay jV3i1n
+
+2. Test Case ID: HwOCei
+
+- ST103 Undocumented status code
+
+    Received: 400
+    Documented: 201, 401, 409, 410, 422
+
+[400] Bad Request:
+
+    `{"type":"about:blank","title":"Bad Request","status":400,"detail":"There was an error parsing the body","instance":"urn:flashcards:case:1a707be3416c"}`
+
+Reproduce with:
+
+    curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '�' http://localhost:8000/api/v1/decks
+
+    st replay HwOCei
+
+______________________________ POST /api/v2/decks ______________________________
+1. Test Case ID: ybdeCQ
+
+- ST202 Schema-valid request rejected
+
+    Valid data should have been accepted
+    Expected: 2xx, 3xx, 401, 403, 404, 409, 429, 5xx
+
+[422] Unprocessable Content:
+
+    `{"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 1","instance":"urn:flashcards:case:45c772bdcb8c","errors":[{"type":"value_error","loc":["body","limits"],"msg":"Value error, new_per_day не може перевищувати daily_goal","input":{"daily_goal":20,"new_per_day":99},"ctx":{"error":{}}}]}`
+
+Reproduce with:
+
+    curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{"description": "", "limits": {"daily_goal": 20, "new_per_day": 99}, "settings": {}, "title": "\u0406\u0441\u043f\u0430\u043d\u0441\u044c\u043a\u0430 A1"}' http://localhost:8000/api/v2/decks
+
+    st replay ybdeCQ
+
+2. Test Case ID: u5mCJ2
+
+- ST103 Undocumented status code
+
+    Received: 400
+    Documented: 201, 401, 409, 422
+
+[400] Bad Request:
+
+    `{"type":"about:blank","title":"Bad Request","status":400,"detail":"There was an error parsing the body","instance":"urn:flashcards:case:69c004c77c6d"}`
+
+Reproduce with:
+
+    curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d $'\x00\x00\x00\x00\x00' http://localhost:8000/api/v2/decks
+
+    st replay u5mCJ2
+
+3. Test Case ID: 77N67P
+
+- ST101 Server error
+
+- ST103 Undocumented status code
+
+    Received: 500
+    Documented: 201, 401, 409, 422
+
+[500] Internal Server Error:
+
+    `{"type":"https://flashcards.example/problems/internal","title":"Внутрішня помилка","status":500,"detail":"Випадок f2ec5322dbf4: повідомте його підтримці","instance":"urn:flashcards:case:f2ec5322dbf4"}`
+
+Reproduce with:
+
+    curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{"title": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "settings": {"\ud8bc\uddcc\u00aeX\u00c8e0\u00dc": false, "\u0086\u00a5\ud9ff\udd0e.Fc\u00d2\u0094:\u00c0\u00f8\u00fe-\u00cc\u008d": "\u0000", "Y\u008a\u00d1\u00a9\u00d0\udb88\udc28\udb08\udcbb\u0017i\u00f6\u0010/\u00c5": "\uda5a\udd627\u00b5\uc1eb%", "\ud8a2\udf30\u00b3j\u00c1&\u001d\uda77\udf78a\r": false, ")\u00b5\ud89a\udd4f\u0081.\ud8a6\udff0\u00a2\u0089\ud84f\udd3b\u0085'"'"')\uda3f\ude2a\u00cf]\u0011": ""}}' http://localhost:8000/api/v2/decks
+
+    st replay 77N67P
+
+=================================== WARNINGS ===================================
+
+Authentication failed: 3 operations returned only 401/403 responses
+
+401 Unauthorized (1 operation):
+  - POST /api/v1/auth/refresh
+403 Forbidden (2 operations):
+  - DELETE /api/v1/admin/cards/{card_id}
+  - DELETE /api/v1/admin/decks/{deck_id}
+
+💡 Ensure valid authentication credentials are set via `--auth` or `-H`
+
+Missing test data: 2 operations repeatedly returned 404 Not Found, preventing tests from reaching your API's core logic
+
+No links point to this operation - nothing in the schema appears to provide the data it needs:
+  - POST /api/v1/attempts
+
+💡 Schemathesis found no operation that creates this data - create it outside the test run and provide the identifiers in your config file
+
+Reached via links, but the linked data was not usable:
+  - GET /api/v1/attempts/{attempt_id}
+
+💡 Check the operations that create this data - their responses do not yield usable identifiers
+
+Schema validation mismatch: 1 operation mostly rejected generated data due to validation errors, indicating schema constraints don't match API validation
+
+  - POST /api/v1/auth/token
+
+💡 Check your schema constraints - API validation may be stricter than documented
+
+=================================== SUMMARY ====================================
+
+API Operations:
+  Selected: 26/26
+  Tested: 26
+
+Test Phases:
+  ❌ Examples
+  ❌ Coverage
+  ❌ Fuzzing
+  ❌ Stateful
+
+Failures:
+  ❌ ST101 Server error: 1
+  ❌ ST202 Schema-valid request rejected: 8
+  ❌ ST201 Schema-violating request accepted: 2
+  ❌ ST103 Undocumented status code: 6
+
+For more information, run `st explain <code>` for ST101, ST103, ST201, ST202.
+
+Warnings:
+  ⚠️ Authentication failed: 3 operations returned only 401/403 responses
+  ⚠️ Missing test data: 2 operations repeatedly returned 404 responses
+  ⚠️ Schema validation mismatch: 1 operation mostly rejected generated data
+
+Test cases:
+  1846 generated, 16 found 17 unique failures
+
+Seed: 28273545843403352814424581539338799190
+
+====================== 17 failures, 3 warnings in 152.84s ======================

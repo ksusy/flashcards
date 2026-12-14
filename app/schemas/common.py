@@ -1,10 +1,27 @@
 from typing import Annotated, Any, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 # межа PostgreSQL integer: більший id дав би помилку драйвера і 500 замість 422
 MAX_ID = 2_147_483_647
 DbId = Annotated[int, Field(ge=1, le=MAX_ID)]
+
+
+def storable(value: str) -> str:
+    # PostgreSQL не зберігає \x00, самотній сурогат не кодується в UTF-8: інакше 500 від драйвера
+    if "\x00" in value:
+        raise ValueError("рядок містить символ \\x00")
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError("рядок містить некоректний символ Юнікоду") from exc
+    return value
+
+
+# рядок, який база здатна зберегти або порівняти (знахідка прогону schemathesis)
+Storable = AfterValidator(storable)
+# JSON допускає числа без NaN і нескінченностей — інакше JSONB відхилить їх з 500
+JsonFloat = Annotated[float, Field(allow_inf_nan=False)]
 
 
 class Page[T](BaseModel):

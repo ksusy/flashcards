@@ -4,12 +4,14 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, SecretStr
 
 from app.models import Role
+from app.schemas.common import Storable
 
 # пошта без регістру: Ann@x.ua і ann@x.ua — один акаунт
 Email = Annotated[
     str,
     Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", examples=["ann@example.com"]),
     AfterValidator(str.lower),
+    Storable,
 ]
 # SecretStr не друкує пароль у repr і журналі; 128 — щоб не хешувати мегабайти
 Password = Annotated[SecretStr, Field(min_length=8, max_length=128)]

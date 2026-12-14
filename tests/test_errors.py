@@ -139,3 +139,25 @@ async def test_lab1_routes_closed_by_default(
     assert (await client.get("/hash", params={"text": "x"})).status_code == 404
     assert (await client.get("/health")).status_code == 200
     assert "/hash" not in app.openapi()["paths"] and "/healthz" not in app.openapi()["paths"]
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        '{"title": "a\\u0000b"}',
+        '{"title": "\\ud800"}',
+        '{"title": "x", "settings": {"k": NaN}}',
+        '{"title": "x", "settings": {"\\u0000": 1}}',
+    ],
+    ids=["nul", "lone-surrogate", "nan", "nul-key"],
+)
+async def test_unstorable_input_is_422_not_500(client: AsyncClient, raw: str) -> None:
+    # знахідки schemathesis: такі рядки й числа база не зберігає, драйвер падав з 500
+    headers = {**ANN, "Content-Type": "application/json"}
+    r = await client.post("/api/v2/decks", content=raw.encode(), headers=headers)
+    assert r.status_code == 422 and r.headers["content-type"] == PROBLEM
+
+
+async def test_unix_time_is_not_a_date(client: AsyncClient) -> None:
+    r = await client.get(DECKS, params={"created_after": "0.5"}, headers=ANN)
+    assert r.status_code == 422

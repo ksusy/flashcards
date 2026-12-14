@@ -1,0 +1,193 @@
+# прогін 2 (після виправлень), той самий seed, що й прогін 1
+$ uv run schemathesis run spec.json --url http://localhost:8000 --header "Authorization: Bearer <access fuzz@example.com>" --max-examples 20 --checks all --seed 28273545843403352814424581539338799190 --report har
+Schemathesis v4.36.2
+━━━━━━━━━━━━━━━━━━━━
+
+ ✅  Loaded specification from spec.json (in 1.08s)
+
+     Base URL:         http://localhost:8000
+     Specification:    Open API 3.1.0
+     Operations:       26 selected / 26 total
+
+ ✅  API capabilities:
+
+     Supports NULL byte in headers:                            ✘
+     Accepts backslash and control characters in URL paths:    ✓
+
+ ✅  Examples (in 29.48s)
+
+     ✅ 12 passed  ⏭  14 skipped
+
+ ❌  Coverage (in 76.91s)
+
+     ✅ 22 passed  ❌ 4 failed
+
+ ❌  Fuzzing (in 21.81s)
+
+     ✅ 24 passed  ❌  2 failed
+
+ ❌  Stateful (in 5.67s)
+
+     Scenarios:    19
+     API Links:    7 covered / 33 selected / 33 total (33 inferred)
+
+     ✅ 18 passed  ❌ 1 failed
+
+=================================== FAILURES ===================================
+________________________ PATCH /api/v1/decks/{deck_id} _________________________
+1. Test Case ID: xnW2TW
+
+- ST202 Schema-valid request rejected
+
+    Valid data should have been accepted
+    Expected: 2xx, 3xx, 401, 403, 404, 409, 429, 5xx
+
+[422] Unprocessable Content:
+
+    `{"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 1","instance":"urn:flashcards:case:8342d8d96047","errors":[{"type":"value_error","loc":["body"],"msg":"Value error, new_per_day не може перевищувати daily_goal","input":{"archived":true,"daily_goal":1,"description":"Дієслова теперішнього часу","new_per_day":8,"settings":{"theme":"dark"},"title":"000000000000000000000000000000000000000000000000000000000000000000000000000000000000 // Output truncated...`
+
+Reproduce with:
+
+    curl -X PATCH -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{"archived": true, "daily_goal": 1, "description": "\u0414\u0456\u0454\u0441\u043b\u043e\u0432\u0430 \u0442\u0435\u043f\u0435\u0440\u0456\u0448\u043d\u044c\u043e\u0433\u043e \u0447\u0430\u0441\u0443", "new_per_day": 8, "settings": {"theme": "dark"}, "title": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"}' http://localhost:8000/api/v1/decks/362
+
+    st replay xnW2TW
+
+________________________ PATCH /api/v2/decks/{deck_id} _________________________
+1. Test Case ID: lCxlI3
+
+- ST202 Schema-valid request rejected
+
+    Valid data should have been accepted
+    Expected: 2xx, 3xx, 401, 403, 404, 409, 429, 5xx
+
+[422] Unprocessable Content:
+
+    `{"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 2","instance":"urn:flashcards:case:0303f03cf871","errors":[{"type":"value_error","loc":["body","limits","function-after[new_within_goal(), LimitsPatch]"],"msg":"Value error, new_per_day не може перевищувати daily_goal","input":{"daily_goal":1,"new_per_day":99},"ctx":{"error":{}}},{"type":"none_required","loc":["body","limits","none"],"msg":"Input should be None","input":{"daily_ // Output truncated...`
+
+Reproduce with:
+
+    curl -X PATCH -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{"archived": true, "description": "\u0414\u0456\u0454\u0441\u043b\u043e\u0432\u0430 \u0442\u0435\u043f\u0435\u0440\u0456\u0448\u043d\u044c\u043e\u0433\u043e \u0447\u0430\u0441\u0443", "limits": {"daily_goal": 1, "new_per_day": 99}, "settings": {"theme": "dark"}, "title": "\u0406\u0441\u043f\u0430\u043d\u0441\u044c\u043a\u0430 A1"}' http://localhost:8000/api/v2/decks/357
+
+    st replay lCxlI3
+
+__________________________ POST /api/v1/auth/register __________________________
+1. Test Case ID: cxSFzH
+
+- ST202 Schema-valid request rejected
+
+    Valid data should have been accepted
+    Expected: 2xx, 3xx, 401, 403, 404, 409, 429, 5xx
+
+[422] Unprocessable Content:
+
+    `{"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 1","instance":"urn:flashcards:case:bcf26bb5cf0d","errors":[{"type":"value_error","loc":["body","email"],"msg":"Value error, рядок містить символ \\x00","input":"þ³@Ú񈶋yßȺÍĄ\u0000.0000","ctx":{"error":{}}}]}`
+
+Reproduce with:
+
+    curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{"email": "\u00fe\u0095\u00b3@\u00da\ud8e3\udd8by\u00df\u007f\u023a\u00cd\u0104\u0000.0000", "password": "[Filtered]"}' http://localhost:8000/api/v1/auth/register
+
+    st replay cxSFzH
+
+______________________________ POST /api/v1/decks ______________________________
+1. Test Case ID: hrSWbq
+
+- ST202 Schema-valid request rejected
+
+    Valid data should have been accepted
+    Expected: 2xx, 3xx, 401, 403, 404, 409, 429, 5xx
+
+[422] Unprocessable Content:
+
+    `{"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 1","instance":"urn:flashcards:case:4d26f15f8e24","errors":[{"type":"value_error","loc":["body"],"msg":"Value error, new_per_day не може перевищувати daily_goal","input":{"daily_goal":20,"description":"","new_per_day":99,"settings":{},"title":"Іспанська A1"},"ctx":{"error":{}}}]}`
+
+Reproduce with:
+
+    curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{"daily_goal": 20, "description": "", "new_per_day": 99, "settings": {}, "title": "\u0406\u0441\u043f\u0430\u043d\u0441\u044c\u043a\u0430 A1"}' http://localhost:8000/api/v1/decks
+
+    st replay hrSWbq
+
+______________________________ POST /api/v2/decks ______________________________
+1. Test Case ID: qzKejo
+
+- ST202 Schema-valid request rejected
+
+    Valid data should have been accepted
+    Expected: 2xx, 3xx, 401, 403, 404, 409, 429, 5xx
+
+[422] Unprocessable Content:
+
+    `{"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 1","instance":"urn:flashcards:case:bf53d91f1095","errors":[{"type":"value_error","loc":["body","limits"],"msg":"Value error, new_per_day не може перевищувати daily_goal","input":{"daily_goal":20,"new_per_day":99},"ctx":{"error":{}}}]}`
+
+Reproduce with:
+
+    curl -X POST -H 'Authorization: [Filtered]' -H 'Content-Type: application/json' -d '{"description": "", "limits": {"daily_goal": 20, "new_per_day": 99}, "settings": {}, "title": "\u0406\u0441\u043f\u0430\u043d\u0441\u044c\u043a\u0430 A1"}' http://localhost:8000/api/v2/decks
+
+    st replay qzKejo
+
+=================================== WARNINGS ===================================
+
+Authentication failed: 3 operations returned only 401/403 responses
+
+401 Unauthorized (1 operation):
+  - POST /api/v1/auth/refresh
+403 Forbidden (2 operations):
+  - DELETE /api/v1/admin/cards/{card_id}
+  - DELETE /api/v1/admin/decks/{deck_id}
+
+💡 Ensure valid authentication credentials are set via `--auth` or `-H`
+
+Missing test data: 2 operations repeatedly returned 404 Not Found, preventing tests from reaching your API's core logic
+
+No links point to this operation - nothing in the schema appears to provide the data it needs:
+  - POST /api/v1/attempts
+
+💡 Schemathesis found no operation that creates this data - create it outside the test run and provide the identifiers in your config file
+
+Reached via links, but the linked data was not usable:
+  - GET /api/v1/attempts/{attempt_id}
+
+💡 Check the operations that create this data - their responses do not yield usable identifiers
+
+Schema validation mismatch: 1 operation mostly rejected generated data due to validation errors, indicating schema constraints don't match API validation
+
+  - POST /api/v1/auth/token
+
+💡 Check your schema constraints - API validation may be stricter than documented
+
+=================================== SUMMARY ====================================
+
+API Operations:
+  Selected: 26/26
+  Tested: 26
+
+Test Phases:
+  ✅ Examples
+  ❌ Coverage
+  ❌ Fuzzing
+  ❌ Stateful
+
+Failures:
+  ❌ ST202 Schema-valid request rejected: 5
+
+For more information, run `st explain ST202`.
+
+Warnings:
+  ⚠️ Authentication failed: 3 operations returned only 401/403 responses
+  ⚠️ Missing test data: 2 operations repeatedly returned 404 responses
+  ⚠️ Schema validation mismatch: 1 operation mostly rejected generated data
+
+Test cases:
+  1844 generated, 5 found 5 unique failures
+
+Reports:
+  - HAR: C:\Users\kseni\AppData\Local\Temp\claude\s\069075539526\scratchpad\fuzz2.har
+
+Seed: 28273545843403352814424581539338799190
+
+====================== 5 failures, 3 warnings in 138.24s =======================
+
+# розподіл кодів із HAR-звіту (усі запити прогону)
+запитів: 1880
+{200: 295, 201: 47, 204: 80, 400: 21, 401: 59, 403: 72, 404: 186, 405: 102, 409: 106, 422: 912}
+частка 401: 3.1%
+5xx: 0

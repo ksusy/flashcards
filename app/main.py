@@ -78,6 +78,9 @@ for module in (auth, decks, cards, attempts, admin):
 app.include_router(decks_v2.router, prefix="/api/v2")
 
 
+BAD_BODY = {"description": "тіло не розбирається або порожній PATCH", "content": PROBLEM_CONTENT}
+
+
 def openapi() -> dict[str, Any]:
     # фреймворк описує 422 своєю схемою HTTPValidationError, а відповідаємо ми problem+json
     if app.openapi_schema is None:
@@ -93,6 +96,9 @@ def openapi() -> dict[str, Any]:
             for operation in operations.values():
                 if "422" in operation["responses"]:
                     operation["responses"]["422"]["content"] = PROBLEM_CONTENT
+                if "requestBody" in operation:
+                    # тіло, що не розбирається (не JSON, битий UTF-8), фреймворк відхиляє з 400
+                    operation["responses"].setdefault("400", BAD_BODY)
         schemas = spec["components"]["schemas"]
         schemas.pop("HTTPValidationError"), schemas.pop("ValidationError")
         schemas["Problem"] = Problem.model_json_schema()
@@ -137,6 +143,17 @@ async def on_app_error(request: Request, exc: AppError) -> JSONResponse:
     return app_error(request, exc)
 
 
+def printable(value: Any) -> Any:
+    # самотній сурогат у введенні не кодується в UTF-8: без цього сама відповідь 422 впала б
+    if isinstance(value, str):
+        return value.encode("utf-8", "backslashreplace").decode("utf-8")
+    if isinstance(value, dict):
+        return {printable(k): printable(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [printable(v) for v in value]
+    return value
+
+
 @app.exception_handler(RequestValidationError)
 async def on_invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
     # пароль не повертається в тілі 422, а з ним — у журнали клієнтів і проксі
@@ -148,7 +165,7 @@ async def on_invalid(request: Request, exc: RequestValidationError) -> JSONRespo
         title="Запит не пройшов перевірку",
         detail=f"хибних полів: {len(errors)}",
         # jsonable_encoder: у ctx бувають винятки, без нього хибне тіло дало б 500 замість 422
-        errors=jsonable_encoder(errors),
+        errors=printable(jsonable_encoder(errors)),
     )
 
 
