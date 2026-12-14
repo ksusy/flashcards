@@ -12,11 +12,21 @@ router = APIRouter(
 )
 
 
-@router.delete("/cards/{card_id}", status_code=204)
+@router.delete(
+    "/cards/{card_id}",
+    status_code=204,
+    summary="Вилучити будь-яку картку",
+    description="Без умови власника; повтор — 204. Повертає місце в `card_slots` колоди.",
+)
 async def remove_card(card_id: PathId, cards: Cards) -> None:
     await cards.delete(card_id, None)
 
 
-@router.delete("/decks/{deck_id}", status_code=204)
+@router.delete(
+    "/decks/{deck_id}",
+    status_code=204,
+    summary="Вилучити будь-яку колоду",
+    description="Без умови власника, разом із картками й спробами; повтор — 204.",
+)
 async def remove_deck(deck_id: PathId, decks: Decks) -> None:
     await decks.delete(deck_id, None)

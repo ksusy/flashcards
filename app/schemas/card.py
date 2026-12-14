@@ -42,4 +42,4 @@ class CardPublic(BaseModel):
 
 
 class CardQuery(PageQuery):
-    deck_id: DbId | None = None
+    deck_id: DbId | None = Field(None, description="лише картки цієї колоди")

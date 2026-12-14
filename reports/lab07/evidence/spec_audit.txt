@@ -1,0 +1,28 @@
+$ grep -rnE "raise [A-Z][a-zA-Z]+\(" app/ | grep -v ValueError   # місця відмови в коді
+app/api/auth.py: raise Unauthorized("невірна пошта або пароль")
+app/api/cards.py: raise EmptyUpdate("PATCH без жодного поля нічого не змінює")
+app/api/decks.py: raise Gone(f"/api/v1/decks вимкнено {date}; перейдіть на v2", successor=
+app/api/decks.py: raise EmptyUpdate("PATCH без жодного поля нічого не змінює")
+app/api/decks_v2.py: raise EmptyUpdate("PATCH без жодного поля нічого не змінює")
+app/api/deps.py: raise Unauthorized("недійсний або прострочений access-токен")
+app/api/deps.py: raise Forbidden(f"дія потребує ролі {'/'.join(roles)}", required_role=rol
+app/api/deps.py: raise NotFound(f"{what} не знайдено")
+app/api/system.py: raise NotFound("маршрут вимірювань ЛР1 вимкнено (LAB1_ROUTES)")
+app/api/system.py: raise Unavailable("немає з'єднання з базою даних")
+app/services/attempt.py: raise KeyReused("цей Idempotency-Key уже застосовано до іншої від
+app/services/card.py: raise DeckArchived(
+app/services/card.py: raise NoCardSlots(
+app/services/deck.py: raise GoalExceeded(str(exc), new_per_day=new, daily_goal=goal) from 
+усього: 14  (+ flush() у app/repositories/common.py перекладає 4 обмеження бази)
+
+$ uv run python -m scripts.spec_audit <spec.json на початку ЛР7, коміт c1062bf>   # ДО
+операцій: 32
+лише 200/201/422: ['GET /async', 'GET /hash', 'GET /hash-thread', 'GET /health', 'GET /sync']
+без description: ['remove_card_api_v1_admin_cards__card_id__delete', 'remove_deck_api_v1_admin_decks__deck_id__delete', 'list_attempts_api_v1_attempts_get', 'create_attempt_api_v1_attempts_post', 'get_attempt_api_v1_attempts__attempt_id__get', 'logout_api_v1_auth_logout_post', 'me_api_v1_auth_me_get', 'refresh_api_v1_auth_refresh_post', 'register_api_v1_auth_register_post', 'login_api_v1_auth_token_post', 'list_cards_api_v1_cards_get', 'delete_card_api_v1_cards__card_id__delete', 'get_card_api_v1_cards__card_id__get', 'patch_card_api_v1_cards__card_id__patch', 'list_decks_api_v1_decks_get', 'create_deck_api_v1_decks_post', 'delete_deck_api_v1_decks__deck_id__delete', 'get_deck_api_v1_decks__deck_id__get', 'patch_deck_api_v1_decks__deck_id__patch', 'list_deck_cards_api_v1_decks__deck_id__cards_get', 'create_card_api_v1_decks__deck_id__cards_post', 'list_decks_api_v2_decks_get', 'create_deck_api_v2_decks_post', 'delete_deck_api_v2_decks__deck_id__delete', 'get_deck_api_v2_decks__deck_id__get', 'patch_deck_api_v2_decks__deck_id__patch', 'slow_async_async_get', 'make_hash_hash_get', 'make_hash_thread_hash_thread_get', 'health_health_get', 'healthz_healthz_get', 'slow_sync_sync_get']
+успіх без схеми: 0
+
+$ uv run python -m scripts.spec_audit   # ПІСЛЯ
+операцій: 26
+лише 200/201/422: []
+без description: []
+успіх без схеми: 0

@@ -87,23 +87,29 @@ class DeckPublic(DeckBase):
 
     id: int
     owner_id: int
-    archived: bool
-    card_slots: int
+    archived: bool = Field(description="колода в архіві: картки й відповіді не змінюються")
+    card_slots: int = Field(description="скільки карток ще можна додати (ліміт колоди 500)")
     created_at: datetime
     # сумісна зміна ЛР6: нове необов'язкове поле, старі клієнти його просто не читають
-    archived_at: datetime | None = None
+    archived_at: datetime | None = Field(None, description="коли заархівовано; null — активна")
 
 
 class DeckListItem(DeckPublic):
-    cards_count: int
+    cards_count: int = Field(description="кількість карток у колоді зараз")
 
 
 class DeckQuery(PageQuery):
     q: str | None = Field(None, max_length=100, description="підрядок назви, без регістру")
-    archived: bool | None = None
+    archived: bool | None = Field(None, description="лише архівні (true) чи лише активні (false)")
     # лише з часовою зоною: локальний час без зони неоднозначний і не порівнюється з UTC
-    created_after: AwareDatetime | None = None
-    sort: Literal["title", "-title", "created_at", "-created_at"] = "created_at"
+    created_after: AwareDatetime | None = Field(
+        None,
+        description="створені після моменту; обов'язково з часовою зоною",
+        examples=["2026-12-01T00:00:00+02:00"],
+    )
+    sort: Literal["title", "-title", "created_at", "-created_at"] = Field(
+        "created_at", description="поле сортування; мінус — спадання; при рівних значеннях — за id"
+    )
 
 
 # ---- v2 (ЛР6): ліміти дня — вкладений об'єкт, замість archived: bool — archived_at ----
@@ -177,7 +183,7 @@ class DeckV2(BaseModel):
     limits: Limits
     settings: dict[str, Any]
     archived_at: datetime | None
-    card_slots: int
+    card_slots: int = Field(description="скільки карток ще можна додати (ліміт колоди 500)")
     created_at: datetime
 
     @classmethod
@@ -189,4 +195,4 @@ class DeckV2(BaseModel):
 
 
 class DeckListItemV2(DeckV2):
-    cards_count: int
+    cards_count: int = Field(description="кількість карток у колоді зараз")

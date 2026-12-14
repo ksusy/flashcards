@@ -5,6 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 
+from app.api.deck_docs import DECK_CREATE, DECK_DELETE, DECK_UPDATE, LIST_DECKS
 from app.api.deps import CurrentUser, Decks, PathId, ReadScope, codes, current_user, or_404
 from app.core.config import settings
 from app.core.errors import EmptyUpdate, Gone
@@ -37,7 +38,7 @@ router = APIRouter(
 )
 
 
-@router.get("")
+@router.get("", summary="Список колод (v1)", description=LIST_DECKS)
 async def list_all(
     decks: Decks, scope: ReadScope, p: Annotated[DeckQuery, Query()]
 ) -> Page[DeckListItem]:
@@ -48,12 +49,23 @@ async def list_all(
     return Page[DeckListItem].of(items, total, p)
 
 
-@router.get("/{deck_id}", responses=codes(404))
+@router.get(
+    "/{deck_id}",
+    summary="Колода за id (v1)",
+    description="Чужа колода — 404, як неіснуюча; модератор і адмін читають будь-яку.",
+    responses=codes(404),
+)
 async def read(deck_id: PathId, decks: Decks, scope: ReadScope) -> DeckPublic:
     return DeckPublic.model_validate(or_404(await decks.get(deck_id, scope), "колоду"))
 
 
-@router.post("", status_code=201, responses=codes(409))
+@router.post(
+    "",
+    status_code=201,
+    summary="Створити колоду (v1)",
+    description=DECK_CREATE,
+    responses=codes(409),
+)
 async def create(
     data: DeckCreate, decks: Decks, user: CurrentUser, response: Response
 ) -> DeckPublic:
@@ -62,7 +74,12 @@ async def create(
     return DeckPublic.model_validate(deck)
 
 
-@router.patch("/{deck_id}", responses=codes(400, 404, 409))
+@router.patch(
+    "/{deck_id}",
+    summary="Змінити колоду (v1)",
+    description=DECK_UPDATE,
+    responses=codes(400, 404, 409),
+)
 async def update(deck_id: PathId, data: DeckUpdate, decks: Decks, user: CurrentUser) -> DeckPublic:
     fields = data.model_dump(exclude_unset=True)
     if not fields:
@@ -71,7 +88,9 @@ async def update(deck_id: PathId, data: DeckUpdate, decks: Decks, user: CurrentU
     return DeckPublic.model_validate(await decks.update(deck, fields))
 
 
-@router.delete("/{deck_id}", status_code=204)
+@router.delete(
+    "/{deck_id}", status_code=204, summary="Видалити колоду (v1)", description=DECK_DELETE
+)
 async def remove(deck_id: PathId, decks: Decks, user: CurrentUser) -> None:
     # повтор теж 204: кінцевий стан той самий — колоди немає
     await decks.delete(deck_id, user.id)

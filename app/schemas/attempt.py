@@ -22,9 +22,9 @@ class AttemptPublic(BaseModel):
     user_id: int
     correct: bool
     response_ms: int
-    answered_at: datetime
+    answered_at: datetime = Field(description="коли відповідь записано; ставить сервер")
 
 
 class AttemptQuery(PageQuery):
-    card_id: DbId | None = None
-    correct: bool | None = None
+    card_id: DbId | None = Field(None, description="лише спроби цієї картки")
+    correct: bool | None = Field(None, description="лише правильні (true) чи помилкові (false)")

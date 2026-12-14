@@ -41,6 +41,7 @@
       "AttemptPublic": {
         "properties": {
           "answered_at": {
+            "description": "коли відповідь записано; ставить сервер",
             "format": "date-time",
             "title": "Answered At",
             "type": "string"
@@ -366,6 +367,7 @@
       "DeckListItem": {
         "properties": {
           "archived": {
+            "description": "колода в архіві: картки й відповіді не змінюються",
             "title": "Archived",
             "type": "boolean"
           },
@@ -379,13 +381,16 @@
                 "type": "null"
               }
             ],
+            "description": "коли заархівовано; null — активна",
             "title": "Archived At"
           },
           "card_slots": {
+            "description": "скільки карток ще можна додати (ліміт колоди 500)",
             "title": "Card Slots",
             "type": "integer"
           },
           "cards_count": {
+            "description": "кількість карток у колоді зараз",
             "title": "Cards Count",
             "type": "integer"
           },
@@ -489,10 +494,12 @@
             "title": "Archived At"
           },
           "card_slots": {
+            "description": "скільки карток ще можна додати (ліміт колоди 500)",
             "title": "Card Slots",
             "type": "integer"
           },
           "cards_count": {
+            "description": "кількість карток у колоді зараз",
             "title": "Cards Count",
             "type": "integer"
           },
@@ -544,6 +551,7 @@
       "DeckPublic": {
         "properties": {
           "archived": {
+            "description": "колода в архіві: картки й відповіді не змінюються",
             "title": "Archived",
             "type": "boolean"
           },
@@ -557,9 +565,11 @@
                 "type": "null"
               }
             ],
+            "description": "коли заархівовано; null — активна",
             "title": "Archived At"
           },
           "card_slots": {
+            "description": "скільки карток ще можна додати (ліміт колоди 500)",
             "title": "Card Slots",
             "type": "integer"
           },
@@ -862,6 +872,7 @@
             "title": "Archived At"
           },
           "card_slots": {
+            "description": "скільки карток ще можна додати (ліміт колоди 500)",
             "title": "Card Slots",
             "type": "integer"
           },
@@ -1253,6 +1264,7 @@
   "paths": {
     "/api/v1/admin/cards/{card_id}": {
       "delete": {
+        "description": "Без умови власника; повтор — 204. Повертає місце в `card_slots` колоди.",
         "operationId": "admin_remove_card",
         "parameters": [
           {
@@ -1307,7 +1319,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Remove Card",
+        "summary": "Вилучити будь-яку картку",
         "tags": [
           "admin"
         ]
@@ -1315,6 +1327,7 @@
     },
     "/api/v1/admin/decks/{deck_id}": {
       "delete": {
+        "description": "Без умови власника, разом із картками й спробами; повтор — 204.",
         "operationId": "admin_remove_deck",
         "parameters": [
           {
@@ -1369,7 +1382,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Remove Deck",
+        "summary": "Вилучити будь-яку колоду",
         "tags": [
           "admin"
         ]
@@ -1377,14 +1390,17 @@
     },
     "/api/v1/attempts": {
       "get": {
+        "description": "Новіші спершу (`answered_at`, потім `id`). Фільтри `card_id` і `correct`.",
         "operationId": "attempts_list_all",
         "parameters": [
           {
+            "description": "скільки елементів повернути, стеля 100",
             "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
               "default": 20,
+              "description": "скільки елементів повернути, стеля 100",
               "maximum": 100,
               "minimum": 1,
               "title": "Limit",
@@ -1392,11 +1408,13 @@
             }
           },
           {
+            "description": "скільки пропустити від початку, до 10000",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
               "default": 0,
+              "description": "скільки пропустити від початку, до 10000",
               "maximum": 10000,
               "minimum": 0,
               "title": "Offset",
@@ -1404,6 +1422,7 @@
             }
           },
           {
+            "description": "лише спроби цієї картки",
             "in": "query",
             "name": "card_id",
             "required": false,
@@ -1418,10 +1437,12 @@
                   "type": "null"
                 }
               ],
+              "description": "лише спроби цієї картки",
               "title": "Card Id"
             }
           },
           {
+            "description": "лише правильні (true) чи помилкові (false)",
             "in": "query",
             "name": "correct",
             "required": false,
@@ -1434,6 +1455,7 @@
                   "type": "null"
                 }
               ],
+              "description": "лише правильні (true) чи помилкові (false)",
               "title": "Correct"
             }
           }
@@ -1475,12 +1497,13 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "List All",
+        "summary": "Журнал спроб",
         "tags": [
           "attempts"
         ]
       },
       "post": {
+        "description": "`answered_at` ставить сервер. З заголовком `Idempotency-Key` повтор повертає ту саму спробу (той самий `id`, 201); той самий ключ з іншим тілом — 409 `idempotency-key-reused`. Картка в архівній колоді — 409 `deck-archived`; чужа картка — 404.",
         "operationId": "attempts_create",
         "parameters": [
           {
@@ -1569,7 +1592,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Create",
+        "summary": "Записати відповідь на картку",
         "tags": [
           "attempts"
         ]
@@ -1577,6 +1600,7 @@
     },
     "/api/v1/attempts/{attempt_id}": {
       "get": {
+        "description": "Лише власна спроба; модератор і адмін читають будь-яку.",
         "operationId": "attempts_read",
         "parameters": [
           {
@@ -1638,7 +1662,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Read",
+        "summary": "Спроба за id",
         "tags": [
           "attempts"
         ]
@@ -1646,6 +1670,7 @@
     },
     "/api/v1/auth/logout": {
       "post": {
+        "description": "Скасовує всі refresh-токени цього входу. Невідомий чи вже скасований токен — теж 204.",
         "operationId": "auth_logout",
         "requestBody": {
           "content": {
@@ -1672,7 +1697,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Logout",
+        "summary": "Вийти: відкликати токени входу",
         "tags": [
           "auth"
         ]
@@ -1680,6 +1705,7 @@
     },
     "/api/v1/auth/me": {
       "get": {
+        "description": "Акаунт за access-токеном: id, пошта, роль. Вимкнений акаунт — 401.",
         "operationId": "auth_me",
         "responses": {
           "200": {
@@ -1708,7 +1734,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Me",
+        "summary": "Поточний акаунт",
         "tags": [
           "auth"
         ]
@@ -1716,6 +1742,7 @@
     },
     "/api/v1/auth/refresh": {
       "post": {
+        "description": "Refresh одноразовий. Повтор уже використаного — 401 і скасування всіх токенів цього входу; прострочений чи невідомий — 401 без скасування.",
         "operationId": "auth_refresh",
         "requestBody": {
           "content": {
@@ -1759,7 +1786,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Refresh",
+        "summary": "Обміняти refresh на нову пару",
         "tags": [
           "auth"
         ]
@@ -1767,6 +1794,7 @@
     },
     "/api/v1/auth/register": {
       "post": {
+        "description": "Пошта без огляду на регістр (дубль — 409 `duplicate`), пароль 8–128 символів. Роль завжди `user`: поля `role`, `is_active`, `id` у тілі дають 422.",
         "operationId": "auth_register",
         "requestBody": {
           "content": {
@@ -1810,7 +1838,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Register",
+        "summary": "Зареєструвати акаунт",
         "tags": [
           "auth"
         ]
@@ -1818,6 +1846,7 @@
     },
     "/api/v1/auth/token": {
       "post": {
+        "description": "Форма OAuth2 password: `username` — пошта. Невірна пошта й невірний пароль дають однакову відповідь 401 і за тілом, і за часом.",
         "operationId": "auth_login",
         "requestBody": {
           "content": {
@@ -1861,7 +1890,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Login",
+        "summary": "Увійти: отримати пару токенів",
         "tags": [
           "auth"
         ]
@@ -1869,14 +1898,17 @@
     },
     "/api/v1/cards": {
       "get": {
+        "description": "Картки всіх власних колод (модератору й адміну — усі), фільтр `deck_id`; порядок — за `id`.",
         "operationId": "cards_list_all",
         "parameters": [
           {
+            "description": "скільки елементів повернути, стеля 100",
             "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
               "default": 20,
+              "description": "скільки елементів повернути, стеля 100",
               "maximum": 100,
               "minimum": 1,
               "title": "Limit",
@@ -1884,11 +1916,13 @@
             }
           },
           {
+            "description": "скільки пропустити від початку, до 10000",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
               "default": 0,
+              "description": "скільки пропустити від початку, до 10000",
               "maximum": 10000,
               "minimum": 0,
               "title": "Offset",
@@ -1896,6 +1930,7 @@
             }
           },
           {
+            "description": "лише картки цієї колоди",
             "in": "query",
             "name": "deck_id",
             "required": false,
@@ -1910,6 +1945,7 @@
                   "type": "null"
                 }
               ],
+              "description": "лише картки цієї колоди",
               "title": "Deck Id"
             }
           }
@@ -1951,7 +1987,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "List All",
+        "summary": "Усі мої картки",
         "tags": [
           "cards"
         ]
@@ -1959,6 +1995,7 @@
     },
     "/api/v1/cards/{card_id}": {
       "delete": {
+        "description": "Повертає місце в `card_slots` колоди. Дозволено й в архівній колоді. Повтор і чужа — 204.",
         "operationId": "cards_remove",
         "parameters": [
           {
@@ -2003,12 +2040,13 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Remove",
+        "summary": "Видалити картку",
         "tags": [
           "cards"
         ]
       },
       "get": {
+        "description": "Власник картки — власник її колоди; чужа — 404.",
         "operationId": "cards_read",
         "parameters": [
           {
@@ -2070,12 +2108,13 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Read",
+        "summary": "Картка за id",
         "tags": [
           "cards"
         ]
       },
       "patch": {
+        "description": "Лише надіслані поля. У архівній колоді — 409 `deck-archived`; дубль `front` — 409 `duplicate`.",
         "operationId": "cards_update",
         "parameters": [
           {
@@ -2167,7 +2206,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Update",
+        "summary": "Змінити картку",
         "tags": [
           "cards"
         ]
@@ -2176,14 +2215,17 @@
     "/api/v1/decks": {
       "get": {
         "deprecated": true,
+        "description": "Фільтри `q` (підрядок назви без регістру), `archived`, `created_after` (лише з часовою зоною). Сортування `sort` за замовчуванням `created_at` (найстаріші спершу), при рівних значеннях — за `id`. `cards_count` — кількість карток у колоді. Модератор і адмін бачать колоди всіх користувачів.",
         "operationId": "decks_list_all",
         "parameters": [
           {
+            "description": "скільки елементів повернути, стеля 100",
             "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
               "default": 20,
+              "description": "скільки елементів повернути, стеля 100",
               "maximum": 100,
               "minimum": 1,
               "title": "Limit",
@@ -2191,11 +2233,13 @@
             }
           },
           {
+            "description": "скільки пропустити від початку, до 10000",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
               "default": 0,
+              "description": "скільки пропустити від початку, до 10000",
               "maximum": 10000,
               "minimum": 0,
               "title": "Offset",
@@ -2222,6 +2266,7 @@
             }
           },
           {
+            "description": "лише архівні (true) чи лише активні (false)",
             "in": "query",
             "name": "archived",
             "required": false,
@@ -2234,10 +2279,12 @@
                   "type": "null"
                 }
               ],
+              "description": "лише архівні (true) чи лише активні (false)",
               "title": "Archived"
             }
           },
           {
+            "description": "створені після моменту; обов'язково з часовою зоною",
             "in": "query",
             "name": "created_after",
             "required": false,
@@ -2251,15 +2298,21 @@
                   "type": "null"
                 }
               ],
+              "description": "створені після моменту; обов'язково з часовою зоною",
+              "examples": [
+                "2026-12-01T00:00:00+02:00"
+              ],
               "title": "Created After"
             }
           },
           {
+            "description": "поле сортування; мінус — спадання; при рівних значеннях — за id",
             "in": "query",
             "name": "sort",
             "required": false,
             "schema": {
               "default": "created_at",
+              "description": "поле сортування; мінус — спадання; при рівних значеннях — за id",
               "enum": [
                 "title",
                 "-title",
@@ -2318,13 +2371,14 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "List All",
+        "summary": "Список колод (v1)",
         "tags": [
           "decks"
         ]
       },
       "post": {
         "deprecated": true,
+        "description": "Назва унікальна у власника без огляду на регістр — інакше 409 `duplicate` (`field: title`). `new_per_day` не більше `daily_goal`. Власник — з токена, у тілі його немає. Нова колода має 500 місць (`card_slots`).",
         "operationId": "decks_create",
         "requestBody": {
           "content": {
@@ -2393,7 +2447,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Create",
+        "summary": "Створити колоду (v1)",
         "tags": [
           "decks"
         ]
@@ -2402,6 +2456,7 @@
     "/api/v1/decks/{deck_id}": {
       "delete": {
         "deprecated": true,
+        "description": "Разом із картками й спробами. Повтор і чужа колода — теж 204, нічого не змінюючи.",
         "operationId": "decks_remove",
         "parameters": [
           {
@@ -2456,13 +2511,14 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Remove",
+        "summary": "Видалити колоду (v1)",
         "tags": [
           "decks"
         ]
       },
       "get": {
         "deprecated": true,
+        "description": "Чужа колода — 404, як неіснуюча; модератор і адмін читають будь-яку.",
         "operationId": "decks_read",
         "parameters": [
           {
@@ -2534,13 +2590,14 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Read",
+        "summary": "Колода за id (v1)",
         "tags": [
           "decks"
         ]
       },
       "patch": {
         "deprecated": true,
+        "description": "Змінюються лише надіслані поля; явний `null` — 422, порожнє тіло — 400 `empty-update`. `archived: true` ставить `archived_at`, `false` знімає. Правило `new_per_day ≤ daily_goal` перевіряється разом зі збереженим значенням — 409 `goal-exceeded`. Змінювати можна лише свою колоду.",
         "operationId": "decks_update",
         "parameters": [
           {
@@ -2642,7 +2699,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Update",
+        "summary": "Змінити колоду (v1)",
         "tags": [
           "decks"
         ]
@@ -2650,6 +2707,7 @@
     },
     "/api/v1/decks/{deck_id}/cards": {
       "get": {
+        "description": "Той самий набір, що й `GET /cards?deck_id=`; порядок — за `id`.",
         "operationId": "cards_list_in_deck",
         "parameters": [
           {
@@ -2664,11 +2722,13 @@
             }
           },
           {
+            "description": "скільки елементів повернути, стеля 100",
             "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
               "default": 20,
+              "description": "скільки елементів повернути, стеля 100",
               "maximum": 100,
               "minimum": 1,
               "title": "Limit",
@@ -2676,11 +2736,13 @@
             }
           },
           {
+            "description": "скільки пропустити від початку, до 10000",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
               "default": 0,
+              "description": "скільки пропустити від початку, до 10000",
               "maximum": 10000,
               "minimum": 0,
               "title": "Offset",
@@ -2735,12 +2797,13 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "List In Deck",
+        "summary": "Картки колоди",
         "tags": [
           "cards"
         ]
       },
       "post": {
+        "description": "`front` унікальний у колоді (409 `duplicate`). В архівну колоду — 409 `deck-archived`; коли `card_slots` колоди дорівнює 0 — 409 `no-card-slots`. Location — канонічна `/cards/{id}`.",
         "operationId": "cards_create_in_deck",
         "parameters": [
           {
@@ -2822,7 +2885,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Create In Deck",
+        "summary": "Додати картку в колоду",
         "tags": [
           "cards"
         ]
@@ -2830,14 +2893,17 @@
     },
     "/api/v2/decks": {
       "get": {
+        "description": "Фільтри `q` (підрядок назви без регістру), `archived`, `created_after` (лише з часовою зоною). Сортування `sort` за замовчуванням `created_at` (найстаріші спершу), при рівних значеннях — за `id`. `cards_count` — кількість карток у колоді. Модератор і адмін бачать колоди всіх користувачів.",
         "operationId": "decks_v2_list_all",
         "parameters": [
           {
+            "description": "скільки елементів повернути, стеля 100",
             "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
               "default": 20,
+              "description": "скільки елементів повернути, стеля 100",
               "maximum": 100,
               "minimum": 1,
               "title": "Limit",
@@ -2845,11 +2911,13 @@
             }
           },
           {
+            "description": "скільки пропустити від початку, до 10000",
             "in": "query",
             "name": "offset",
             "required": false,
             "schema": {
               "default": 0,
+              "description": "скільки пропустити від початку, до 10000",
               "maximum": 10000,
               "minimum": 0,
               "title": "Offset",
@@ -2876,6 +2944,7 @@
             }
           },
           {
+            "description": "лише архівні (true) чи лише активні (false)",
             "in": "query",
             "name": "archived",
             "required": false,
@@ -2888,10 +2957,12 @@
                   "type": "null"
                 }
               ],
+              "description": "лише архівні (true) чи лише активні (false)",
               "title": "Archived"
             }
           },
           {
+            "description": "створені після моменту; обов'язково з часовою зоною",
             "in": "query",
             "name": "created_after",
             "required": false,
@@ -2905,15 +2976,21 @@
                   "type": "null"
                 }
               ],
+              "description": "створені після моменту; обов'язково з часовою зоною",
+              "examples": [
+                "2026-12-01T00:00:00+02:00"
+              ],
               "title": "Created After"
             }
           },
           {
+            "description": "поле сортування; мінус — спадання; при рівних значеннях — за id",
             "in": "query",
             "name": "sort",
             "required": false,
             "schema": {
               "default": "created_at",
+              "description": "поле сортування; мінус — спадання; при рівних значеннях — за id",
               "enum": [
                 "title",
                 "-title",
@@ -2962,12 +3039,13 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "List All",
+        "summary": "Список колод",
         "tags": [
           "decks_v2"
         ]
       },
       "post": {
+        "description": "Назва унікальна у власника без огляду на регістр — інакше 409 `duplicate` (`field: title`). `new_per_day` не більше `daily_goal`. Власник — з токена, у тілі його немає. Нова колода має 500 місць (`card_slots`).",
         "operationId": "decks_v2_create",
         "requestBody": {
           "content": {
@@ -3026,7 +3104,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Create",
+        "summary": "Створити колоду",
         "tags": [
           "decks_v2"
         ]
@@ -3034,6 +3112,7 @@
     },
     "/api/v2/decks/{deck_id}": {
       "delete": {
+        "description": "Разом із картками й спробами. Повтор і чужа колода — теж 204, нічого не змінюючи.",
         "operationId": "decks_v2_remove",
         "parameters": [
           {
@@ -3078,12 +3157,13 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Remove",
+        "summary": "Видалити колоду",
         "tags": [
           "decks_v2"
         ]
       },
       "get": {
+        "description": "Чужа колода — 404, як неіснуюча; модератор і адмін читають будь-яку.",
         "operationId": "decks_v2_read",
         "parameters": [
           {
@@ -3145,12 +3225,13 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Read",
+        "summary": "Колода за id",
         "tags": [
           "decks_v2"
         ]
       },
       "patch": {
+        "description": "Змінюються лише надіслані поля; явний `null` — 422, порожнє тіло — 400 `empty-update`. `archived: true` ставить `archived_at`, `false` знімає. Правило `new_per_day ≤ daily_goal` перевіряється разом зі збереженим значенням — 409 `goal-exceeded`. Змінювати можна лише свою колоду.",
         "operationId": "decks_v2_update",
         "parameters": [
           {
@@ -3242,7 +3323,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Update",
+        "summary": "Змінити колоду",
         "tags": [
           "decks_v2"
         ]

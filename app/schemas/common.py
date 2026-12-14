@@ -23,5 +23,7 @@ class Page[T](BaseModel):
 class PageQuery(BaseModel):
     model_config = ConfigDict(extra="forbid")  # чужий параметр запиту → 422, а не тиша
 
-    limit: int = Field(20, ge=1, le=100)  # стеля: ?limit=1000000 не читає все сховище
-    offset: int = Field(0, ge=0, le=10_000)  # глибше без фільтра ніхто не гортає
+    # стеля: ?limit=1000000 не читає все сховище
+    limit: int = Field(20, ge=1, le=100, description="скільки елементів повернути, стеля 100")
+    # глибше без фільтра ніхто не гортає
+    offset: int = Field(0, ge=0, le=10_000, description="скільки пропустити від початку, до 10000")

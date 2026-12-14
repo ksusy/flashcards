@@ -24,7 +24,17 @@ router = APIRouter(
 )
 
 
-@router.post("", status_code=201, responses=codes(404, 409))
+@router.post(
+    "",
+    status_code=201,
+    summary="Записати відповідь на картку",
+    description=(
+        "`answered_at` ставить сервер. З заголовком `Idempotency-Key` повтор повертає ту саму"
+        " спробу (той самий `id`, 201); той самий ключ з іншим тілом — 409 `idempotency-key-"
+        "reused`. Картка в архівній колоді — 409 `deck-archived`; чужа картка — 404."
+    ),
+    responses=codes(404, 409),
+)
 async def create(
     data: AttemptCreate,
     attempts: Attempts,
@@ -41,13 +51,22 @@ async def create(
     return AttemptPublic.model_validate(attempt)
 
 
-@router.get("")
+@router.get(
+    "",
+    summary="Журнал спроб",
+    description=("Новіші спершу (`answered_at`, потім `id`). Фільтри `card_id` і `correct`."),
+)
 async def list_all(
     attempts: Attempts, scope: ReadScope, p: Annotated[AttemptQuery, Query()]
 ) -> Page[AttemptPublic]:
     return Page[AttemptPublic].of(*await attempts.page(scope, p), p)
 
 
-@router.get("/{attempt_id}", responses=codes(404))
+@router.get(
+    "/{attempt_id}",
+    summary="Спроба за id",
+    description="Лише власна спроба; модератор і адмін читають будь-яку.",
+    responses=codes(404),
+)
 async def read(attempt_id: PathId, attempts: Attempts, scope: ReadScope) -> AttemptPublic:
     return AttemptPublic.model_validate(or_404(await attempts.get(attempt_id, scope), "спробу"))

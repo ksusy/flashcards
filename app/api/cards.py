@@ -10,7 +10,17 @@ from app.schemas.common import Page, PageQuery
 router = APIRouter(tags=["cards"], dependencies=[Depends(current_user)], responses=codes(401))
 
 
-@router.post("/decks/{deck_id}/cards", status_code=201, responses=codes(404, 409))
+@router.post(
+    "/decks/{deck_id}/cards",
+    status_code=201,
+    summary="Додати картку в колоду",
+    description=(
+        "`front` унікальний у колоді (409 `duplicate`). В архівну колоду — 409 `deck-"
+        "archived`; коли `card_slots` колоди дорівнює 0 — 409 `no-card-slots`. Location — "
+        "канонічна `/cards/{id}`."
+    ),
+    responses=codes(404, 409),
+)
 async def create_in_deck(
     deck_id: PathId,
     data: CardCreate,
@@ -24,7 +34,12 @@ async def create_in_deck(
     return CardPublic.model_validate(card)
 
 
-@router.get("/decks/{deck_id}/cards", responses=codes(404))
+@router.get(
+    "/decks/{deck_id}/cards",
+    summary="Картки колоди",
+    description=("Той самий набір, що й `GET /cards?deck_id=`; порядок — за `id`."),
+    responses=codes(404),
+)
 async def list_in_deck(
     deck_id: PathId, decks: Decks, cards: Cards, scope: ReadScope, p: Annotated[PageQuery, Query()]
 ) -> Page[CardPublic]:
@@ -33,19 +48,39 @@ async def list_in_deck(
     return Page[CardPublic].of(*await cards.page(scope, query), query)
 
 
-@router.get("/cards")
+@router.get(
+    "/cards",
+    summary="Усі мої картки",
+    description=(
+        "Картки всіх власних колод (модератору й адміну — усі), фільтр `deck_id`; порядок — "
+        "за `id`."
+    ),
+)
 async def list_all(
     cards: Cards, scope: ReadScope, p: Annotated[CardQuery, Query()]
 ) -> Page[CardPublic]:
     return Page[CardPublic].of(*await cards.page(scope, p), p)
 
 
-@router.get("/cards/{card_id}", responses=codes(404))
+@router.get(
+    "/cards/{card_id}",
+    summary="Картка за id",
+    description="Власник картки — власник її колоди; чужа — 404.",
+    responses=codes(404),
+)
 async def read(card_id: PathId, cards: Cards, scope: ReadScope) -> CardPublic:
     return CardPublic.model_validate(or_404(await cards.get(card_id, scope), "картку"))
 
 
-@router.patch("/cards/{card_id}", responses=codes(400, 404, 409))
+@router.patch(
+    "/cards/{card_id}",
+    summary="Змінити картку",
+    description=(
+        "Лише надіслані поля. У архівній колоді — 409 `deck-archived`; дубль `front` — 409 "
+        "`duplicate`."
+    ),
+    responses=codes(400, 404, 409),
+)
 async def update(
     card_id: PathId, data: CardUpdate, cards: Cards, decks: Decks, user: CurrentUser
 ) -> CardPublic:
@@ -57,6 +92,13 @@ async def update(
     return CardPublic.model_validate(await cards.update(card, deck, fields))
 
 
-@router.delete("/cards/{card_id}", status_code=204)
+@router.delete(
+    "/cards/{card_id}",
+    status_code=204,
+    summary="Видалити картку",
+    description=(
+        "Повертає місце в `card_slots` колоди. Дозволено й в архівній колоді. Повтор і чужа — 204."
+    ),
+)
 async def remove(card_id: PathId, cards: Cards, user: CurrentUser) -> None:
     await cards.delete(card_id, user.id)
