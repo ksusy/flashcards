@@ -6,7 +6,7 @@ from typing import Any
 from app.main import app
 
 # еталон специфікації в репозиторії; оновлюється лише разом із сумісною зміною
-SNAPSHOT = Path("docs/openapi.json")
+SNAPSHOT = Path("spec.json")
 
 
 def type_of(spec: dict[str, Any]) -> Any:
