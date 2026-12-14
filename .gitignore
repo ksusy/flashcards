@@ -7,3 +7,6 @@ __pycache__/
 docs/course/
 .mypy_cache/
 .ruff_cache/
+gen/
+schemathesis-report/
+.hypothesis/

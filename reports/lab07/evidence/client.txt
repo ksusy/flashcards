@@ -1,0 +1,22 @@
+$ uvx openapi-python-client generate --path spec.json --output-path gen/flashcards-client --meta uv --config openapi-client.yml
+Generating gen\flashcards-client   (без попереджень)
+
+$ grep -rl "Response\[Any" gen/flashcards-client/flashcards_client/api   # Any лише у 204 без тіла
+api/admin/admin_remove_card.py
+api/admin/admin_remove_deck.py
+api/auth/auth_logout.py
+api/cards/cards_remove.py
+api/decks/decks_remove.py
+api/decks_v2/decks_v2_remove.py
+
+$ uv init consumer && uv add ../gen/flashcards-client   # окремий порожній проєкт поза репозиторієм
+$ uv run python -c 'import flashcards_client.api as a, pkgutil; print([m.name for m in pkgutil.iter_modules(a.__path__)])'
+['admin', 'attempts', 'auth', 'cards', 'decks', 'decks_v2']
+$ uv run python scenario.py http://localhost:8000
+1. зареєстровано: reader-5a1a0e@example.com роль user
+2. вхід: token_type bearer expires_in 900
+3. колода: 429 Іспанська A1 ліміти 30 / 5 місць 500
+4. картка: 7268 correr -> бігти
+5. дубль картки -> ConflictError: https://flashcards.example/problems/duplicate: у колоді вже є картка з таким питанням
+6. відповідь: 72038 повтор з тим самим Idempotency-Key -> 72038
+7. журнал спроб: total 1 [(7268, True, 2300)]
