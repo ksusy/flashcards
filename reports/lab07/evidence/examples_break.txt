@@ -1,0 +1,5 @@
+# навмисна поломка: приклад DeckUpdate {"new_per_day": 800} при межі le=100
+$ uv run pytest -q tests/test_examples.py
+E             Input should be less than or equal to 100 [type=less_than_equal, input_value=800, input_type=int]
+FAILED tests/test_examples.py::test_model_examples_pass_own_schema[DeckUpdate]
+1 failed, 10 passed in 0.95s

@@ -52,7 +52,21 @@ class DeckBase(BaseModel):
 
 
 class DeckCreate(DeckBase):
-    model_config = ConfigDict(extra="forbid")
+    # приклад копіюється в curl без правок; tests/test_examples.py тримає його в межах схеми
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "examples": [
+                {
+                    "title": "Іспанська A1",
+                    "description": "Дієслова теперішнього часу",
+                    "daily_goal": 30,
+                    "new_per_day": 5,
+                    "settings": {"theme": "dark"},
+                }
+            ]
+        },
+    )
 
     _squash_title = field_validator("title", mode="before")(squash)
 
@@ -63,7 +77,10 @@ class DeckCreate(DeckBase):
 
 
 class DeckUpdate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # приклад копіюється в curl без правок; tests/test_examples.py тримає його в межах схеми
+    model_config = ConfigDict(
+        extra="forbid", json_schema_extra={"examples": [{"new_per_day": 8}, {"archived": True}]}
+    )
 
     title: Title | None = None
     description: Description | None = None
@@ -142,7 +159,13 @@ class LimitsPatch(BaseModel):
 
 
 class DeckCreateV2(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # приклад копіюється в curl без правок; tests/test_examples.py тримає його в межах схеми
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "examples": [{"title": "Іспанська A2", "limits": {"daily_goal": 30, "new_per_day": 5}}]
+        },
+    )
 
     title: Title
     description: Description = ""
@@ -158,7 +181,11 @@ class DeckCreateV2(BaseModel):
 
 
 class DeckUpdateV2(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # приклад копіюється в curl без правок; tests/test_examples.py тримає його в межах схеми
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={"examples": [{"limits": {"new_per_day": 8}}, {"archived": True}]},
+    )
 
     title: Title | None = None
     description: Description | None = None

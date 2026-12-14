@@ -1,12 +1,27 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Body, Depends, Query, Response
 
 from app.api.deck_docs import DECK_CREATE, DECK_DELETE, DECK_UPDATE, LIST_DECKS
 from app.api.deps import CurrentUser, Decks, PathId, ReadScope, codes, current_user, or_404
 from app.core.errors import EmptyUpdate
 from app.schemas.common import Page
 from app.schemas.deck import DeckCreateV2, DeckListItemV2, DeckQuery, DeckUpdateV2, DeckV2
+
+# названі приклади: два варіанти використання одного маршруту
+CREATE_EXAMPLES = {
+    "regular": {
+        "summary": "Звичайна колода",
+        "value": {"title": "Англійська B1", "limits": {"daily_goal": 40, "new_per_day": 10}},
+    },
+    "review_only": {
+        "summary": "Лише повторення, без нових карток",
+        "value": {
+            "title": "Повторення перед іспитом",
+            "limits": {"daily_goal": 100, "new_per_day": 0},
+        },
+    },
+}
 
 # v2 колод: інша форма відповіді, той самий DeckService, що й у v1
 router = APIRouter(
@@ -36,7 +51,12 @@ async def read(deck_id: PathId, decks: Decks, scope: ReadScope) -> DeckV2:
 @router.post(
     "", status_code=201, summary="Створити колоду", description=DECK_CREATE, responses=codes(409)
 )
-async def create(data: DeckCreateV2, decks: Decks, user: CurrentUser, response: Response) -> DeckV2:
+async def create(
+    data: Annotated[DeckCreateV2, Body(openapi_examples=CREATE_EXAMPLES)],
+    decks: Decks,
+    user: CurrentUser,
+    response: Response,
+) -> DeckV2:
     deck = await decks.create(user.id, data.to_v1())
     response.headers["Location"] = f"/api/v2/decks/{deck.id}"
     return DeckV2.of(deck)

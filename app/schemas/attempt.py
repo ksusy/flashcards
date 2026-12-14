@@ -6,7 +6,11 @@ from app.schemas.common import DbId, PageQuery
 
 
 class AttemptCreate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # приклад копіюється в curl без правок; tests/test_examples.py тримає його в межах схеми
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={"examples": [{"card_id": 1, "correct": True, "response_ms": 2300}]},
+    )
 
     card_id: DbId = Field(examples=[1])
     correct: bool = Field(examples=[True])

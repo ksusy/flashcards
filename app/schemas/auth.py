@@ -16,7 +16,13 @@ Password = Annotated[SecretStr, Field(min_length=8, max_length=128)]
 
 
 class Register(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # приклад копіюється в curl без правок; tests/test_examples.py тримає його в межах схеми
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "examples": [{"email": "ann@example.com", "password": "correct horse battery"}]
+        },
+    )
 
     email: Email
     password: Password
@@ -40,6 +46,12 @@ class TokenPair(BaseModel):
 
 
 class RefreshIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    # приклад копіюється в curl без правок; tests/test_examples.py тримає його в межах схеми
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "examples": [{"refresh_token": "<refresh_token з відповіді POST /api/v1/auth/token>"}]
+        },
+    )
 
     refresh_token: str = Field(min_length=1, max_length=1000)

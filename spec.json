@@ -3,6 +3,13 @@
     "schemas": {
       "AttemptCreate": {
         "additionalProperties": false,
+        "examples": [
+          {
+            "card_id": 1,
+            "correct": true,
+            "response_ms": 2300
+          }
+        ],
         "properties": {
           "card_id": {
             "examples": [
@@ -139,6 +146,12 @@
       },
       "CardCreate": {
         "additionalProperties": false,
+        "examples": [
+          {
+            "back": "бігти",
+            "front": "correr"
+          }
+        ],
         "properties": {
           "back": {
             "examples": [
@@ -196,6 +209,11 @@
       },
       "CardUpdate": {
         "additionalProperties": false,
+        "examples": [
+          {
+            "back": "бігати; бігти"
+          }
+        ],
         "properties": {
           "back": {
             "anyOf": [
@@ -235,6 +253,17 @@
       },
       "DeckCreate": {
         "additionalProperties": false,
+        "examples": [
+          {
+            "daily_goal": 30,
+            "description": "Дієслова теперішнього часу",
+            "new_per_day": 5,
+            "settings": {
+              "theme": "dark"
+            },
+            "title": "Іспанська A1"
+          }
+        ],
         "properties": {
           "daily_goal": {
             "default": 20,
@@ -304,6 +333,15 @@
       },
       "DeckCreateV2": {
         "additionalProperties": false,
+        "examples": [
+          {
+            "limits": {
+              "daily_goal": 30,
+              "new_per_day": 5
+            },
+            "title": "Іспанська A2"
+          }
+        ],
         "properties": {
           "description": {
             "default": "",
@@ -659,6 +697,14 @@
       },
       "DeckUpdate": {
         "additionalProperties": false,
+        "examples": [
+          {
+            "new_per_day": 8
+          },
+          {
+            "archived": true
+          }
+        ],
         "properties": {
           "archived": {
             "anyOf": [
@@ -767,6 +813,16 @@
       },
       "DeckUpdateV2": {
         "additionalProperties": false,
+        "examples": [
+          {
+            "limits": {
+              "new_per_day": 8
+            }
+          },
+          {
+            "archived": true
+          }
+        ],
         "properties": {
           "archived": {
             "anyOf": [
@@ -1134,6 +1190,11 @@
       },
       "RefreshIn": {
         "additionalProperties": false,
+        "examples": [
+          {
+            "refresh_token": "<refresh_token з відповіді POST /api/v1/auth/token>"
+          }
+        ],
         "properties": {
           "refresh_token": {
             "maxLength": 1000,
@@ -1150,6 +1211,12 @@
       },
       "Register": {
         "additionalProperties": false,
+        "examples": [
+          {
+            "email": "ann@example.com",
+            "password": "correct horse battery"
+          }
+        ],
         "properties": {
           "email": {
             "examples": [
@@ -1528,6 +1595,24 @@
         "requestBody": {
           "content": {
             "application/json": {
+              "examples": {
+                "correct": {
+                  "summary": "Правильна відповідь за 2.3 с",
+                  "value": {
+                    "card_id": 1,
+                    "correct": true,
+                    "response_ms": 2300
+                  }
+                },
+                "wrong": {
+                  "summary": "Помилка після довгого роздуму",
+                  "value": {
+                    "card_id": 1,
+                    "correct": false,
+                    "response_ms": 15000
+                  }
+                }
+              },
               "schema": {
                 "$ref": "#/components/schemas/AttemptCreate"
               }
@@ -3050,6 +3135,28 @@
         "requestBody": {
           "content": {
             "application/json": {
+              "examples": {
+                "regular": {
+                  "summary": "Звичайна колода",
+                  "value": {
+                    "limits": {
+                      "daily_goal": 40,
+                      "new_per_day": 10
+                    },
+                    "title": "Англійська B1"
+                  }
+                },
+                "review_only": {
+                  "summary": "Лише повторення, без нових карток",
+                  "value": {
+                    "limits": {
+                      "daily_goal": 100,
+                      "new_per_day": 0
+                    },
+                    "title": "Повторення перед іспитом"
+                  }
+                }
+              },
               "schema": {
                 "$ref": "#/components/schemas/DeckCreateV2"
               }

@@ -11,14 +11,24 @@ Back = Annotated[str, Field(min_length=1, max_length=1000, examples=["бігти
 
 
 class CardCreate(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    # приклад копіюється в curl без правок; tests/test_examples.py тримає його в межах схеми
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+        json_schema_extra={"examples": [{"front": "correr", "back": "бігти"}]},
+    )
 
     front: Front
     back: Back
 
 
 class CardUpdate(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    # приклад копіюється в curl без правок; tests/test_examples.py тримає його в межах схеми
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+        json_schema_extra={"examples": [{"back": "бігати; бігти"}]},
+    )
 
     front: Front | None = None
     back: Back | None = None

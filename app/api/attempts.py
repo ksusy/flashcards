@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query, Response
+from fastapi import APIRouter, Body, Depends, Header, Query, Response
 
 from app.api.deps import (
     Attempts,
@@ -15,6 +15,17 @@ from app.api.deps import (
 )
 from app.schemas.attempt import AttemptCreate, AttemptPublic, AttemptQuery
 from app.schemas.common import Page
+
+ANSWER_EXAMPLES = {
+    "correct": {
+        "summary": "Правильна відповідь за 2.3 с",
+        "value": {"card_id": 1, "correct": True, "response_ms": 2300},
+    },
+    "wrong": {
+        "summary": "Помилка після довгого роздуму",
+        "value": {"card_id": 1, "correct": False, "response_ms": 15000},
+    },
+}
 
 router = APIRouter(
     prefix="/attempts",
@@ -36,7 +47,7 @@ router = APIRouter(
     responses=codes(404, 409),
 )
 async def create(
-    data: AttemptCreate,
+    data: Annotated[AttemptCreate, Body(openapi_examples=ANSWER_EXAMPLES)],
     attempts: Attempts,
     cards: Cards,
     decks: Decks,
