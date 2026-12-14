@@ -11,7 +11,7 @@ router = APIRouter(tags=["cards"], dependencies=[Depends(current_user)], respons
 
 
 @router.post("/decks/{deck_id}/cards", status_code=201, responses=codes(404, 409))
-async def create_card(
+async def create_in_deck(
     deck_id: PathId,
     data: CardCreate,
     decks: Decks,
@@ -25,7 +25,7 @@ async def create_card(
 
 
 @router.get("/decks/{deck_id}/cards", responses=codes(404))
-async def list_deck_cards(
+async def list_in_deck(
     deck_id: PathId, decks: Decks, cards: Cards, scope: ReadScope, p: Annotated[PageQuery, Query()]
 ) -> Page[CardPublic]:
     or_404(await decks.get(deck_id, scope), "колоду")
@@ -34,19 +34,19 @@ async def list_deck_cards(
 
 
 @router.get("/cards")
-async def list_cards(
+async def list_all(
     cards: Cards, scope: ReadScope, p: Annotated[CardQuery, Query()]
 ) -> Page[CardPublic]:
     return Page[CardPublic].of(*await cards.page(scope, p), p)
 
 
 @router.get("/cards/{card_id}", responses=codes(404))
-async def get_card(card_id: PathId, cards: Cards, scope: ReadScope) -> CardPublic:
+async def read(card_id: PathId, cards: Cards, scope: ReadScope) -> CardPublic:
     return CardPublic.model_validate(or_404(await cards.get(card_id, scope), "картку"))
 
 
 @router.patch("/cards/{card_id}", responses=codes(400, 404, 409))
-async def patch_card(
+async def update(
     card_id: PathId, data: CardUpdate, cards: Cards, decks: Decks, user: CurrentUser
 ) -> CardPublic:
     fields = data.model_dump(exclude_unset=True)
@@ -58,5 +58,5 @@ async def patch_card(
 
 
 @router.delete("/cards/{card_id}", status_code=204)
-async def delete_card(card_id: PathId, cards: Cards, user: CurrentUser) -> None:
+async def remove(card_id: PathId, cards: Cards, user: CurrentUser) -> None:
     await cards.delete(card_id, user.id)

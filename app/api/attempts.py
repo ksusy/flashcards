@@ -25,7 +25,7 @@ router = APIRouter(
 
 
 @router.post("", status_code=201, responses=codes(404, 409))
-async def create_attempt(
+async def create(
     data: AttemptCreate,
     attempts: Attempts,
     cards: Cards,
@@ -42,12 +42,12 @@ async def create_attempt(
 
 
 @router.get("")
-async def list_attempts(
+async def list_all(
     attempts: Attempts, scope: ReadScope, p: Annotated[AttemptQuery, Query()]
 ) -> Page[AttemptPublic]:
     return Page[AttemptPublic].of(*await attempts.page(scope, p), p)
 
 
 @router.get("/{attempt_id}", responses=codes(404))
-async def get_attempt(attempt_id: PathId, attempts: Attempts, scope: ReadScope) -> AttemptPublic:
+async def read(attempt_id: PathId, attempts: Attempts, scope: ReadScope) -> AttemptPublic:
     return AttemptPublic.model_validate(or_404(await attempts.get(attempt_id, scope), "спробу"))

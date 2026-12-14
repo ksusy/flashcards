@@ -9,12 +9,12 @@ from app.schemas.deck import DeckCreateV2, DeckListItemV2, DeckQuery, DeckUpdate
 
 # v2 колод: інша форма відповіді, той самий DeckService, що й у v1
 router = APIRouter(
-    prefix="/decks", tags=["decks v2"], dependencies=[Depends(current_user)], responses=codes(401)
+    prefix="/decks", tags=["decks_v2"], dependencies=[Depends(current_user)], responses=codes(401)
 )
 
 
 @router.get("")
-async def list_decks(
+async def list_all(
     decks: Decks, scope: ReadScope, p: Annotated[DeckQuery, Query()]
 ) -> Page[DeckListItemV2]:
     rows, total = await decks.page(scope, p)
@@ -23,23 +23,19 @@ async def list_decks(
 
 
 @router.get("/{deck_id}", responses=codes(404))
-async def get_deck(deck_id: PathId, decks: Decks, scope: ReadScope) -> DeckV2:
+async def read(deck_id: PathId, decks: Decks, scope: ReadScope) -> DeckV2:
     return DeckV2.of(or_404(await decks.get(deck_id, scope), "колоду"))
 
 
 @router.post("", status_code=201, responses=codes(409))
-async def create_deck(
-    data: DeckCreateV2, decks: Decks, user: CurrentUser, response: Response
-) -> DeckV2:
+async def create(data: DeckCreateV2, decks: Decks, user: CurrentUser, response: Response) -> DeckV2:
     deck = await decks.create(user.id, data.to_v1())
     response.headers["Location"] = f"/api/v2/decks/{deck.id}"
     return DeckV2.of(deck)
 
 
 @router.patch("/{deck_id}", responses=codes(400, 404, 409))
-async def patch_deck(
-    deck_id: PathId, data: DeckUpdateV2, decks: Decks, user: CurrentUser
-) -> DeckV2:
+async def update(deck_id: PathId, data: DeckUpdateV2, decks: Decks, user: CurrentUser) -> DeckV2:
     fields = data.to_fields()
     if not fields:
         raise EmptyUpdate("PATCH без жодного поля нічого не змінює")
@@ -48,5 +44,5 @@ async def patch_deck(
 
 
 @router.delete("/{deck_id}", status_code=204)
-async def delete_deck(deck_id: PathId, decks: Decks, user: CurrentUser) -> None:
+async def remove(deck_id: PathId, decks: Decks, user: CurrentUser) -> None:
     await decks.delete(deck_id, user.id)

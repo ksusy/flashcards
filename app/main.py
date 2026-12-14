@@ -13,6 +13,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import admin, attempts, auth, cards, decks, decks_v2, system
@@ -27,6 +28,7 @@ from app.core.errors import (
     Unavailable,
 )
 from app.core.logs import request_id as request_id_var
+from app.docs import API_VERSION, DESCRIPTION, SERVERS, TAGS
 from app.errors import PROBLEM_CONTENT, Problem, app_error, case_id, problem
 
 log = logging.getLogger("uvicorn.error")
@@ -53,8 +55,24 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     log.info("lifespan: stop")
 
 
-app = FastAPI(title=settings.app_name, lifespan=lifespan)
-app.include_router(system.router)
+def operation_id(route: APIRoute) -> str:
+    # правило заморожене з першою генерацією клієнта: decks_v2_create, cards_list_all, auth_login
+    tag = route.tags[0] if route.tags else "api"  # маршрут без тегу — лише тимчасовий
+    return f"{tag}_{route.name}"
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version=API_VERSION,
+    description=DESCRIPTION,
+    openapi_tags=TAGS,
+    servers=SERVERS,
+    generate_unique_id_function=operation_id,
+    lifespan=lifespan,
+)
+# проби живості й вимірювання ЛР1 — поза контрактом; закриття — залежністю, а не прихованням
+app.include_router(system.router, include_in_schema=False)
+app.include_router(system.lab1, include_in_schema=False)
 for module in (auth, decks, cards, attempts, admin):
     app.include_router(module.router, prefix="/api/v1")
 app.include_router(decks_v2.router, prefix="/api/v2")
@@ -63,7 +81,14 @@ app.include_router(decks_v2.router, prefix="/api/v2")
 def openapi() -> dict[str, Any]:
     # фреймворк описує 422 своєю схемою HTTPValidationError, а відповідаємо ми problem+json
     if app.openapi_schema is None:
-        spec = get_openapi(title=app.title, version=app.version, routes=app.routes)
+        spec = get_openapi(
+            title=app.title,
+            version=app.version,
+            description=app.description,
+            routes=app.routes,
+            tags=app.openapi_tags,
+            servers=app.servers,
+        )
         for operations in spec["paths"].values():
             for operation in operations.values():
                 if "422" in operation["responses"]:

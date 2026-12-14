@@ -4,6 +4,7 @@ import os
 os.environ["JWT_SECRET"] = "test-only-secret-" + "x" * 32
 os.environ["ARGON2_MEMORY_COST"] = "8192"
 os.environ["ARGON2_TIME_COST"] = "1"
+os.environ["LAB1_ROUTES"] = "true"  # тести ЛР1 ходять у вимірювальні маршрути
 
 import asyncio
 from collections.abc import AsyncIterator

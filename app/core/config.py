@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     argon2_time_cost: int = 2
     # базова адреса типів помилок — властивість розгортання, класи винятків знають лише хвіст
     errors_base_uri: str = "https://flashcards.example/problems"
+    # вимірювальні маршрути ЛР1 (/sync, /async, /hash, /hash-thread): лише для відтворення вимірів
+    lab1_routes: bool = False
     # після цієї дати /api/v1/decks віддає 410 Gone з адресою v2
     v1_decks_sunset: datetime = datetime(2027, 6, 30, 23, 59, 59, tzinfo=UTC)
 

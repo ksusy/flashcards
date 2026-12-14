@@ -2,14 +2,23 @@ import asyncio
 import hashlib
 import time
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel
 
+from app.core.config import settings
 from app.core.db import ping
-from app.core.errors import Unavailable
+from app.core.errors import NotFound, Unavailable
 
-# службові й вимірювальні маршрути ЛР1: без префікса й поза контрактом /api/v1
+
+async def lab1_enabled() -> None:
+    # /sync і /hash палять 0.2 с на запит: без LAB1_ROUTES=true їх немає, інакше — готовий DoS
+    if not settings.lab1_routes:
+        raise NotFound("маршрут вимірювань ЛР1 вимкнено (LAB1_ROUTES)")
+
+
+# службові маршрути поза контрактом: проби живості й вимірювання ЛР1 (main ховає їх з документа)
 router = APIRouter(tags=["system"])
+lab1 = APIRouter(tags=["system"], dependencies=[Depends(lab1_enabled)])
 
 WAIT = 0.2  # однакове очікування для /sync і /async
 HASH_ITERATIONS = 260_000  # підібрано під ~0.2 с на машині вимірювання
@@ -45,13 +54,13 @@ async def healthz() -> Ready:
     return Ready(status="ok", db="ok")
 
 
-@router.get("/sync")
+@lab1.get("/sync")
 async def slow_sync() -> Waited:
     time.sleep(WAIT)  # навмисно блокує цикл подій: async def не йде в пул потоків
     return Waited(waited=WAIT)
 
 
-@router.get("/async")
+@lab1.get("/async")
 async def slow_async() -> Waited:
     await asyncio.sleep(WAIT)
     return Waited(waited=WAIT)
@@ -61,7 +70,7 @@ def _hash(text: str) -> str:
     return hashlib.pbkdf2_hmac("sha256", text.encode(), b"lab01", HASH_ITERATIONS).hex()
 
 
-@router.get("/hash")
+@lab1.get("/hash")
 async def make_hash(text: str, response: Response) -> Digest:
     wall0, cpu0 = time.perf_counter(), time.thread_time()
     digest = _hash(text)
@@ -71,7 +80,7 @@ async def make_hash(text: str, response: Response) -> Digest:
     return Digest(digest=digest)
 
 
-@router.get("/hash-thread")
+@lab1.get("/hash-thread")
 async def make_hash_thread(text: str) -> Digest:
     # те саме обчислення в окремому потоці: цикл подій лишається вільним
     return Digest(digest=await asyncio.to_thread(_hash, text))
