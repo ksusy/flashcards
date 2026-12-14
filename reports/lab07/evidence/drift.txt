@@ -1,0 +1,11 @@
+# навмисна зміна контракту: у CardPublic поле back перейменовано на answer
+$ uv run pytest -q tests/test_spec_drift.py
+            "Контракт API змінився, а spec.json — ні. Перевір, чи зміна сумісна "
+E       AssertionError: Контракт API змінився, а spec.json — ні. Перевір, чи зміна сумісна (tests/test_openapi_compat.py), онови еталон: `uv run python -m scripts.dump_spec`, підніми info.version у app/docs.py і допиши рядок у docs/CHANGELOG.md.
+tests\test_spec_drift.py:12: AssertionError
+1 failed in 0.98s
+$ git status --short spec.json   # еталон тест не чіпав (порожньо)
+
+# зміну скасовано
+$ uv run pytest -q tests/test_spec_drift.py
+1 passed in 0.55s
