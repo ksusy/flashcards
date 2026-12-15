@@ -21,6 +21,9 @@ dev = [
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
+    "pytest-cov>=7.1.0",
+    "pytest-randomly>=5.1.0",
+    "respx>=0.23.1",
     "ruff>=0.17.7",
     "schemathesis>=4.36.2",
 ]
@@ -44,5 +47,7 @@ plugins = ["pydantic.mypy"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 asyncio_mode = "auto"
-asyncio_default_fixture_loop_scope = "function"
+# один цикл подій на прогін: рушій із пулом живе всю сесію
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]

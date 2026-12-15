@@ -15,10 +15,9 @@ from alembic import command
 from alembic.config import Config
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import event, make_url, text
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.core.config import settings
 from app.core.db import get_session
 from app.core.security import access_token, hash_password
 from app.main import app
@@ -40,18 +39,24 @@ UPSERT = """insert into users (email, pw_hash, role) values (:email, :pw_hash, :
 on conflict (email) do update set pw_hash = excluded.pw_hash, role = excluded.role, is_active = true
 returning id"""
 
-# тестова база поруч із робочою в тому самому контейнері
-TEST_URL = make_url(settings.database_url).set(database="flashcards_test")
+# тестова база — окрема адреса, НЕ settings.database_url: фікстура з відкатом і міграціями
+# на робочій адресі знесла б демонстраційні дані
+TEST_URL = make_url(
+    os.environ.get(
+        "TEST_DATABASE_URL", "postgresql+asyncpg://app:app@localhost:5440/flashcards_test"
+    )
+)
+assert TEST_URL.database and TEST_URL.database.endswith("_test"), "база не тестова"
+# послідовності не відкочуються разом із транзакцією: кожен тест починає id з 1
+SEQUENCES = ("decks_id_seq", "cards_id_seq", "attempts_id_seq", "refresh_tokens_id_seq")
 
 
-async def create_test_db() -> None:
-    engine = create_async_engine(settings.database_url, isolation_level="AUTOCOMMIT")
+async def create_db(name: str) -> None:
+    engine = create_async_engine(TEST_URL.set(database="postgres"), isolation_level="AUTOCOMMIT")
     async with engine.connect() as conn:
-        found = await conn.scalar(
-            text("select 1 from pg_database where datname = :n"), {"n": TEST_URL.database}
-        )
+        found = await conn.scalar(text("select 1 from pg_database where datname = :n"), {"n": name})
         if not found:
-            await conn.execute(text(f'create database "{TEST_URL.database}"'))
+            await conn.execute(text(f'create database "{name}"'))
     await engine.dispose()
 
 
@@ -69,11 +74,19 @@ async def seed_users() -> None:
 @pytest.fixture(scope="session", autouse=True)
 def schema() -> None:
     # схема тим самим ланцюгом міграцій, що й у бою, а не create_all()
-    asyncio.run(create_test_db())
+    asyncio.run(create_db(str(TEST_URL.database)))
     cfg = Config("alembic.ini")
     cfg.set_main_option("sqlalchemy.url", TEST_URL.render_as_string(hide_password=False))
     command.upgrade(cfg, "head")
     asyncio.run(seed_users())
+
+
+@pytest.fixture(scope="session")
+async def engine(schema: None) -> AsyncIterator[AsyncEngine]:
+    # один рушій і пул на весь прогін: з'єднання не відкривається заново в кожному тесті
+    engine = create_async_engine(TEST_URL)
+    yield engine
+    await engine.dispose()
 
 
 @pytest.fixture
@@ -82,22 +95,25 @@ def statements() -> list[str]:
 
 
 @pytest.fixture
-async def session(statements: list[str]) -> AsyncIterator[AsyncSession]:
-    # тест — одна зовнішня транзакція з відкотом: база після тесту та сама
-    engine = create_async_engine(TEST_URL, poolclass=NullPool)
-
-    def count(*args: Any) -> None:
-        statements.append(args[2])  # текст SQL: лічильник запитів для тесту на N+1
-
-    event.listen(engine.sync_engine, "before_cursor_execute", count)
+async def session(engine: AsyncEngine, statements: list[str]) -> AsyncIterator[AsyncSession]:
+    # тест — одна зовнішня транзакція з відкатом: до диска нічого не доходить
     async with engine.connect() as conn:
+        for seq in SEQUENCES:
+            await conn.execute(text(f"select setval('{seq}', 1, false)"))
+        await conn.commit()
+
+        def count(*args: Any) -> None:
+            statements.append(args[2])  # текст SQL: лічильник запитів для тесту на N+1
+
+        event.listen(conn.sync_connection, "before_cursor_execute", count)
         await conn.begin()
+        # create_savepoint: транзакція запиту стає SAVEPOINT, її COMMIT не закриває зовнішню
         async with AsyncSession(
             bind=conn, expire_on_commit=False, join_transaction_mode="create_savepoint"
         ) as s:
             yield s
         await conn.rollback()
-    await engine.dispose()
+        event.remove(conn.sync_connection, "before_cursor_execute", count)
 
 
 @pytest.fixture
@@ -107,6 +123,7 @@ async def client(session: AsyncSession) -> AsyncIterator[AsyncClient]:
         async with session.begin():
             yield session
 
+    # ключ — той самий об'єкт get_session, що його імпортують маршрути (app.core.db)
     app.dependency_overrides[get_session] = test_session
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
         yield c

@@ -1,0 +1,28 @@
+$ uv run pytest -q tests/test_isolation.py
+2 passed in 0.58s
+$ uv run pytest -q tests/test_isolation.py -k first
+1 passed, 1 deselected in 0.56s
+$ uv run pytest -q tests/test_isolation.py -k second
+1 passed, 1 deselected in 0.54s
+$ uv run pytest -v tests/test_isolation.py --randomly-seed=1   # випадковий порядок
+tests/test_isolation.py::test_second_deck_is_alone_too PASSED
+tests/test_isolation.py::test_first_deck_is_alone PASSED
+============================== 2 passed in 0.63s ==============================
+$ uv run pytest -v tests/test_isolation.py --randomly-seed=2   # випадковий порядок
+tests/test_isolation.py::test_second_deck_is_alone_too PASSED
+tests/test_isolation.py::test_first_deck_is_alone PASSED
+============================== 2 passed in 0.74s ==============================
+$ uv run pytest -v tests/test_isolation.py --randomly-seed=3   # випадковий порядок
+tests/test_isolation.py::test_first_deck_is_alone PASSED
+tests/test_isolation.py::test_second_deck_is_alone_too PASSED
+============================== 2 passed in 0.63s ==============================
+$ uv run pytest -v -p no:randomly tests/test_isolation.py::test_second_deck_is_alone_too tests/test_isolation.py::test_first_deck_is_alone   # зворотний порядок
+tests/test_isolation.py::test_second_deck_is_alone_too PASSED
+tests/test_isolation.py::test_first_deck_is_alone PASSED
+============================== 2 passed in 0.61s ==============================
+$ docker compose exec db psql -U app -d flashcards_test -c "select count(*) from decks"   # після прогонів: до диска нічого не дійшло
+ count 
+-------
+     0
+(1 row)
+
