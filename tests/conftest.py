@@ -7,7 +7,7 @@ os.environ["ARGON2_TIME_COST"] = "1"
 os.environ["LAB1_ROUTES"] = "true"  # тести ЛР1 ходять у вимірювальні маршрути
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any
 
 import pytest
@@ -21,6 +21,7 @@ from sqlalchemy.pool import NullPool
 from app.core.db import get_session
 from app.core.security import access_token, hash_password
 from app.main import app
+from app.models import Card, Deck
 
 # заголовки Authorization заповнює фікстура schema: токен містить id, а id видає тестова база
 ANN: dict[str, str] = {}
@@ -128,3 +129,28 @@ async def client(session: AsyncSession) -> AsyncIterator[AsyncClient]:
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
         yield c
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def make_deck(session: AsyncSession) -> Callable[..., Awaitable[Deck]]:
+    # фабрика: тест називає лише поля, що беруть участь у перевірці
+    async def make(owner: str = "ann@example.com", **fields: Any) -> Deck:
+        values = {"title": "Колода", "daily_goal": 20, "new_per_day": 10, **fields}
+        async with session.begin():
+            deck = Deck(owner_id=IDS[owner], **values)
+            session.add(deck)
+        return deck
+
+    return make
+
+
+@pytest.fixture
+def make_card(session: AsyncSession) -> Callable[..., Awaitable[Card]]:
+    async def make(deck: Deck, **fields: Any) -> Card:
+        values = {"front": f"слово {deck.id}", "back": "переклад", **fields}
+        async with session.begin():
+            card = Card(deck_id=deck.id, **values)
+            session.add(card)
+        return card
+
+    return make
