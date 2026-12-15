@@ -28,7 +28,7 @@ DB_DOWN = (
     socket.gaierror,
     OperationalError,
     InterfaceError,
-    httpx.TransportError,  # таймаут і обрив зв'язку з чужим API
+    httpx.RequestError,  # таймаут, обрив зв'язку, нерозбірна відповідь чужого API
     httpx.HTTPStatusError,  # чужий сервіс відповів 5xx
 )
 # без expire_on_commit=False серіалізація після COMMIT дає MissingGreenlet

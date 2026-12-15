@@ -22,7 +22,13 @@ class FreeDictionary:
         if response.status_code == 404:
             return None  # слова немає в словнику — це відповідь, а не збій
         response.raise_for_status()
-        return str(response.json()[0]["meanings"][0]["definitions"][0]["definition"])
+        try:
+            return str(response.json()[0]["meanings"][0]["definitions"][0]["definition"])
+        except (ValueError, LookupError, TypeError) as exc:
+            # чужий сервіс змінив формат: це збій залежності (503), а не баг нашого коду (500)
+            raise httpx.DecodingError(
+                "неочікувана відповідь словника", request=response.request
+            ) from exc
 
 
 def get_dictionary() -> Dictionary:

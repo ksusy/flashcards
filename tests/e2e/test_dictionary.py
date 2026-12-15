@@ -68,3 +68,10 @@ async def test_free_dictionary_parses_answer_and_unknown_word() -> None:
         mock.get(f"{BASE}/qwzx").respond(404, json={"title": "No Definitions Found"})
         assert await FreeDictionary().define("run") == "to move swiftly on foot"
         assert await FreeDictionary().define("qwzx") is None
+
+
+async def test_unexpected_dictionary_answer_is_503(unsafe: AsyncClient, card_url: str) -> None:
+    with respx.mock(assert_all_called=True) as mock:
+        mock.get(f"{BASE}/run").respond(200, json=[])  # чужий API змінив формат
+        r = await unsafe.get(card_url, headers=ANN)
+    assert r.status_code == 503 and r.headers["retry-after"] == "5"
