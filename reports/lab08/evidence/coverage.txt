@@ -15,7 +15,7 @@ app\api\decks_v2.py               32      2      2      1    91%   74, 81
 app\api\deps.py                   56      0      6      0   100%
 app\api\system.py                 48      3      4      0    90%   52-54
 app\clients\__init__.py            0      0      0      0   100%
-app\clients\dictionary.py         17      0      2      0   100%
+app\clients\dictionary.py         20      0      2      0   100%
 app\core\__init__.py               0      0      0      0   100%
 app\core\config.py                15      0      0      0   100%
 app\core\db.py                    24      6      0      0    75%   49-54
@@ -51,8 +51,8 @@ app\services\auth.py              41      1     10      2    94%   55, 60->exit
 app\services\card.py              26      0      4      0   100%
 app\services\deck.py              23      0      0      0   100%
 --------------------------------------------------------------------------
-TOTAL                           1138     36     98      7    96%
-Required test coverage of 95.0% reached. Total coverage: 96.20%
-195 passed in 13.23s
+TOTAL                           1141     36     98      7    96%
+Required test coverage of 95.0% reached. Total coverage: 96.21%
+196 passed in 14.27s
 
-# окремо (coverage json): рядки 1102/1138 = 96.8%, гілки 87/98 = 88.8%
+# окремо (coverage json): рядки 1105/1141 = 96.8%, гілки 87/98 = 88.8%

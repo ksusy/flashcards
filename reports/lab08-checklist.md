@@ -18,25 +18,37 @@
 7. Рядки — виконані рядки; гілки — пройдені шляхи. `if a and b` — один рядок, чотири шляхи.
 
 ## Кроки
-- [ ] 1. pytest-cov, pytest-randomly, respx; asyncio_mode auto (async assert False падає); бази flashcards_test і flashcards_migr_test
-- [ ] 2. conftest: TEST_DATABASE_URL (не settings), assert `_test`; engine (session), session з відкатом і SAVEPOINT, client; tests/test_isolation.py
-- [ ] 3. tests/CRITICAL.md; фабрики make_deck, make_card
-- [ ] 4. Наскрізні тести критичного шляху: код, set(body), заголовок, побічний результат окремим запитом; поломки response_model і commit
-- [ ] 5. Межі парами по кожному обмеженому полю; 409/404/422 з полями problem+json
-- [ ] 6. Матриця прав: анонім, власник, сторонній, працівник × маршрути з id
-- [ ] 7. Зовнішня межа протоколом; підміни успіх і ReadTimeout → 503 Retry-After; respx на адресу
-- [ ] 8. Тест міграцій на flashcards_migr_test (upgrade + alembic check); покриття по гілках, fail-under
-- [ ] 9. Експеримент: межа, умова власника, commit — кожен червонить набір; рев'ю; звіт, explain, чистий клон, PROGRESS
+- [x] 1. pytest-cov, pytest-randomly, respx; asyncio_mode auto (async assert False падає); бази flashcards_test і flashcards_migr_test
+- [x] 2. conftest: TEST_DATABASE_URL (не settings), assert `_test`; engine (session), session з відкатом і SAVEPOINT, client; tests/test_isolation.py
+- [x] 3. tests/CRITICAL.md; фабрики make_deck, make_card
+- [x] 4. Наскрізні тести критичного шляху: код, set(body), заголовок, побічний результат окремим запитом; поломки response_model і commit
+- [x] 5. Межі парами по кожному обмеженому полю; 409/404/422 з полями problem+json
+- [x] 6. Матриця прав: анонім, власник, сторонній, працівник × маршрути з id
+- [x] 7. Зовнішня межа протоколом; підміни успіх і ReadTimeout → 503 Retry-After; respx на адресу
+- [x] 8. Тест міграцій на flashcards_migr_test (upgrade + alembic check); покриття по гілках, fail-under
+- [x] 9. Експеримент: межа, умова власника, commit — кожен червонить набір; рев'ю; звіт, explain, чистий клон, PROGRESS
 
 ## Вимоги до звіту (з методички)
-- [ ] Список критичного шляху: маршрути, ціна помилки, тест
-- [ ] Каркас: три фікстури, області, спосіб ізоляції, назва тестової бази
-- [ ] Незалежність: поодинці, випадковий і зворотний порядок з кількістю тестів
-- [ ] Права доступу переліком: маршрут, роль, код, що параметризовано
-- [ ] Протокол трьох зіпсованих рядків: зміна, команда, червоний тест і повідомлення
-- [ ] Звіт --cov-branch з двома числами і 2–3 свідомо непокриті місця з причиною
-- [ ] Висновок: дефект, знайдений тестами, і чому Swagger UI його не показував
+- [x] Список критичного шляху: маршрути, ціна помилки, тест
+- [x] Каркас: три фікстури, області, спосіб ізоляції, назва тестової бази
+- [x] Незалежність: поодинці, випадковий і зворотний порядок з кількістю тестів
+- [x] Права доступу переліком: маршрут, роль, код, що параметризовано
+- [x] Протокол трьох зіпсованих рядків: зміна, команда, червоний тест і повідомлення
+- [x] Звіт --cov-branch з двома числами і 2–3 свідомо непокриті місця з причиною
+- [x] Висновок: дефект, знайдений тестами, і чому Swagger UI його не показував
 
 ## Типові помилки
 - рушій на settings.database_url; без asyncio_mode; без create_savepoint; підміна не того get_db; спільний
   стан модуля; підміна власного репозиторію; межі лише неприпустимими значеннями; покриття як мета
+
+## Результати
+1. pytest-cov, pytest-randomly, respx; async assert False падає; flashcards_test і flashcards_migr_test.
+2. TEST_DATABASE_URL + assert `_test`; engine (session), session з відкатом і SAVEPOINT, client; test_isolation —
+   поодинці, випадковий і зворотний порядок, 0 рядків на диску.
+3. tests/CRITICAL.md (7 маршрутів); фабрики make_deck, make_card.
+4. tests/e2e/test_critical.py (6) + db/test_transaction_boundary.py; поломки схеми відповіді й COMMIT ловляться.
+5. tests/e2e/test_bounds.py: 7 полів × 4 + правило ціль/нові.
+6. tests/e2e/test_access.py: 28 випадків; без умови власника червоніють усі «сторонній».
+7. Словник: Found/Slow, respx, неочікувана відповідь — 503; respx на чужій адресі — «not mocked».
+8. tests/db/test_migrations.py (поле без міграції ловиться); покриття рядки 96.8 %, гілки 88.8 %, fail_under 95.
+9. Експеримент 4 поломки; рев'ю — неочікувана відповідь словника 503; pytest 196 passed.

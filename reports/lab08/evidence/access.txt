@@ -1,0 +1,30 @@
+$ uv run pytest -v -p no:randomly tests/e2e/test_access.py
+tests/e2e/test_access.py::test_access[GET-/api/v1/decks/{deck}-None-200-анонім] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v1/decks/{deck}-None-200-власник] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v1/decks/{deck}-None-200-сторонній] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v1/decks/{deck}-None-200-працівник] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v2/decks/{deck}-None-200-анонім] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v2/decks/{deck}-None-200-власник] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v2/decks/{deck}-None-200-сторонній] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v2/decks/{deck}-None-200-працівник] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v1/decks/{deck}/cards-None-200-анонім] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v1/decks/{deck}/cards-None-200-власник] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v1/decks/{deck}/cards-None-200-сторонній] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v1/decks/{deck}/cards-None-200-працівник] PASSED
+tests/e2e/test_access.py::test_access[PATCH-/api/v2/decks/{deck}-body3-404-анонім] PASSED
+tests/e2e/test_access.py::test_access[PATCH-/api/v2/decks/{deck}-body3-404-власник] PASSED
+tests/e2e/test_access.py::test_access[PATCH-/api/v2/decks/{deck}-body3-404-сторонній] PASSED
+tests/e2e/test_access.py::test_access[PATCH-/api/v2/decks/{deck}-body3-404-працівник] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v1/cards/{card}-None-200-анонім] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v1/cards/{card}-None-200-власник] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v1/cards/{card}-None-200-сторонній] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v1/cards/{card}-None-200-працівник] PASSED
+tests/e2e/test_access.py::test_access[PATCH-/api/v1/cards/{card}-body5-404-анонім] PASSED
+tests/e2e/test_access.py::test_access[PATCH-/api/v1/cards/{card}-body5-404-власник] PASSED
+tests/e2e/test_access.py::test_access[PATCH-/api/v1/cards/{card}-body5-404-сторонній] PASSED
+tests/e2e/test_access.py::test_access[PATCH-/api/v1/cards/{card}-body5-404-працівник] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v1/attempts/{attempt}-None-200-анонім] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v1/attempts/{attempt}-None-200-власник] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v1/attempts/{attempt}-None-200-сторонній] PASSED
+tests/e2e/test_access.py::test_access[GET-/api/v1/attempts/{attempt}-None-200-працівник] PASSED
+============================= 28 passed in 2.40s ==============================
