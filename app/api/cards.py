@@ -3,8 +3,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Response
 
 from app.api.deps import Cards, CurrentUser, Decks, PathId, ReadScope, codes, current_user, or_404
+from app.clients.dictionary import Dictionary, get_dictionary
 from app.core.errors import EmptyUpdate
-from app.schemas.card import CardCreate, CardPublic, CardQuery, CardUpdate
+from app.schemas.card import CardCreate, CardPublic, CardQuery, CardUpdate, Definition
 from app.schemas.common import Page, PageQuery
 
 router = APIRouter(tags=["cards"], dependencies=[Depends(current_user)], responses=codes(401))
@@ -102,3 +103,23 @@ async def update(
 )
 async def remove(card_id: PathId, cards: Cards, user: CurrentUser) -> None:
     await cards.delete(card_id, user.id)
+
+
+@router.get(
+    "/cards/{card_id}/definition",
+    summary="Визначення слова з картки",
+    description=(
+        "Шукає `front` картки в зовнішньому словнику англійської (dictionaryapi.dev). "
+        "Слова немає — "
+        "`definition: null`. Словник не відповів за 3 с — 503 `unavailable` з `Retry-After`."
+    ),
+    responses=codes(404, 503),
+)
+async def definition(
+    card_id: PathId,
+    cards: Cards,
+    scope: ReadScope,
+    dictionary: Annotated[Dictionary, Depends(get_dictionary)],
+) -> Definition:
+    card = or_404(await cards.get(card_id, scope), "картку")
+    return Definition(word=card.front, definition=await dictionary.define(card.front))

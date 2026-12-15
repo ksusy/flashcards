@@ -193,8 +193,8 @@ async def on_http(request: Request, exc: StarletteHTTPException) -> JSONResponse
 @app.exception_handler(Exception)
 async def on_crash(request: Request, exc: Exception) -> JSONResponse:
     if isinstance(exc, DB_DOWN):
-        log.warning("база недоступна rid=%s: %r", case_id(request), exc)
-        return app_error(request, Unavailable("база даних недоступна, повторіть пізніше"))
+        log.warning("залежність недоступна rid=%s: %r", case_id(request), exc)
+        return app_error(request, Unavailable("залежність сервісу недоступна, повторіть пізніше"))
     # порядок: id випадку -> повне трасування в журнал -> тіло без технічних подробиць
     cid = case_id(request)
     log.exception("необроблений виняток rid=%s", cid)

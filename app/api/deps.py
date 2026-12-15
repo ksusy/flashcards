@@ -81,6 +81,7 @@ ERRORS = {
     404: "not-found: об'єкта немає або він належить іншому користувачу",
     409: "duplicate, goal-exceeded, deck-archived, no-card-slots або idempotency-key-reused",
     410: "gone: версію вимкнено, поле successor — новий шлях",
+    503: "unavailable: зовнішній сервіс не відповів, повторіть через Retry-After",
 }
 
 

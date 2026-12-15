@@ -1,0 +1,3 @@
+# respx перехоплює лише /walk, а клієнт формує /run — запит не знайдено серед правил
+$ uv run python respx_wrong.py
+AllMockedAssertionError: RESPX: <Request('GET', 'https://api.dictionaryapi.dev/api/v2/entries/en/run')> not mocked!

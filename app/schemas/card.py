@@ -54,3 +54,10 @@ class CardPublic(BaseModel):
 
 class CardQuery(PageQuery):
     deck_id: DbId | None = Field(None, description="лише картки цієї колоди")
+
+
+class Definition(BaseModel):
+    word: str = Field(description="слово з картки (front)")
+    definition: str | None = Field(
+        description="визначення англійською; null — слова немає в словнику"
+    )

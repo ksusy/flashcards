@@ -3,6 +3,7 @@ import socket
 from collections.abc import AsyncIterator
 from typing import Annotated
 
+import httpx
 from fastapi import Depends
 from sqlalchemy import text
 from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError
@@ -19,8 +20,17 @@ engine = create_async_engine(
     pool_pre_ping=True,
     connect_args={"timeout": 3},  # недоступна база — 503 за секунди, а не хвилину очікування
 )
-# збої з'єднання з базою: інфраструктура, а не код — 503 замість 500; решта OSError — баг, 500
-DB_DOWN = (ConnectionError, TimeoutError, socket.gaierror, OperationalError, InterfaceError)
+# збої з'єднання з базою чи зовнішнім сервісом: інфраструктура, а не код — 503 замість 500;
+# решта OSError — баг, 500
+DB_DOWN = (
+    ConnectionError,
+    TimeoutError,
+    socket.gaierror,
+    OperationalError,
+    InterfaceError,
+    httpx.TransportError,  # таймаут і обрив зв'язку з чужим API
+    httpx.HTTPStatusError,  # чужий сервіс відповів 5xx
+)
 # без expire_on_commit=False серіалізація після COMMIT дає MissingGreenlet
 SessionFactory = async_sessionmaker(engine, expire_on_commit=False)
 
