@@ -71,7 +71,7 @@ async def seed_users() -> None:
     await engine.dispose()
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope="session")
 def schema() -> None:
     # схема тим самим ланцюгом міграцій, що й у бою, а не create_all()
     asyncio.run(create_db(str(TEST_URL.database)))

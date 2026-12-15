@@ -1,5 +1,6 @@
 import asyncio
 
+import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -12,6 +13,9 @@ from app.schemas.card import CardCreate
 from app.services.attempt import AttemptService
 from app.services.card import CardService
 from tests.conftest import IDS, TEST_URL
+
+# справжні COMMIT поза транзакцією тесту: потрібна лише готова схема й користувачі
+pytestmark = pytest.mark.usefixtures("schema")
 
 
 async def add_card(engine: AsyncEngine, deck_id: int, front: str) -> Card:
