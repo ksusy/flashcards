@@ -105,3 +105,17 @@ async def test_archive_freezes_deck(
         session, "select archived_at is not null from decks where id = :d", d=deck_id
     )
     assert await scalar(session, "select count(*) from attempts where card_id = :c", c=card_id) == 0
+
+
+async def test_attempt_log_filters(
+    client: AsyncClient, make_deck: MakeDeck, make_card: MakeCard
+) -> None:
+    deck = await make_deck()
+    first, second = [(await make_card(deck, front=f)).id for f in ("a", "b")]
+    for card_id, correct in ((first, True), (first, False), (second, True)):
+        body = {"card_id": card_id, "correct": correct, "response_ms": 5}
+        await client.post("/api/v1/attempts", json=body, headers=ANN)
+    by_card = (await client.get("/api/v1/attempts", params={"card_id": first}, headers=ANN)).json()
+    wrong = (await client.get("/api/v1/attempts", params={"correct": False}, headers=ANN)).json()
+    assert by_card["total"] == 2 and {a["card_id"] for a in by_card["items"]} == {first}
+    assert wrong["total"] == 1 and wrong["items"][0]["correct"] is False

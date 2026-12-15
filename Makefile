@@ -23,4 +23,4 @@ run: migrate
 	uv run uvicorn app.main:app --port 8000 --log-config logging.json
 
 test: migrate
-	uv run pytest
+	uv run pytest --cov
