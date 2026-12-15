@@ -10,3 +10,5 @@ docs/course/
 gen/
 schemathesis-report/
 .hypothesis/
+.coverage
+.schemathesis/
