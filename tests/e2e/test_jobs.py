@@ -28,7 +28,9 @@ async def test_generate_is_accepted_with_location(
     deck = await make_deck()
     key = uuid.uuid4()
     r = await client.post(
-        f"/api/v1/decks/{deck.id}/generate", json=TEXT, headers={**ANN, "Idempotency-Key": str(key)}
+        f"/api/v1/decks/{deck.id}/generations",
+        json=TEXT,
+        headers={**ANN, "Idempotency-Key": str(key)},
     )
     assert r.status_code == 202 and r.json()["state"] == "queued"
     assert r.headers["location"] == f"/api/v1/jobs/{key}" and sent == [key]
@@ -45,7 +47,7 @@ async def test_same_key_gives_one_job_and_one_message(
 ) -> None:
     deck = await make_deck()
     headers = {**ANN, "Idempotency-Key": str(uuid.uuid4())}
-    url = f"/api/v1/decks/{deck.id}/generate"
+    url = f"/api/v1/decks/{deck.id}/generations"
     first, again = [await client.post(url, json=TEXT, headers=headers) for _ in range(2)]
     assert (first.status_code, again.status_code) == (202, 202)
     assert first.json()["id"] == again.json()["id"] and len(sent) == 1
@@ -60,6 +62,6 @@ async def test_key_must_be_uuid(
 ) -> None:
     deck = await make_deck()
     r = await client.post(
-        f"/api/v1/decks/{deck.id}/generate", json=TEXT, headers={**ANN, "Idempotency-Key": "k-1"}
+        f"/api/v1/decks/{deck.id}/generations", json=TEXT, headers={**ANN, "Idempotency-Key": "k-1"}
     )
     assert r.status_code == 422

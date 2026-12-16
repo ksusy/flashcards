@@ -41,7 +41,6 @@ services:
       # обов'язкові секрети: без них compose не стартує, а не підставляє тихий дефолт
       JWT_SECRET: ${JWT_SECRET:?задайте JWT_SECRET у .env}
       METRICS_TOKEN: ${METRICS_TOKEN:-}
-      LLM_API_KEY: ${LLM_API_KEY:-}
     ports:
       - "${API_PORT:-8080}:8000"
     depends_on:

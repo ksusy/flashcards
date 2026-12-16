@@ -6,7 +6,7 @@ from sqlalchemy import text
 from sqlalchemy import text as text_
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.clients.generator import CardDraft, StubGenerator
+from app.services import jobs
 from app.services.jobs import MAX_ATTEMPTS, run_job
 from tests.conftest import IDS
 
@@ -56,50 +56,55 @@ async def state(sessions: Sessions, job_id: uuid.UUID) -> tuple[str, int, int]:
 
 async def test_rerun_of_done_job_creates_nothing(job: tuple[Sessions, uuid.UUID]) -> None:
     sessions, job_id = job
-    assert await run_job(sessions, job_id, StubGenerator()) == "done"
+    assert await run_job(sessions, job_id) == "done"
     # повторна доставка того самого повідомлення: перша дія — перевірка стану, вихід
-    assert await run_job(sessions, job_id, StubGenerator()) == "skipped"
+    assert await run_job(sessions, job_id) == "skipped"
     assert await state(sessions, job_id) == ("done", 1, 2)
 
 
-class Empty:
-    async def generate(self, text: str, limit: int) -> list[CardDraft]:
-        return []
+def test_parse_cards_takes_only_question_answer_lines() -> None:
+    text = "correr — бігти\nпросто рядок\ncomer: їсти\n — без питання"
+    assert jobs.parse_cards(text, 50) == [("correr", "бігти"), ("comer", "їсти")]
+    assert jobs.parse_cards(text, 1) == [("correr", "бігти")]
 
 
-class Flaky:
-    async def generate(self, text: str, limit: int) -> list[CardDraft]:
-        raise ConnectionError("модель недоступна")
-
-
-async def test_bad_material_fails_with_text(job: tuple[Sessions, uuid.UUID]) -> None:
+async def test_bad_material_fails_with_text(
+    job: tuple[Sessions, uuid.UUID], monkeypatch: pytest.MonkeyPatch
+) -> None:
     sessions, job_id = job
-    assert await run_job(sessions, job_id, Empty()) == "failed"
+    monkeypatch.setattr(jobs, "parse_cards", lambda text, limit: [])
+    assert await run_job(sessions, job_id) == "failed"
     assert (await state(sessions, job_id))[0] == "failed"
 
 
-async def test_transient_error_retries_then_fails(job: tuple[Sessions, uuid.UUID]) -> None:
+async def test_transient_error_retries_then_fails(
+    job: tuple[Sessions, uuid.UUID], monkeypatch: pytest.MonkeyPatch
+) -> None:
     sessions, job_id = job
+
+    async def db_down(*args: object) -> str:
+        raise ConnectionError("база недоступна")
+
+    monkeypatch.setattr(jobs, "save_cards", db_down)
     for _ in range(MAX_ATTEMPTS - 1):
         with pytest.raises(ConnectionError):  # брокер повторить повідомлення
-            await run_job(sessions, job_id, Flaky())
-    assert await run_job(sessions, job_id, Flaky()) == "failed"
+            await run_job(sessions, job_id)
+    assert await run_job(sessions, job_id) == "failed"
     assert await state(sessions, job_id) == ("failed", MAX_ATTEMPTS, 0)
 
 
-class DeletesDeck:
-    # власник видаляє колоду, поки модель генерує картки
-    def __init__(self, engine: AsyncEngine) -> None:
-        self.engine = engine
-
-    async def generate(self, text: str, limit: int) -> list[CardDraft]:
-        async with self.engine.begin() as conn:
-            await conn.execute(text_("delete from decks where title = 'job'"))
-        return [CardDraft(front="q", back="a")]
-
-
 async def test_deck_deleted_during_generation(
-    job: tuple[Sessions, uuid.UUID], engine: AsyncEngine
+    job: tuple[Sessions, uuid.UUID], engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sessions, job_id = job
-    assert await run_job(sessions, job_id, DeletesDeck(engine)) == "missing"
+    real_start = jobs.start
+
+    async def start_then_delete_deck(s: Sessions, i: uuid.UUID) -> object:
+        # власник видаляє колоду, поки задача виконується
+        started = await real_start(s, i)
+        async with engine.begin() as conn:
+            await conn.execute(text_("delete from decks where title = 'job'"))
+        return started
+
+    monkeypatch.setattr(jobs, "start", start_then_delete_deck)
+    assert await run_job(sessions, job_id) == "missing"

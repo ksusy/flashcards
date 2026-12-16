@@ -18,7 +18,6 @@ HIDE = {
     "refresh_token",
     "authorization",
     "jwt_secret",
-    "llm_api_key",
     "metrics_token",
 }
 

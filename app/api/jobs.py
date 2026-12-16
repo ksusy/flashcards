@@ -16,7 +16,7 @@ def get_enqueue() -> Callable[[uuid.UUID], None]:
 
 
 @router.post(
-    "/decks/{deck_id}/generate",
+    "/decks/{deck_id}/generations",
     status_code=202,
     summary="Згенерувати картки з матеріалу (у черзі)",
     description=(

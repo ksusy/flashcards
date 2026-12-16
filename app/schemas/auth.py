@@ -9,12 +9,19 @@ from app.schemas.common import Storable
 # пошта без регістру: Ann@x.ua і ann@x.ua — один акаунт
 Email = Annotated[
     str,
-    Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", examples=["ann@example.com"]),
+    Field(
+        max_length=254,
+        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+        examples=["ann@example.com"],
+        description="пошта для входу; регістр не важить",
+    ),
     AfterValidator(str.lower),
     Storable,
 ]
 # SecretStr не друкує пароль у repr і журналі; 128 — щоб не хешувати мегабайти
-Password = Annotated[SecretStr, Field(min_length=8, max_length=128)]
+Password = Annotated[
+    SecretStr, Field(min_length=8, max_length=128, description="пароль, 8–128 символів")
+]
 
 
 class Register(BaseModel):
@@ -56,4 +63,6 @@ class RefreshIn(BaseModel):
         },
     )
 
-    refresh_token: str = Field(min_length=1, max_length=1000)
+    refresh_token: str = Field(
+        min_length=1, max_length=1000, description="refresh-токен з відповіді POST /auth/token"
+    )

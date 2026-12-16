@@ -11,13 +11,13 @@
 
 Відображення варіанта на предметну область: індекс — під журнал спроб за карткою й каскадне видалення
 колоди; кеш — статистика навчання користувача; курсор — журнал спроб; черга — генерація карток із тексту
-(з `LLM_API_KEY` — Claude, без ключа — заглушка).
+(кожен рядок «питання — відповідь» стає карткою).
 
 ## 1. Коміти
 
 | Коміт | Що |
 |---|---|
-| `a345b1c` | чекліст, redis і dramatiq, Redis у docker-compose, `REDIS_URL` і `LLM_API_KEY` |
+| `a345b1c` | чекліст, redis і dramatiq, Redis у docker-compose, `REDIS_URL` |
 | `a6979f2` | наповнення 110 тис. спроб |
 | `d5837b0` | `X-SQL-Count`, `scripts/bench.py`, агрегат `/stats`, профіль «до», плани «до» |
 | `6a24988` | індекс `ix_attempts_card_answered`, міграція `b75f37dbd03d` |
@@ -275,13 +275,13 @@ x-process-time: 13.9 x-sql-count: 1
 
 | | |
 |---|---|
-| Запуск | `POST /api/v1/decks/{deck_id}/generate`, тіло `{"text": "..."}`, заголовок `Idempotency-Key: <UUID>` (обов'язковий) |
+| Запуск | `POST /api/v1/decks/{deck_id}/generations`, тіло `{"text": "..."}`, заголовок `Idempotency-Key: <UUID>` (обов'язковий) |
 | Відповідь | **202 Accepted**, `Location: /api/v1/jobs/{id}`, тіло — задача в стані `queued` (обробник — 33 мс) |
 | Стан | `GET /api/v1/jobs/{id}`: `queued` → `running` → `done` (`result: {created, card_ids}`) або `failed` (`error`); чужа задача — 404 |
 | Робітник | окремий процес `uv run dramatiq app.worker --processes 1 --threads 2` (`make worker`; у `make run` — фоном), брокер Redis |
 | Ключ ідемпотентності | приходить від клієнта в `Idempotency-Key` і стає **первинним ключем `jobs.id`** |
 | Унікальне обмеження | `pk_jobs`; вставка `INSERT … ON CONFLICT (id) DO NOTHING RETURNING` — паралельний POST з тим самим ключем чекає на індексі й не вставляє другого рядка; той самий ключ з іншим тілом чи колодою — 409 |
-| Модель | з `LLM_API_KEY` — `claude-opus-5-5`, структурований вивід (`messages.parse` з Pydantic-схемою карток), тайм-аут 120 с, вбудовані повтори SDK; без ключа — заглушка: рядки «питання — відповідь» |
+| Генерація | `parse_cards`: кожен рядок «питання — відповідь» (або «питання: відповідь») стає карткою, до 50 карток; без жодної пари — `failed` |
 
 Порядок в обробнику: перевірка даних і прав → рядок задачі → COMMIT (у `get_session`) → відповідь 202 →
 відправлення повідомлення фоновою задачею FastAPI. `BackgroundTasks` виконуються після відповіді, тобто
@@ -293,85 +293,69 @@ x-process-time: 13.9 x-sql-count: 1
   нічого не робить;
 - картки вставляються з `ON CONFLICT DO NOTHING` за `(deck_id, front)` і списують місця одним UPDATE, разом
   із позначкою `done` в одній транзакції;
-- тимчасові збої (мережа, 5xx моделі) повторюються брокером із паузами 1–30 с, після 3 спроб задача
-  стає `failed` з текстом;
-- постійні (відмова моделі, матеріал без пар, немає місць) одразу дають `failed`.
+- тимчасові збої (база недоступна під час запису карток) повторюються брокером із паузами 1–30 с,
+  після 3 спроб задача стає `failed` з текстом;
+- постійні (матеріал без пар, немає місць у колоді) одразу дають `failed`.
 
-Протокол ([jobs.txt](evidence/jobs.txt)):
+Протокол ([jobs.txt](evidence/jobs.txt)), знято після перейменування маршруту на `/generations` (дієслово в шляху — типова помилка ЛР3):
 
 ```text
-$ curl -si -X POST localhost:8000/api/v1/decks/1110/generate -H 'Authorization: Bearer $T' -H 'Idempotency-Key: ff5d2aa3-c649-40d5-8d87-13b0d888ccd0' -H 'Content-Type: application/json' -d '{"text": "correr — бігти\ncomer — їсти\nvivir — жити"}'
-HTTP/1.1 202 Accepted
-date: Wed, 16 Dec 2026 19:42:55 GMT
-server: uvicorn
-content-length: 179
-content-type: application/json
-location: /api/v1/jobs/ff5d2aa3-c649-40d5-8d87-13b0d888ccd0
-x-process-time: 33.0
-x-sql-count: 3
-x-request-id: 64e08cd660a6
-
+$ POST http://localhost:8000/api/v1/decks/1112/generations  Idempotency-Key: c3118435-b768-4aa3-93c2-3431d958d69e  (3 рядки)
+202 /api/v1/jobs/c3118435-b768-4aa3-93c2-3431d958d69e
 {
-    "id": "ff5d2aa3-c649-40d5-8d87-13b0d888ccd0",
-    "deck_id": 1110,
+    "id": "c3118435-b768-4aa3-93c2-3431d958d69e",
+    "deck_id": 1112,
     "state": "queued",
     "attempts": 0,
     "result": null,
     "error": null,
-    "created_at": "2026-12-16T19:42:55.704351Z",
+    "created_at": "2026-12-16T20:50:10.329589Z",
     "finished_at": null
 }
-
-$ (той самий запит ще раз — повтор з тим самим ключем)
-202 
-$ curl -s localhost:8000/api/v1/jobs/ff5d2aa3-c649-40d5-8d87-13b0d888ccd0   # через 2 с
+$ той самий запит ще раз
+202 state=done
+$ GET /jobs/c3118435-b768-4aa3-93c2-3431d958d69e  # через 3 с
+200 
 {
-    "id": "ff5d2aa3-c649-40d5-8d87-13b0d888ccd0",
-    "deck_id": 1110,
+    "id": "c3118435-b768-4aa3-93c2-3431d958d69e",
+    "deck_id": 1112,
     "state": "done",
     "attempts": 1,
     "result": {
         "created": 3,
         "card_ids": [
-            17270,
-            17271,
-            17272
+            17277,
+            17278,
+            17279
         ]
     },
     "error": null,
-    "created_at": "2026-12-16T19:42:55.704351Z",
-    "finished_at": "2026-12-16T19:42:56.791446Z"
+    "created_at": "2026-12-16T20:50:10.329589Z",
+    "finished_at": "2026-12-16T20:50:11.058635Z"
 }
-$ psql -c "select count(*) from jobs where id = 'ff5d2aa3-c649-40d5-8d87-13b0d888ccd0'"
+$ select count(*) from jobs where id = 'c3118435-b768-4aa3-93c2-3431d958d69e'
 1
-
-
-
-# робітника зупинено: dramatiq.exe і його дочірні процеси multiprocessing.spawn
-$ POST /api/v1/decks/1110/generate  Idempotency-Key: 5750e7e6-26a8-41d9-8da3-08fe25171fb9   text: «tener — мати»
-202 0.241582s
-$ GET /api/v1/jobs/5750e7e6-26a8-41d9-8da3-08fe25171fb9   # через 5 с без робітника
-queued 0
-$ docker compose exec redis redis-cli llen dramatiq:default   # повідомлення чекає в брокері
-1
-$ uv run dramatiq app.worker --processes 1 --threads 2   # запуск робітника
-$ GET /api/v1/jobs/5750e7e6-26a8-41d9-8da3-08fe25171fb9   # через 15 с
-done 1 {'created': 1, 'card_ids': [17275]}
-
-# матеріал без пар «питання — відповідь» (заглушка без LLM_API_KEY нічого не знайде)
-$ POST /api/v1/decks/1110/generate  Idempotency-Key: a30b9fc5-42a2-46bb-aacc-35e02e538bf5   text: «просто текст без пар»
-202
-$ GET /api/v1/jobs/a30b9fc5-42a2-46bb-aacc-35e02e538bf5
+$ POST «просто текст без пар», потім GET /jobs/1ecf60b9-3321-42b0-b9e5-cd00b1032a7f
+200 
 {
-    "id": "a30b9fc5-42a2-46bb-aacc-35e02e538bf5",
-    "deck_id": 1110,
+    "id": "1ecf60b9-3321-42b0-b9e5-cd00b1032a7f",
+    "deck_id": 1112,
     "state": "failed",
     "attempts": 1,
     "result": null,
     "error": "у матеріалі не знайдено пар «питання — відповідь»",
-    "created_at": "2026-12-16T19:45:34.947891Z",
-    "finished_at": "2026-12-16T19:45:35.343806Z"
+    "created_at": "2026-12-16T20:50:20.066113Z",
+    "finished_at": "2026-12-16T20:50:20.557406Z"
 }
+# робітника зупинено
+$ POST http://localhost:8000/api/v1/decks/1112/generations  Idempotency-Key: 5fb4dd11-3567-4576-84f8-102df5cefd7d
+202
+$ GET /jobs/5fb4dd11-3567-4576-84f8-102df5cefd7d  # через 5 с без робітника
+queued
+$ redis-cli llen dramatiq:default
+1
+$ робітник запущено; GET /jobs/5fb4dd11-3567-4576-84f8-102df5cefd7d  # через 10 с
+done 1 {'created': 1, 'card_ids': [17280]}
 ```
 
 Без робітника задача лишається `queued`, а повідомлення лежить у брокері (`llen dramatiq:default` = 1);
@@ -383,35 +367,34 @@ $ GET /api/v1/jobs/a30b9fc5-42a2-46bb-aacc-35e02e538bf5
 Відомий борг: якщо Redis недоступний саме в момент фонової відправки, задача лишиться `queued`. Ліки —
 періодичний підмітальник старих `queued`; у цій роботі його немає.
 
-Ключ моделі в цьому середовищі не задано, тож генерацію моделлю перевірено типами й кодом, але не живим
-викликом. Заглушку перевірено наживо й тестами.
-
 ## 9. Тести
 
 ```text
 $ uv run pytest -q   # після змін ЛР9
-208 passed in 14.87s
+210 passed, 1 warning in 20.85s
 
 $ uv run pytest -v tests/e2e/test_cache.py tests/e2e/test_cursor.py tests/e2e/test_jobs.py tests/db/test_job_run.py
 tests/e2e/test_cache.py::test_stats_cached_then_invalidated_by_new_answer PASSED
 tests/e2e/test_cache.py::test_stats_are_personal PASSED
+tests/e2e/test_cache.py::test_stats_invalidated_by_deck_rename PASSED
 tests/e2e/test_cursor.py::test_cursor_walk_returns_every_attempt_once PASSED
 tests/e2e/test_cursor.py::test_bad_cursor_and_cursor_with_offset_are_422 PASSED
 tests/e2e/test_jobs.py::test_generate_is_accepted_with_location PASSED
 tests/e2e/test_jobs.py::test_same_key_gives_one_job_and_one_message PASSED
 tests/e2e/test_jobs.py::test_key_must_be_uuid PASSED
 tests/db/test_job_run.py::test_rerun_of_done_job_creates_nothing PASSED
+tests/db/test_job_run.py::test_parse_cards_takes_only_question_answer_lines PASSED
 tests/db/test_job_run.py::test_bad_material_fails_with_text PASSED
 tests/db/test_job_run.py::test_transient_error_retries_then_fails PASSED
 tests/db/test_job_run.py::test_deck_deleted_during_generation PASSED
-============================= 11 passed in 2.44s ==============================
+============================= 13 passed in 3.67s ==============================
 ```
 
-До змін — 196, після — 208. Той самий набір ЛР8 зелений без правок логіки. Змінилось лише очікування
+До змін — 196, після — 210. Той самий набір ЛР8 зелений без правок логіки. Змінилось лише очікування
 конверта колекції (`next_cursor: null` — сумісне поле) і перелік схем із прикладами (`GenerateIn`).
 Нові тести:
 
-- знецінення кешу — `test_cache.py`;
+- знецінення кешу — `test_cache.py` (нова відповідь і перейменування колоди);
 - прохід курсором без дублів — `test_cursor.py`;
 - повторний запуск задачі без дублювання — `test_rerun_of_done_job_creates_nothing`;
 - контракт 202 / ідемпотентність POST — `test_jobs.py`;

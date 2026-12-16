@@ -10,21 +10,17 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel
 from redis.exceptions import RedisError
 
+from app.api.deps import require_role
 from app.core.config import settings
 from app.core.db import ping
 from app.core.errors import NotFound, Unavailable
+from app.models import Role
 from app.repositories.cache import redis
-
-
-async def lab1_enabled() -> None:
-    # /sync і /hash палять 0.2 с на запит: без LAB1_ROUTES=true їх немає, інакше — готовий DoS
-    if not settings.lab1_routes:
-        raise NotFound("маршрут вимірювань ЛР1 вимкнено (LAB1_ROUTES)")
-
 
 # службові маршрути поза контрактом: проби живості й вимірювання ЛР1 (main ховає їх з документа)
 router = APIRouter(tags=["system"])
-lab1 = APIRouter(tags=["system"], dependencies=[Depends(lab1_enabled)])
+# /sync і /hash палять 0.2 с на запит: приховати з документа не захист, тому лише для admin
+lab1 = APIRouter(tags=["system"], dependencies=[Depends(require_role(Role.admin))])
 
 WAIT = 0.2  # однакове очікування для /sync і /async
 HASH_ITERATIONS = 260_000  # підібрано під ~0.2 с на машині вимірювання

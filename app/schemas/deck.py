@@ -16,19 +16,39 @@ from pydantic.json_schema import SkipJsonSchema
 from app.schemas.common import JsonFloat, PageQuery, Storable
 
 # назва вміщується в один рядок списку колод на телефоні
-Title = Annotated[str, Field(min_length=1, max_length=100, examples=["Іспанська A1"]), Storable]
+Title = Annotated[
+    str,
+    Field(
+        min_length=1,
+        max_length=100,
+        examples=["Іспанська A1"],
+        description="назва колоди, унікальна в межах власника",
+    ),
+    Storable,
+]
 # опис — абзац, не стаття
 Description = Annotated[
-    str, Field(max_length=500, examples=["Дієслова теперішнього часу"]), Storable
+    str,
+    Field(max_length=500, examples=["Дієслова теперішнього часу"], description="опис колоди"),
+    Storable,
 ]
 # 0 означало б «не вчити»; понад 500 повторень на день — помилка вводу
-DailyGoal = Annotated[int, Field(ge=1, le=500)]
+DailyGoal = Annotated[int, Field(ge=1, le=500, description="скільки карток повторювати на день")]
 # 0 дозволено: день лише повторень без нових карток
-NewPerDay = Annotated[int, Field(ge=0, le=100)]
+NewPerDay = Annotated[
+    int, Field(ge=0, le=100, description="скільки нових карток на день; не більше daily_goal")
+]
 # довільні налаштування клієнта (тема, голос озвучення); 20 ключів досить, більше — зловживання
 PrefKey = Annotated[str, Field(max_length=50), Storable]
 PrefValue = Annotated[str, Field(max_length=200), Storable] | int | JsonFloat | bool
-Prefs = Annotated[dict[PrefKey, PrefValue], Field(max_length=20, examples=[{"theme": "dark"}])]
+Prefs = Annotated[
+    dict[PrefKey, PrefValue],
+    Field(
+        max_length=20,
+        examples=[{"theme": "dark"}],
+        description="налаштування клієнта: до 20 ключів, значення — рядок, число чи bool",
+    ),
+]
 
 
 def squash(value: Any) -> Any:
@@ -103,7 +123,9 @@ class DeckUpdate(BaseModel):
     daily_goal: DailyGoal | SkipJsonSchema[None] = None
     new_per_day: NewPerDay | SkipJsonSchema[None] = None
     settings: Prefs | SkipJsonSchema[None] = None
-    archived: bool | SkipJsonSchema[None] = None
+    archived: bool | SkipJsonSchema[None] = Field(
+        None, description="true — заархівувати, false — повернути з архіву"
+    )
 
     _squash_title = field_validator("title", mode="before")(squash)
     _no_null = field_validator("*")(reject_null)
@@ -187,7 +209,7 @@ class DeckCreateV2(BaseModel):
 
     title: Title
     description: Description = ""
-    limits: Limits = Limits()
+    limits: Limits = Field(Limits(), description="ліміти дня: ціль і нові картки")
     settings: Prefs = {}
 
     _squash_title = field_validator("title", mode="before")(squash)
@@ -210,9 +232,13 @@ class DeckUpdateV2(BaseModel):
 
     title: Title | SkipJsonSchema[None] = None
     description: Description | SkipJsonSchema[None] = None
-    limits: LimitsPatch | SkipJsonSchema[None] = None
+    limits: LimitsPatch | SkipJsonSchema[None] = Field(
+        None, description="змінити лише надіслані ліміти дня"
+    )
     settings: Prefs | SkipJsonSchema[None] = None
-    archived: bool | SkipJsonSchema[None] = None
+    archived: bool | SkipJsonSchema[None] = Field(
+        None, description="true — заархівувати, false — повернути з архіву"
+    )
 
     _squash_title = field_validator("title", mode="before")(squash)
     _no_null = field_validator("*")(reject_null)

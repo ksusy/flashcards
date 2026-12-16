@@ -9,7 +9,6 @@ from dramatiq.brokers.redis import RedisBroker
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.clients.generator import get_generator
 from app.core.config import settings
 from app.core.logs import configure_logging
 from app.services.jobs import MAX_ATTEMPTS, run_job
@@ -31,7 +30,7 @@ async def work(job_id: uuid.UUID) -> str:
     start = time.perf_counter()
     try:
         sessions = async_sessionmaker(engine, expire_on_commit=False)
-        state = await run_job(sessions, job_id, get_generator())
+        state = await run_job(sessions, job_id)
     finally:
         await engine.dispose()
     duration_ms = round((time.perf_counter() - start) * 1000, 1)
