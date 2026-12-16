@@ -12,6 +12,7 @@
         ],
         "properties": {
           "card_id": {
+            "description": "картка, на яку відповідали; має бути вашою",
             "examples": [
               1
             ],
@@ -21,6 +22,7 @@
             "type": "integer"
           },
           "correct": {
+            "description": "чи правильна відповідь",
             "examples": [
               true
             ],
@@ -28,6 +30,7 @@
             "type": "boolean"
           },
           "response_ms": {
+            "description": "час відповіді, мс; не більше 10 хвилин",
             "examples": [
               2300
             ],
@@ -154,6 +157,7 @@
         ],
         "properties": {
           "back": {
+            "description": "відповідь",
             "examples": [
               "бігти"
             ],
@@ -163,6 +167,7 @@
             "type": "string"
           },
           "front": {
+            "description": "питання; унікальне в межах колоди",
             "examples": [
               "to run"
             ],
@@ -217,6 +222,7 @@
         "minProperties": 1,
         "properties": {
           "back": {
+            "description": "відповідь",
             "examples": [
               "бігти"
             ],
@@ -226,6 +232,7 @@
             "type": "string"
           },
           "front": {
+            "description": "питання; унікальне в межах колоди",
             "examples": [
               "to run"
             ],
@@ -254,6 +261,7 @@
         "properties": {
           "daily_goal": {
             "default": 20,
+            "description": "скільки карток повторювати на день",
             "maximum": 500.0,
             "minimum": 1.0,
             "title": "Daily Goal",
@@ -261,6 +269,7 @@
           },
           "description": {
             "default": "",
+            "description": "опис колоди",
             "examples": [
               "Дієслова теперішнього часу"
             ],
@@ -270,6 +279,7 @@
           },
           "new_per_day": {
             "default": 10,
+            "description": "скільки нових карток на день; не більше daily_goal",
             "maximum": 100.0,
             "minimum": 0.0,
             "title": "New Per Day",
@@ -294,6 +304,7 @@
               ]
             },
             "default": {},
+            "description": "налаштування клієнта: до 20 ключів, значення — рядок, число чи bool",
             "examples": [
               {
                 "theme": "dark"
@@ -307,6 +318,7 @@
             "type": "object"
           },
           "title": {
+            "description": "назва колоди, унікальна в межах власника",
             "examples": [
               "Іспанська A1"
             ],
@@ -336,6 +348,7 @@
         "properties": {
           "description": {
             "default": "",
+            "description": "опис колоди",
             "examples": [
               "Дієслова теперішнього часу"
             ],
@@ -348,7 +361,8 @@
             "default": {
               "daily_goal": 20,
               "new_per_day": 10
-            }
+            },
+            "description": "ліміти дня: ціль і нові картки"
           },
           "settings": {
             "additionalProperties": {
@@ -369,6 +383,7 @@
               ]
             },
             "default": {},
+            "description": "налаштування клієнта: до 20 ключів, значення — рядок, число чи bool",
             "examples": [
               {
                 "theme": "dark"
@@ -382,6 +397,7 @@
             "type": "object"
           },
           "title": {
+            "description": "назва колоди, унікальна в межах власника",
             "examples": [
               "Іспанська A1"
             ],
@@ -434,6 +450,7 @@
           },
           "daily_goal": {
             "default": 20,
+            "description": "скільки карток повторювати на день",
             "maximum": 500.0,
             "minimum": 1.0,
             "title": "Daily Goal",
@@ -441,6 +458,7 @@
           },
           "description": {
             "default": "",
+            "description": "опис колоди",
             "examples": [
               "Дієслова теперішнього часу"
             ],
@@ -454,6 +472,7 @@
           },
           "new_per_day": {
             "default": 10,
+            "description": "скільки нових карток на день; не більше daily_goal",
             "maximum": 100.0,
             "minimum": 0.0,
             "title": "New Per Day",
@@ -482,6 +501,7 @@
               ]
             },
             "default": {},
+            "description": "налаштування клієнта: до 20 ключів, значення — рядок, число чи bool",
             "examples": [
               {
                 "theme": "dark"
@@ -495,6 +515,7 @@
             "type": "object"
           },
           "title": {
+            "description": "назва колоди, унікальна в межах власника",
             "examples": [
               "Іспанська A1"
             ],
@@ -617,6 +638,7 @@
           },
           "daily_goal": {
             "default": 20,
+            "description": "скільки карток повторювати на день",
             "maximum": 500.0,
             "minimum": 1.0,
             "title": "Daily Goal",
@@ -624,6 +646,7 @@
           },
           "description": {
             "default": "",
+            "description": "опис колоди",
             "examples": [
               "Дієслова теперішнього часу"
             ],
@@ -637,6 +660,7 @@
           },
           "new_per_day": {
             "default": 10,
+            "description": "скільки нових карток на день; не більше daily_goal",
             "maximum": 100.0,
             "minimum": 0.0,
             "title": "New Per Day",
@@ -665,6 +689,7 @@
               ]
             },
             "default": {},
+            "description": "налаштування клієнта: до 20 ключів, значення — рядок, число чи bool",
             "examples": [
               {
                 "theme": "dark"
@@ -678,6 +703,7 @@
             "type": "object"
           },
           "title": {
+            "description": "назва колоди, унікальна в межах власника",
             "examples": [
               "Іспанська A1"
             ],
@@ -711,16 +737,19 @@
         "minProperties": 1,
         "properties": {
           "archived": {
+            "description": "true — заархівувати, false — повернути з архіву",
             "title": "Archived",
             "type": "boolean"
           },
           "daily_goal": {
+            "description": "скільки карток повторювати на день",
             "maximum": 500.0,
             "minimum": 1.0,
             "title": "Daily Goal",
             "type": "integer"
           },
           "description": {
+            "description": "опис колоди",
             "examples": [
               "Дієслова теперішнього часу"
             ],
@@ -729,6 +758,7 @@
             "type": "string"
           },
           "new_per_day": {
+            "description": "скільки нових карток на день; не більше daily_goal",
             "maximum": 100.0,
             "minimum": 0.0,
             "title": "New Per Day",
@@ -752,6 +782,7 @@
                 }
               ]
             },
+            "description": "налаштування клієнта: до 20 ключів, значення — рядок, число чи bool",
             "examples": [
               {
                 "theme": "dark"
@@ -765,6 +796,7 @@
             "type": "object"
           },
           "title": {
+            "description": "назва колоди, унікальна в межах власника",
             "examples": [
               "Іспанська A1"
             ],
@@ -792,10 +824,12 @@
         "minProperties": 1,
         "properties": {
           "archived": {
+            "description": "true — заархівувати, false — повернути з архіву",
             "title": "Archived",
             "type": "boolean"
           },
           "description": {
+            "description": "опис колоди",
             "examples": [
               "Дієслова теперішнього часу"
             ],
@@ -805,6 +839,7 @@
           },
           "limits": {
             "$ref": "#/components/schemas/LimitsPatch",
+            "description": "змінити лише надіслані ліміти дня",
             "title": "Limits"
           },
           "settings": {
@@ -825,6 +860,7 @@
                 }
               ]
             },
+            "description": "налаштування клієнта: до 20 ключів, значення — рядок, число чи bool",
             "examples": [
               {
                 "theme": "dark"
@@ -838,6 +874,7 @@
             "type": "object"
           },
           "title": {
+            "description": "назва колоди, унікальна в межах власника",
             "examples": [
               "Іспанська A1"
             ],
@@ -918,6 +955,7 @@
         "properties": {
           "daily_goal": {
             "default": 20,
+            "description": "скільки карток повторювати на день",
             "maximum": 500.0,
             "minimum": 1.0,
             "title": "Daily Goal",
@@ -925,6 +963,7 @@
           },
           "new_per_day": {
             "default": 10,
+            "description": "скільки нових карток на день; не більше daily_goal",
             "maximum": 100.0,
             "minimum": 0.0,
             "title": "New Per Day",
@@ -939,12 +978,14 @@
         "minProperties": 1,
         "properties": {
           "daily_goal": {
+            "description": "скільки карток повторювати на день",
             "maximum": 500.0,
             "minimum": 1.0,
             "title": "Daily Goal",
             "type": "integer"
           },
           "new_per_day": {
+            "description": "скільки нових карток на день; не більше daily_goal",
             "maximum": 100.0,
             "minimum": 0.0,
             "title": "New Per Day",
@@ -1121,6 +1162,7 @@
         ],
         "properties": {
           "refresh_token": {
+            "description": "refresh-токен з відповіді POST /auth/token",
             "maxLength": 1000,
             "minLength": 1,
             "title": "Refresh Token",
@@ -1143,6 +1185,7 @@
         ],
         "properties": {
           "email": {
+            "description": "пошта для входу; регістр не важить",
             "examples": [
               "ann@example.com"
             ],
@@ -1152,6 +1195,7 @@
             "type": "string"
           },
           "password": {
+            "description": "пароль, 8–128 символів",
             "format": "password",
             "maxLength": 128,
             "minLength": 8,

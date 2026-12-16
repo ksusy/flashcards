@@ -13,7 +13,7 @@
 | 4 | Чому колоди в розділі «decks v1 (застаріла)» і «decks v2» — яку брати новому клієнту? | описи тегів `decks_v2` («для нових клієнтів») і `decks` («застаріла, вимкнення 30.06.2027»), `deprecated: true` |
 | 5 | Що таке `card_slots`, `cards_count`, `settings`, `archived_at` — звідки беруться значення? | `description` полів у схемах (`card_slots`, `cards_count`, `archived_at`) і опис тегу `cards`; `settings` — приклад у схемі |
 | 6 | Чому методи клієнта зватимуться `remove_card_api_v1_admin_cards__card_id__delete`? | правило operationId `{тег}_{функція}`: `admin_remove_card`, `decks_v2_create` |
-| 7 | Що означають `/sync`, `/async`, `/hash`, `/hash-thread` і чи їх можна кликати в бою? | прибрано з документа (`include_in_schema=False`) і закрито: вимірювальні маршрути працюють лише з `LAB1_ROUTES=true` |
+| 7 | Що означають `/sync`, `/async`, `/hash`, `/hash-thread` і чи їх можна кликати в бою? | прибрано з документа (`include_in_schema=False`) і закрито залежністю `require_role(Role.admin)` з ЛР5: аноніму 401, іншим ролям 403 |
 | 8 | Які значення має `sort` і за чим сортується за замовчуванням? | `description` параметра `sort` і операцій списку: за замовчуванням `created_at`, хвіст — `id` |
 | 9 | Що робить `Idempotency-Key` і що буде на повтор з іншим тілом? | `description` операції `attempts_create`, названі приклади, опис тегу `attempts` |
 | 10 | Чому `DELETE` чужої колоди дає 204, а `GET` — 404? | `info.description` («Чуже не видно») і `description` операцій `*_remove` |

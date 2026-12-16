@@ -129,14 +129,10 @@ async def test_file_error_in_code_stays_500(unsafe: AsyncClient) -> None:
     assert r.status_code == 500 and "retry-after" not in r.headers
 
 
-async def test_lab1_routes_closed_by_default(
-    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def test_lab1_routes_only_for_admin(client: AsyncClient) -> None:
     # прихований з документа маршрут не захищений: /hash без перевірки — 0.2 с CPU на запит
-    from app.core.config import settings
-
-    monkeypatch.setattr(settings, "lab1_routes", False)
-    assert (await client.get("/hash", params={"text": "x"})).status_code == 404
+    assert (await client.get("/hash", params={"text": "x"})).status_code == 401
+    assert (await client.get("/hash", params={"text": "x"}, headers=ANN)).status_code == 403
     assert (await client.get("/health")).status_code == 200
     assert "/hash" not in app.openapi()["paths"] and "/healthz" not in app.openapi()["paths"]
 
