@@ -1,0 +1,9 @@
+## підготовлена аварія, старт 20:22:53Z
+ Container flashcards-db-1 Stopped 
+{"status":"ok"} -> 200
+{"type":"https://flashcards.example/problems/unavailable","title":"Сервіс тимчасово недоступний","status":503,"detail":"залежність не відповідає","instance":"urn:flashcards:case:2244169a98e4","checks":{"db":"down","redis":"ok"}} -> 503
+HTTP/1.1 503 Service Unavailable
+x-request-id: incident-1
+{"request_id": "incident-1", "error": "TimeoutError()", "event": "dependency_unavailable", "level": "warning", "timestamp": "2026-12-16T20:23:03.069043Z"}
+усього 10.2 с
+ Container flashcards-db-1 Started 

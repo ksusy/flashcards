@@ -1,0 +1,15 @@
+## docker stop flashcards-api-1 під навантаженням: 10 паралельних клієнтів, GET /api/v1/decks/{id}, 8 с (образ 628f929)
+ExitCode=143
+docker stop тривав 2.92 с, код 0
+{'200': 337, 'RemoteProtocolError': 36, 'ReadError': 49, 'ConnectError': 18, 'ReadTimeout': 1}
+коди: лише 200; 5xx немає. Помилки з'єднання — після закриття сокета єдиного екземпляра (балансувальника немає).
+
+## журнал зупинки
+{"event": "Waiting for application startup.", "request_id": "-", "level": "info", "timestamp": "2026-12-16T20:21:55.754943Z"}
+{"event": "Shutting down", "request_id": "-", "level": "info", "timestamp": "2026-12-16T20:22:03.905571Z"}
+{"event": "Lame duck for 2 seconds", "request_id": "-", "level": "info", "timestamp": "2026-12-16T20:22:03.905805Z"}
+{"event": "Waiting for application shutdown.", "request_id": "-", "level": "info", "timestamp": "2026-12-16T20:22:06.090586Z"}
+{"event": "app_stop", "request_id": "-", "level": "info", "timestamp": "2026-12-16T20:22:06.148478Z"}
+{"event": "Finished server process [7]", "request_id": "-", "level": "info", "timestamp": "2026-12-16T20:22:06.149582Z"}
+
+## до виправлення (образ b68d824, без init і lame duck), 3 прогони: ExitCode=137 щоразу, 5xx теж 0

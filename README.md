@@ -12,3 +12,6 @@ response_ms, answered_at). Пізніше: генерація карток із 
 uv sync
 make run
 ```
+
+Образ, compose з профілями `app`/`obs` і публічне розгортання: [docs/deploy.md](docs/deploy.md).
+Що робити, коли щось зламалось: [docs/runbook.md](docs/runbook.md).

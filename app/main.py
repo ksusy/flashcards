@@ -234,7 +234,7 @@ async def on_http(request: Request, exc: StarletteHTTPException) -> JSONResponse
 @app.exception_handler(Exception)
 async def on_crash(request: Request, exc: Exception) -> JSONResponse:
     if isinstance(exc, DB_DOWN):
-        log.warning("dependency_unavailable", request_id=case_id(request), error=repr(exc))
+        log.error("dependency_unavailable", request_id=case_id(request), error=repr(exc))
         return app_error(request, Unavailable("залежність сервісу недоступна, повторіть пізніше"))
     # порядок: id випадку -> повне трасування в журнал -> тіло без технічних подробиць
     cid = case_id(request)
