@@ -985,7 +985,7 @@
         ],
         "properties": {
           "text": {
-            "description": "матеріал: з LLM_API_KEY — довільний текст; без ключа — рядки «питання — відповідь»",
+            "description": "матеріал: рядки «питання — відповідь»; кожен стає карткою",
             "maxLength": 20000,
             "minLength": 1,
             "title": "Text",
@@ -3278,7 +3278,7 @@
         ]
       }
     },
-    "/api/v1/decks/{deck_id}/generate": {
+    "/api/v1/decks/{deck_id}/generations": {
       "post": {
         "description": "Відповідає одразу 202 і Location на `/jobs/{id}`; картки створює робітник. `Idempotency-Key` (UUID) обов'язковий і стає id задачі: повтор повертає ту саму задачу, інший запит із тим самим ключем — 409.",
         "operationId": "jobs_generate",

@@ -45,3 +45,17 @@ async def test_stats_are_personal(
     assert (
         await client.get(STATS, headers=BOB)
     ).json() == []  # ключ без user_id віддав би дані ann
+
+
+async def test_stats_invalidated_by_deck_rename(
+    client: AsyncClient,
+    make_deck: Callable[..., Awaitable[Deck]],
+    make_card: Callable[..., Awaitable[Card]],
+) -> None:
+    deck = await make_deck()
+    card = await make_card(deck)
+    answer = {"card_id": card.id, "correct": True, "response_ms": 100}
+    await client.post("/api/v1/attempts", json=answer, headers=ANN)
+    await client.get(STATS, headers=ANN)  # кладе статистику в кеш
+    await client.patch(f"/api/v1/decks/{deck.id}", json={"title": "Нова назва"}, headers=ANN)
+    assert (await client.get(STATS, headers=ANN)).json()[0]["title"] == "Нова назва"

@@ -34,7 +34,9 @@ class DeckService:
             check_new_within_goal(new, goal)
         except ValueError as exc:
             raise GoalExceeded(str(exc), new_per_day=new, daily_goal=goal) from exc
-        return await self.repo.update(deck, fields)
+        updated = await self.repo.update(deck, fields)
+        await self.cache.drop(deck.owner_id)  # назва колоди є в статистиці — знецінення тут
+        return updated
 
     async def delete(self, deck_id: int, owner_id: int | None) -> None:
         await self.repo.delete(deck_id, owner_id)

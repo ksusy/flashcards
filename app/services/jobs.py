@@ -1,18 +1,29 @@
 # генерація карток як довга операція: створення задачі (API) і виконання (робітник)
+import re
 import uuid
 
 from sqlalchemy import func
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.clients.generator import GenerationRefused, Generator
 from app.core.errors import KeyReused, NoCardSlots
 from app.models import Deck, Job
 from app.repositories.card import CardRepo
 from app.repositories.job import JobRepo
 from app.services.card import ensure_active
 
-MAX_ATTEMPTS = 3  # тимчасові збої моделі чи мережі; далі — failed з текстом
+MAX_ATTEMPTS = 3  # тимчасові збої бази; далі — failed з текстом
 CARDS_PER_JOB = 50
+SEPARATOR = re.compile(r"\s+[—–-]\s+|:\s+")
+
+
+def parse_cards(text: str, limit: int) -> list[tuple[str, str]]:
+    # рядок «питання — відповідь» (або «питання: відповідь») стає карткою, решта пропускається
+    pairs = []
+    for line in text.splitlines():
+        parts = [p.strip() for p in SEPARATOR.split(line, maxsplit=1)]
+        if len(parts) == 2 and all(parts):
+            pairs.append((parts[0][:300], parts[1][:1000]))
+    return pairs[:limit]
 
 
 class JobService:
@@ -61,25 +72,21 @@ async def start(sessions: async_sessionmaker[AsyncSession], job_id: uuid.UUID) -
         return job
 
 
-async def run_job(
-    sessions: async_sessionmaker[AsyncSession], job_id: uuid.UUID, generator: Generator
-) -> str:
+async def run_job(sessions: async_sessionmaker[AsyncSession], job_id: uuid.UUID) -> str:
     job = await start(sessions, job_id)
     if job is None:
         return "skipped"
+    pairs = parse_cards(job.payload["text"], CARDS_PER_JOB)
+    if not pairs:  # некоректний матеріал: повтор не допоможе
+        error = "у матеріалі не знайдено пар «питання — відповідь»"
+        return await finish(sessions, job_id, state="failed", error=error)
     try:
-        drafts = await generator.generate(job.payload["text"], CARDS_PER_JOB)
-        if not drafts:
-            raise GenerationRefused("у матеріалі не знайдено пар «питання — відповідь»")
-    except GenerationRefused as exc:
-        return await finish(sessions, job_id, state="failed", error=str(exc)[:500])
+        return await save_cards(sessions, job, pairs)
     except Exception as exc:  # тимчасовий збій: брокер повторить, поки є спроби
         if job.attempts >= MAX_ATTEMPTS:
-            return await finish(
-                sessions, job_id, state="failed", error=f"{job.attempts} спроби: {exc!r}"[:500]
-            )
+            error = f"{job.attempts} спроби: {exc!r}"[:500]
+            return await finish(sessions, job_id, state="failed", error=error)
         raise
-    return await save_cards(sessions, job, [(d.front, d.back) for d in drafts])
 
 
 async def save_cards(

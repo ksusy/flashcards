@@ -17,8 +17,7 @@ class GenerateIn(BaseModel):
 
     # 20 тис. символів — розділ підручника; більше — ділити на кілька задач
     text: Annotated[str, Field(min_length=1, max_length=20_000), Storable] = Field(
-        description="матеріал: з LLM_API_KEY — довільний текст; "
-        "без ключа — рядки «питання — відповідь»"
+        description="матеріал: рядки «питання — відповідь»; кожен стає карткою"
     )
 
 
