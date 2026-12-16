@@ -6,9 +6,22 @@ from pydantic.json_schema import SkipJsonSchema
 from app.schemas.common import DbId, PageQuery, Storable
 
 # питання має вміститися на одну сторону картки
-Front = Annotated[str, Field(min_length=1, max_length=300, examples=["to run"]), Storable]
+Front = Annotated[
+    str,
+    Field(
+        min_length=1,
+        max_length=300,
+        examples=["to run"],
+        description="питання; унікальне в межах колоди",
+    ),
+    Storable,
+]
 # відповідь може бути довшою: переклад із прикладом
-Back = Annotated[str, Field(min_length=1, max_length=1000, examples=["бігти"]), Storable]
+Back = Annotated[
+    str,
+    Field(min_length=1, max_length=1000, examples=["бігти"], description="відповідь"),
+    Storable,
+]
 
 
 class CardCreate(BaseModel):

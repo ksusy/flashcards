@@ -1,14 +1,14 @@
-# приклад Register з spec.json: {"email": "ann@example.com", "password": "correct horse battery"}
+# порожня база flashcards_ev після alembic upgrade head; приклади взято зі spec.json без правок
 $ curl -s -w '\n%{http_code}\n' -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email": "ann@example.com", "password": "correct horse battery"}'
-{"id":14,"email":"ann@example.com","role":"user","created_at":"2026-12-16T16:13:20.348966Z"}
+{"id":4,"email":"ann@example.com","role":"user","created_at":"2026-12-16T21:03:52.521615Z"}
 201
 
-# названий приклад «regular» POST /api/v2/decks: {"limits": {"daily_goal": 40, "new_per_day": 10}, "title": "Англійська B1"}
-$ curl -s -w '\n%{http_code}\n' -X POST localhost:8000/api/v2/decks -H 'Authorization: Bearer $T' -H 'Content-Type: application/json' -d '{"limits": {"daily_goal": 40, "new_per_day": 10}, "title": "Англійська B1"}'
-{"id":259,"owner_id":14,"title":"Англійська B1","description":"","limits":{"daily_goal":40,"new_per_day":10},"settings":{},"archived_at":null,"card_slots":500,"created_at":"2026-12-16T16:13:21.542890Z"}
+# T=access_token з POST /api/v1/auth/token
+$ curl -s -w '\n%{http_code}\n' -X POST localhost:8000/api/v2/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"limits": {"daily_goal": 40, "new_per_day": 10}, "title": "Англійська B1"}'
+{"id":1,"owner_id":4,"title":"Англійська B1","description":"","limits":{"daily_goal":40,"new_per_day":10},"settings":{},"archived_at":null,"card_slots":500,"created_at":"2026-12-16T21:03:53.441621Z"}
 201
 
-# приклад CardCreate з spec.json: {"back": "бігти", "front": "correr"} (id колоди — з попередньої відповіді)
-$ curl -s -w '\n%{http_code}\n' -X POST localhost:8000/api/v1/decks/259/cards -H 'Authorization: Bearer $T' -H 'Content-Type: application/json' -d '{"back": "бігти", "front": "correr"}'
-{"id":7208,"deck_id":259,"front":"correr","back":"бігти"}
+$ curl -s -w '\n%{http_code}\n' -X POST localhost:8000/api/v1/decks/1/cards -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"back": "бігти", "front": "correr"}'
+{"id":1,"deck_id":1,"front":"correr","back":"бігти"}
 201
+

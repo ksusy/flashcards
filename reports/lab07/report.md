@@ -36,7 +36,7 @@
 | 4 | Чому колоди в розділі «decks v1 (застаріла)» і «decks v2» — яку брати новому клієнту? | описи тегів `decks_v2` («для нових клієнтів») і `decks` («застаріла, вимкнення 30.06.2027»), `deprecated: true` |
 | 5 | Що таке `card_slots`, `cards_count`, `settings`, `archived_at` — звідки беруться значення? | `description` полів у схемах (`card_slots`, `cards_count`, `archived_at`) і опис тегу `cards`; `settings` — приклад у схемі |
 | 6 | Чому методи клієнта зватимуться `remove_card_api_v1_admin_cards__card_id__delete`? | правило operationId `{тег}_{функція}`: `admin_remove_card`, `decks_v2_create` |
-| 7 | Що означають `/sync`, `/async`, `/hash`, `/hash-thread` і чи їх можна кликати в бою? | прибрано з документа (`include_in_schema=False`) і закрито: вимірювальні маршрути працюють лише з `LAB1_ROUTES=true` |
+| 7 | Що означають `/sync`, `/async`, `/hash`, `/hash-thread` і чи їх можна кликати в бою? | прибрано з документа (`include_in_schema=False`) і закрито залежністю `require_role(Role.admin)` з ЛР5: аноніму 401, іншим ролям 403 |
 | 8 | Які значення має `sort` і за чим сортується за замовчуванням? | `description` параметра `sort` і операцій списку: за замовчуванням `created_at`, хвіст — `id` |
 | 9 | Що робить `Idempotency-Key` і що буде на повтор з іншим тілом? | `description` операції `attempts_create`, названі приклади, опис тегу `attempts` |
 | 10 | Чому `DELETE` чужої колоди дає 204, а `GET` — 404? | `info.description` («Чуже не видно») і `description` операцій `*_remove` |
@@ -65,8 +65,8 @@
 `admin`) — у [app/docs.py](../../app/docs.py). Розділу `default` у документі немає.
 
 Службові маршрути (`/health`, `/healthz`, вимірювальні `/sync`, `/async`, `/hash`, `/hash-thread`) прибрано
-з документа. Приховання — не захист: вимірювальні маршрути (0.2 с CPU на запит) тепер віддають 404, доки не
-задано `LAB1_ROUTES=true` (тест `test_lab1_routes_closed_by_default`).
+з документа. Приховання — не захист: вимірювальні маршрути (0.2 с CPU на запит) закрито залежністю
+`require_role(Role.admin)` з ЛР5 — аноніму 401, іншим ролям 403 (тест `test_lab1_routes_only_for_admin`).
 
 ## 4. Місця відмови і коди в документі
 
@@ -74,19 +74,18 @@
 $ grep -rnE "raise [A-Z][a-zA-Z]+\(" app/ | grep -v ValueError   # місця відмови в коді
 app/api/auth.py: raise Unauthorized("невірна пошта або пароль")
 app/api/cards.py: raise EmptyUpdate("PATCH без жодного поля нічого не змінює")
-app/api/decks.py: raise Gone(f"/api/v1/decks вимкнено {date}; перейдіть на v2", successor=
+app/api/decks.py: raise Gone(
 app/api/decks.py: raise EmptyUpdate("PATCH без жодного поля нічого не змінює")
 app/api/decks_v2.py: raise EmptyUpdate("PATCH без жодного поля нічого не змінює")
 app/api/deps.py: raise Unauthorized("недійсний або прострочений access-токен")
-app/api/deps.py: raise Forbidden(f"дія потребує ролі {'/'.join(roles)}", required_role=rol
+app/api/deps.py: raise Forbidden(f"дія потребує ролі {'/'.join(roles)}", required_role=roles[0]
 app/api/deps.py: raise NotFound(f"{what} не знайдено")
-app/api/system.py: raise NotFound("маршрут вимірювань ЛР1 вимкнено (LAB1_ROUTES)")
 app/api/system.py: raise Unavailable("немає з'єднання з базою даних")
-app/services/attempt.py: raise KeyReused("цей Idempotency-Key уже застосовано до іншої від
+app/services/attempt.py: raise KeyReused("цей Idempotency-Key уже застосовано до іншої
 app/services/card.py: raise DeckArchived(
 app/services/card.py: raise NoCardSlots(
-app/services/deck.py: raise GoalExceeded(str(exc), new_per_day=new, daily_goal=goal) from 
-усього: 14  (+ flush() у app/repositories/common.py перекладає 4 обмеження бази)
+app/services/deck.py: raise GoalExceeded(str(exc), new_per_day=new, daily_goal=goal) from exc
+усього: 13  (+ flush() у app/repositories/common.py перекладає 4 обмеження бази)
 
 $ uv run python -m scripts.spec_audit <spec.json на початку ЛР7, коміт c1062bf>   # ДО
 операцій: 32
@@ -109,28 +108,32 @@ API-маршрутів були в документі ще з ЛР3/ЛР6 (`resp
 
 ## 5. Приклади з документа в curl
 
+Поля всіх вхідних моделей (`Register`, `RefreshIn`, `DeckCreate`, `DeckUpdate`, `DeckCreateV2`,
+`DeckUpdateV2`, `CardCreate`, `CardUpdate`, `AttemptCreate`) описані через `Field(description=...)`; межі
+(`min_length`, `ge`/`le`) стоять у тих самих `Field`, тож видні в документі.
+
 Приклад на кожну схему тіла (`json_schema_extra`), названі приклади — на `POST /api/v2/decks` («Звичайна
 колода», «Лише повторення») і `POST /api/v1/attempts` («Правильна», «Помилка»). Три приклади взято зі
 `spec.json` скриптом, без правок ([examples_curl.txt](evidence/examples_curl.txt)):
 
 ```text
-# приклад Register з spec.json: {"email": "ann@example.com", "password": "correct horse battery"}
+# порожня база flashcards_ev після alembic upgrade head; приклади взято зі spec.json без правок
 $ curl -s -w '\n%{http_code}\n' -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email": "ann@example.com", "password": "correct horse battery"}'
-{"id":14,"email":"ann@example.com","role":"user","created_at":"2026-12-16T16:13:20.348966Z"}
+{"id":4,"email":"ann@example.com","role":"user","created_at":"2026-12-16T21:03:52.521615Z"}
 201
 
-# названий приклад «regular» POST /api/v2/decks: {"limits": {"daily_goal": 40, "new_per_day": 10}, "title": "Англійська B1"}
-$ curl -s -w '\n%{http_code}\n' -X POST localhost:8000/api/v2/decks -H 'Authorization: Bearer $T' -H 'Content-Type: application/json' -d '{"limits": {"daily_goal": 40, "new_per_day": 10}, "title": "Англійська B1"}'
-{"id":259,"owner_id":14,"title":"Англійська B1","description":"","limits":{"daily_goal":40,"new_per_day":10},"settings":{},"archived_at":null,"card_slots":500,"created_at":"2026-12-16T16:13:21.542890Z"}
+# T=access_token з POST /api/v1/auth/token
+$ curl -s -w '\n%{http_code}\n' -X POST localhost:8000/api/v2/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"limits": {"daily_goal": 40, "new_per_day": 10}, "title": "Англійська B1"}'
+{"id":1,"owner_id":4,"title":"Англійська B1","description":"","limits":{"daily_goal":40,"new_per_day":10},"settings":{},"archived_at":null,"card_slots":500,"created_at":"2026-12-16T21:03:53.441621Z"}
 201
 
-# приклад CardCreate з spec.json: {"back": "бігти", "front": "correr"} (id колоди — з попередньої відповіді)
-$ curl -s -w '\n%{http_code}\n' -X POST localhost:8000/api/v1/decks/259/cards -H 'Authorization: Bearer $T' -H 'Content-Type: application/json' -d '{"back": "бігти", "front": "correr"}'
-{"id":7208,"deck_id":259,"front":"correr","back":"бігти"}
+$ curl -s -w '\n%{http_code}\n' -X POST localhost:8000/api/v1/decks/1/cards -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"back": "бігти", "front": "correr"}'
+{"id":1,"deck_id":1,"front":"correr","back":"бігти"}
 201
+
 ```
 
-Правити не довелося нічого. Приклад `AttemptCreate` (`card_id: 1`) без правки дає 404 для нового
+Правити не довелося нічого. Протокол перезнято на порожній базі: `$T` у подвійних лапках, тож токен справді підставлено. Приклад `AttemptCreate` (`card_id: 1`) без правки дає 404 для нового
 користувача, бо картка 1 чужа: ідентифікатор власної картки статичним прикладом не задати. Тому для curl
 взято приклади, які від стану не залежать.
 
@@ -149,8 +152,7 @@ FAILED tests/test_examples.py::test_model_examples_pass_own_schema[DeckUpdate]
 
 ```text
 $ uv run pytest -q
-.......................................................                  [100%]
-127 passed in 15.61s
+127 passed in 16.91s
 
 $ uv run pytest -v tests/test_examples.py tests/test_spec_drift.py tests/test_openapi_compat.py tests/test_errors.py
 tests/test_examples.py::test_model_examples_pass_own_schema[Register] PASSED [  3%]
@@ -180,13 +182,13 @@ tests/test_errors.py::test_rule_409_carries_own_fields PASSED            [ 72%]
 tests/test_errors.py::test_crash_is_500_without_traceback PASSED         [ 75%]
 tests/test_errors.py::test_db_down_is_503_with_retry_after PASSED        [ 78%]
 tests/test_errors.py::test_file_error_in_code_stays_500 PASSED           [ 81%]
-tests/test_errors.py::test_lab1_routes_closed_by_default PASSED          [ 84%]
+tests/test_errors.py::test_lab1_routes_only_for_admin PASSED             [ 84%]
 tests/test_errors.py::test_unstorable_input_is_422_not_500[nul] PASSED   [ 87%]
 tests/test_errors.py::test_unstorable_input_is_422_not_500[lone-surrogate] PASSED [ 90%]
 tests/test_errors.py::test_unstorable_input_is_422_not_500[nan] PASSED   [ 93%]
 tests/test_errors.py::test_unstorable_input_is_422_not_500[nul-key] PASSED [ 96%]
 tests/test_errors.py::test_unix_time_is_not_a_date PASSED                [100%]
-============================= 33 passed in 2.31s ==============================
+============================= 33 passed in 2.71s ==============================
 ```
 
 [tests/test_spec_drift.py](../../tests/test_spec_drift.py) порівнює `app.openapi()` зі збереженим `spec.json`

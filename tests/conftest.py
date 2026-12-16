@@ -4,7 +4,6 @@ import os
 os.environ["JWT_SECRET"] = "test-only-secret-" + "x" * 32
 os.environ["ARGON2_MEMORY_COST"] = "8192"
 os.environ["ARGON2_TIME_COST"] = "1"
-os.environ["LAB1_ROUTES"] = "true"  # тести ЛР1 ходять у вимірювальні маршрути
 os.environ["REDIS_URL"] = (
     "redis://localhost:6390/15"  # окрема база Redis: FLUSHDB не чіпає робочий кеш
 )
