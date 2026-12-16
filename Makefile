@@ -1,18 +1,18 @@
 .PHONY: up migrate reset seed run worker test
 
 # база в docker; --wait чекає healthcheck
-up:
+up: .env
 	docker compose up -d --wait db redis
 
 # секрет генерується локально при першому запуску й у git не потрапляє (.env у .gitignore)
 .env:
 	uv run python -c "import secrets; print('JWT_SECRET=' + secrets.token_hex(32))" > .env
 
-migrate: up .env
+migrate: up
 	uv run alembic upgrade head
 
 # схема з нуля: ланцюг назад до порожньої бази й знову вперед (перевіряє downgrade)
-reset: up .env
+reset: up
 	uv run alembic downgrade base
 	uv run alembic upgrade head
 

@@ -27,5 +27,73 @@ services:
       timeout: 3s
       retries: 15
 
+  # застосунок з образу (профіль app): docker compose --profile app up --build
+  api:
+    profiles: ["app"]
+    build: .
+    image: flashcards:${TAG:-dev}
+    environment: &app_env
+      APP_NAME: "Flashcards"
+      DATABASE_URL: postgresql+asyncpg://app:${POSTGRES_PASSWORD:-app}@db:5432/flashcards
+      REDIS_URL: redis://redis:6379/0
+      # обов'язкові секрети: без них compose не стартує, а не підставляє тихий дефолт
+      JWT_SECRET: ${JWT_SECRET:?задайте JWT_SECRET у .env}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+    ports:
+      - "${API_PORT:-8080}:8000"
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      # живість без залежностей: падіння бази не перезапускає застосунок
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/livez')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  worker:
+    profiles: ["app"]
+    image: flashcards:${TAG:-dev}
+    command: ["dramatiq", "app.worker", "--processes", "1", "--threads", "2"]
+    environment: *app_env
+    depends_on:
+      api: {condition: service_started}
+
+  # міграції — окремий крок розгортання, не старт застосунку: docker compose --profile app run --rm migrate
+  migrate:
+    profiles: ["app"]
+    image: flashcards:${TAG:-dev}
+    command: ["alembic", "upgrade", "head"]
+    environment: *app_env
+    depends_on:
+      db: {condition: service_healthy}
+
+  # спостережність (профіль obs): Prometheus збирає /metrics з токеном, Grafana показує чотири сигнали
+  prometheus:
+    profiles: ["obs"]
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    secrets: [metrics_token]
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+
+  grafana:
+    profiles: ["obs"]
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./ops/grafana:/etc/grafana/provisioning:ro
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    depends_on: [prometheus]
+
+secrets:
+  metrics_token:
+    environment: METRICS_TOKEN
+
 volumes:
   pgdata:

@@ -1,0 +1,37 @@
+$ docker run --rm flashcards:43e9be7 ls -a /app
+.
+..
+alembic.ini
+app
+migrations
+pyproject.toml
+uv.lock
+
+$ docker run --rm flashcards:43e9be7 id
+uid=10001(app) gid=10001(app) groups=10001(app)
+
+$ docker run --rm -e DATABASE_URL= flashcards:43e9be7   # порожня обов'язкова змінна
+pydantic_core._pydantic_core.ValidationError: 3 validation errors for Settings
+app_name
+  Field required [type=missing]
+database_url
+  String should have at least 1 character [type=string_too_short]
+    For further information visit https://errors.pydantic.dev/2.14/v/string_too_short
+jwt_secret
+  Field required [type=missing]
+(з docker run разом: 3663 мс)
+
+$ docker history --no-trunc flashcards:43e9be7 | grep -i -c secret
+0
+# після правки одного рядка в app/docs.py
+$ docker build --progress=plain -t flashcards:rebuild .   (кроки й стан шару)
+[stage-0 1/9] FROM docker.io/library/python:3.14.0-slim-trixie@sha256:0a   DONE 0.0s
+[stage-0 2/9] COPY --from=ghcr.io/astral-sh/uv:0.9.5 /uv /usr/local/bin/   CACHED
+[stage-0 3/9] WORKDIR /app                                                 CACHED
+[stage-0 4/9] COPY pyproject.toml uv.lock ./                               CACHED
+[stage-0 5/9] RUN uv sync --frozen --no-dev --no-install-project           CACHED
+[stage-0 6/9] COPY alembic.ini ./                                          CACHED
+[stage-0 7/9] COPY migrations ./migrations                                 CACHED
+[stage-0 8/9] COPY app ./app                                               DONE 0.1s
+[stage-0 9/9] RUN useradd --uid 10001 --no-create-home --shell /usr/sbin   DONE 0.4s
+усього: 2614 мс

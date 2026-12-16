@@ -1,0 +1,10 @@
+global:
+  scrape_interval: 5s
+scrape_configs:
+  # API у compose (профіль app); токен — секрет compose, у файлі конфігурації його немає
+  - job_name: flashcards
+    metrics_path: /metrics
+    authorization:
+      credentials_file: /run/secrets/metrics_token
+    static_configs:
+      - targets: ["api:8000"]

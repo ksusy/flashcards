@@ -24,7 +24,6 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engin
 from sqlalchemy.pool import NullPool
 
 from app.core.db import get_session
-from app.core.logs import configure_logging
 from app.core.security import access_token, hash_password
 from app.main import app
 from app.models import Card, Deck
@@ -86,7 +85,6 @@ def schema() -> None:
     cfg = Config("alembic.ini")
     cfg.set_main_option("sqlalchemy.url", TEST_URL.render_as_string(hide_password=False))
     command.upgrade(cfg, "head")
-    configure_logging("INFO")  # fileConfig з alembic.ini замінив кореневі обробники журналу
     asyncio.run(seed_users())
 
 
