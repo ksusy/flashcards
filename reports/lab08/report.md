@@ -34,6 +34,11 @@
 | `POST /api/v1/auth/refresh` | украдений refresh живе 30 днів поруч із власником | `e2e/test_auth.py::test_refresh_is_single_use_and_reuse_kills_family` |
 | `GET/PATCH/DELETE` з id чужого об'єкта | читач бачить чи змінює чужі колоди, картки, спроби | `e2e/test_access.py` (матриця), `e2e/test_cross.py` |
 
+Матрицю доступу доповнено після рев'ю: тепер кожен маршрут з ідентифікатором у шляху (15 маршрутів, разом
+з DELETE, PATCH v1, POST карток, `/definition` і `/admin`) перевіряється від аноніма, власника, стороннього й
+працівника. Чужий DELETE дає 204 за контрактом, і тест переконується, що об'єкт лишився:
+`uv run pytest -q tests/e2e/test_access.py` → `60 passed`; увесь набір → `228 passed`.
+
 ## 3. Каркас
 
 [tests/conftest.py](../../tests/conftest.py), тестова база **`flashcards_test`**, тести міграцій — на
