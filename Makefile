@@ -2,7 +2,7 @@
 
 # база в docker; --wait чекає healthcheck
 up:
-	docker compose up -d --wait db
+	docker compose up -d --wait db redis
 
 # секрет генерується локально при першому запуску й у git не потрапляє (.env у .gitignore)
 .env:
