@@ -1,0 +1,39 @@
+# безкоштовне розгортання на Render: Dashboard → New → Blueprint → цей репозиторій, гілка lab-10
+services:
+  - type: web
+    name: flashcards
+    runtime: docker
+    plan: free
+    healthCheckPath: /livez
+    # shortcut: безкоштовний план не має окремого робітника й pre-deploy, тому міграції й робітник
+    # запускаються в тому ж контейнері; на платному плані — preDeployCommand і type: worker
+    dockerCommand: >-
+      sh -c "export DATABASE_URL=$(echo $DATABASE_URL | sed -E 's#^postgres(ql)?://#postgresql+asyncpg://#')
+      && alembic upgrade head
+      && (dramatiq app.worker --processes 1 --threads 2 &)
+      && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --timeout-lame-duck 2 --timeout-graceful-shutdown 5"
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: APP_NAME
+        value: Flashcards
+      - key: DATABASE_URL
+        fromDatabase:
+          name: flashcards-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: flashcards-kv
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: METRICS_TOKEN
+        generateValue: true
+  - type: keyvalue
+    name: flashcards-kv
+    plan: free
+    ipAllowList: []
+databases:
+  - name: flashcards-db
+    plan: free
