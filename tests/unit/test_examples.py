@@ -8,6 +8,7 @@ from app.schemas.attempt import AttemptCreate
 from app.schemas.auth import RefreshIn, Register
 from app.schemas.card import CardCreate, CardUpdate
 from app.schemas.deck import DeckCreate, DeckCreateV2, DeckUpdate, DeckUpdateV2
+from app.schemas.job import GenerateIn
 
 # усі схеми тіла запиту; нова схема без прикладу впаде на assert
 MODELS: list[type[BaseModel]] = [
@@ -20,6 +21,7 @@ MODELS: list[type[BaseModel]] = [
     CardCreate,
     CardUpdate,
     AttemptCreate,
+    GenerateIn,
 ]
 
 

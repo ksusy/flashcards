@@ -1,6 +1,7 @@
 from typing import Any
 
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Card, Deck
@@ -18,13 +19,13 @@ class CardRepo:
         await flush(self.session)
         return card
 
-    async def take_slot(self, deck_id: int) -> bool:
+    async def take_slot(self, deck_id: int, count: int = 1) -> bool:
         # перевірка й зменшення в одному UPDATE: паралельний запит чекає на блокування рядка
         # і бачить уже зменшене значення, тож останнє місце дістається одному
         stmt = (
             update(Deck)
-            .where(Deck.id == deck_id, Deck.card_slots > 0)
-            .values(card_slots=Deck.card_slots - 1)
+            .where(Deck.id == deck_id, Deck.card_slots >= count)
+            .values(card_slots=Deck.card_slots - count)
             .returning(Deck.id)
         )
         return await self.session.scalar(stmt) is not None
@@ -62,3 +63,9 @@ class CardRepo:
             # місце повертається в тій самій транзакції, що й видалення
             slot_back = update(Deck).where(Deck.id == deck_id)
             await self.session.execute(slot_back.values(card_slots=Deck.card_slots + 1))
+
+    async def add_many(self, deck_id: int, pairs: list[tuple[str, str]]) -> list[int]:
+        # уже наявне питання пропускається: повторний запуск задачі не дублює карток
+        rows = [{"deck_id": deck_id, "front": front, "back": back} for front, back in pairs]
+        stmt = insert(Card).values(rows).on_conflict_do_nothing(constraint="uq_cards_deck_front")
+        return list(await self.session.scalars(stmt.returning(Card.id)))

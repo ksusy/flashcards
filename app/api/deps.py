@@ -13,6 +13,7 @@ from app.repositories.attempt import AttemptRepo
 from app.repositories.cache import StatsCache
 from app.repositories.card import CardRepo
 from app.repositories.deck import DeckRepo
+from app.repositories.job import JobRepo
 from app.repositories.token import TokenRepo
 from app.repositories.user import UserRepo
 from app.schemas.common import MAX_ID
@@ -20,6 +21,7 @@ from app.services.attempt import AttemptService
 from app.services.auth import AuthService
 from app.services.card import CardService
 from app.services.deck import DeckService
+from app.services.jobs import JobService
 
 # id у шляху в межах PostgreSQL integer: інакше 500 від драйвера
 PathId = Annotated[int, Path(ge=1, le=MAX_ID)]
@@ -32,6 +34,10 @@ async def get_decks(session: Session) -> DeckService:
 
 async def get_cards(session: Session) -> CardService:
     return CardService(CardRepo(session), StatsCache())
+
+
+async def get_jobs(session: Session) -> JobService:
+    return JobService(JobRepo(session))
 
 
 async def get_attempts(session: Session) -> AttemptService:
@@ -103,4 +109,5 @@ Decks = Annotated[DeckService, Depends(get_decks)]
 Cards = Annotated[CardService, Depends(get_cards)]
 Attempts = Annotated[AttemptService, Depends(get_attempts)]
 Auth = Annotated[AuthService, Depends(get_auth)]
+Jobs = Annotated[JobService, Depends(get_jobs)]
 ReadScope = Annotated[int | None, Depends(read_scope)]

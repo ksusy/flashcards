@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api import admin, attempts, auth, cards, decks, decks_v2, system
+from app.api import admin, attempts, auth, cards, decks, decks_v2, jobs, system
 from app.core.config import settings
 from app.core.db import DB_DOWN, engine, sql_count
 from app.core.errors import (
@@ -73,7 +73,7 @@ app = FastAPI(
 # проби живості й вимірювання ЛР1 — поза контрактом; закриття — залежністю, а не прихованням
 app.include_router(system.router, include_in_schema=False)
 app.include_router(system.lab1, include_in_schema=False)
-for module in (auth, decks, cards, attempts, admin):
+for module in (auth, decks, cards, attempts, jobs, admin):
     app.include_router(module.router, prefix="/api/v1")
 app.include_router(attempts.stats_router, prefix="/api/v1")
 app.include_router(decks_v2.router, prefix="/api/v2")

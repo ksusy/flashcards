@@ -5,7 +5,8 @@ description, ліміти на день, card_slots, archived_at), у колод
 Кожна спроба відповісти на картку фіксується подією (StudyAttempt: id, user_id → User, card_id → Card, correct,
 response_ms, answered_at). Пізніше: генерація карток із тексту через чергу.
 
-Потрібні uv, Docker і make. Друга команда піднімає PostgreSQL у docker, накочує міграції й запускає сервіс на :8000.
+Потрібні uv, Docker і make. Друга команда піднімає PostgreSQL і Redis у docker, накочує міграції, запускає
+робітника черги (генерація карток) і сервіс на :8000. Без `LLM_API_KEY` у `.env` картки генерує заглушка.
 
 ```
 uv sync
