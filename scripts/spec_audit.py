@@ -1,4 +1,4 @@
-# операції, що обіцяють клієнту лише успіх і 422, та маршрути без summary чи схеми відповіді
+# операції, що обіцяють клієнту лише успіх і 422, та маршрути без description чи схеми відповіді
 # запуск: uv run python -m scripts.spec_audit [spec.json]
 import json
 import sys

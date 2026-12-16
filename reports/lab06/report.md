@@ -42,7 +42,7 @@
 | `deck-archived` | 409 | Колода в архіві | `deck_id` | запропонувати розархівувати колоду (PATCH `archived: false`) |
 | `no-card-slots` | 409 | Ліміт карток у колоді вичерпано | `deck_id`, `limit` | запропонувати видалити старі картки або нову колоду |
 | `idempotency-key-reused` | 409 | Ключ ідемпотентності вже використано | — | згенерувати новий ключ: старий застосовано до іншої відповіді |
-| `gone` | 410 | Версію API вимкнено | `successor` — новий шлях | перейти на `successor`, показати «оновіть застосунок» |
+| `gone` | 410 | Версію API вимкнено | `successor` — новий шлях, `docs` — документація переходу | перейти на `successor`, показати «оновіть застосунок» |
 | `unavailable` | 503 | Сервіс тимчасово недоступний | — (заголовок `Retry-After`) | повторити через `Retry-After` секунд |
 | `internal` | 500 | Внутрішня помилка | — (`detail`: «Випадок {id}») | показати id випадку для звернення в підтримку |
 
@@ -375,7 +375,8 @@ DELETE. Різниця з v1 лише у схемах `DeckV2`, `DeckCreateV2`, 
 Роутер v1 колод — `deprecated=True` (у `/docs` перекреслений). Залежність `sunset` на рівні роутера ставить
 `Deprecation: true`, `Sunset: Wed, 30 Jun 2027 23:59:59 GMT` (HTTP-дата) і
 `Link: </api/v2/...>; rel="successor-version"`. Після дати `settings.v1_decks_sunset` (`V1_DECKS_SUNSET`)
-відповідає 410 `gone` з полем `successor` ([versions.txt](evidence/versions.txt)):
+відповідає 410 `gone` з полями `successor` (новий шлях) і `docs` (документація переходу)
+([versions.txt](evidence/versions.txt), [versions_410.txt](evidence/versions_410.txt) — знято після додавання `docs`):
 
 ```text
 $ curl -si -X POST localhost:8000/api/v2/decks -H 'Authorization: Bearer $T' -H 'Content-Type: application/json' -d '{"title":"Версії","limits":{"daily_goal":30,"new_per_day":5}}'
@@ -432,26 +433,27 @@ x-request-id: 00faff0f0509
 $ grep v1_decks_call журнал-сервера   # метрика звернень до v1
 2026-12-16 16:55:52,566 INFO:     rid=00faff0f0509 v1_decks_call user=11 agent=curl/8.12.1 /api/v1/decks/255
 
-# сервер перезапущено з V1_DECKS_SUNSET=2020-01-01T00:00:00Z (дата вимкнення в минулому)
-$ curl -si localhost:8000/api/v1/decks/255 -H 'Authorization: Bearer $T'
+# сервер запущено з V1_DECKS_SUNSET=2020-01-01T00:00:00Z (дата вимкнення в минулому)
+$ curl -si localhost:8000/api/v1/decks/1114 -H "Authorization: Bearer $T"
 HTTP/1.1 410 Gone
-date: Wed, 16 Dec 2026 15:56:25 GMT
+date: Wed, 16 Dec 2026 20:56:25 GMT
 server: uvicorn
-x-request-id: f9a3a94c1a82
-content-length: 267
+x-request-id: e498aa273bc4
+content-length: 283
 content-type: application/problem+json
-x-process-time: 127.8
+x-process-time: 15.7
 
 {
     "type": "https://flashcards.example/problems/gone",
     "title": "Версію API вимкнено",
     "status": 410,
     "detail": "/api/v1/decks вимкнено 2020-01-01; перейдіть на v2",
-    "instance": "urn:flashcards:case:f9a3a94c1a82",
-    "successor": "/api/v2/decks/255"
+    "instance": "urn:flashcards:case:e498aa273bc4",
+    "successor": "/api/v2/decks/1114",
+    "docs": "/docs"
 }
 
-$ curl -s -o /dev/null -w '%{http_code}' localhost:8000/api/v2/decks/255 -H 'Authorization: Bearer $T'
+$ curl -s -o /dev/null -w '%{http_code}' localhost:8000/api/v2/decks/1114 -H "Authorization: Bearer $T"
 200
 ```
 
@@ -466,7 +468,7 @@ $ curl -s -o /dev/null -w '%{http_code}' localhost:8000/api/v2/decks/255 -H 'Aut
    які ще ходять у v1, — лист із посиланням на `Link: successor-version`.
 4. **v1 уже зведено до перетворювача**: схеми v1 і v2, спільний `DeckService`. Виправлення правила
    робиться один раз і діє в обох версіях.
-5. **Після дати** — 410 problem+json з `successor` на всі `/api/v1/decks*`, не 404 і не мовчазне
+5. **Після дати** — 410 problem+json з `successor` і `docs` на всі `/api/v1/decks*`, не 404 і не мовчазне
    видалення. Через ще один реліз прибираються схеми v1 і роутер `app/api/decks.py`.
 
 ## 8. Тести
