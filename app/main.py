@@ -1,5 +1,4 @@
 import asyncio
-import logging
 import re
 import secrets
 import time
@@ -8,17 +7,20 @@ from contextlib import asynccontextmanager
 from http import HTTPStatus
 from typing import Any
 
+import structlog
 from fastapi import FastAPI, Request, Response
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
+from sqlalchemy import make_url
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import admin, attempts, auth, cards, decks, decks_v2, jobs, system
+from app.core import metrics
 from app.core.config import settings
-from app.core.db import DB_DOWN, engine, sql_count
+from app.core.db import DB_DOWN, engine, ping, sql_count
 from app.core.errors import (
     AppError,
     Forbidden,
@@ -27,11 +29,15 @@ from app.core.errors import (
     Unauthorized,
     Unavailable,
 )
+from app.core.logs import configure_logging
 from app.core.logs import request_id as request_id_var
+from app.core.metrics import POOL_IN_USE
 from app.docs import API_VERSION, DESCRIPTION, SERVERS, TAGS
 from app.errors import PROBLEM_CONTENT, Problem, app_error, case_id, problem
 
-log = logging.getLogger("uvicorn.error")
+configure_logging(settings.log_level)  # до першого запису: усе піде рядками JSON
+log = structlog.get_logger()
+POOL_IN_USE.set_function(lambda: engine.sync_engine.pool.checkedout())  # type: ignore[attr-defined]
 
 
 async def watchdog(threshold: float, interval: float = 0.05) -> None:
@@ -42,17 +48,25 @@ async def watchdog(threshold: float, interval: float = 0.05) -> None:
         await asyncio.sleep(interval)
         lag = loop.time() - start - interval
         if lag > threshold:
-            log.warning("event loop blocked for %.0f ms", lag * 1000)
+            log.warning("event_loop_blocked", lag_ms=round(lag * 1000))
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    log.info("lifespan: start")
+    url = make_url(settings.database_url).render_as_string(hide_password=True)
+    log.info("app_start", version=API_VERSION, database=url)
+    app.state.ready = False
     task = asyncio.create_task(watchdog(0.1))
+    # прогрів пулу до готовності: інакше перші запити після розгортання чекають на з'єднання
+    log.info("pool_warmed", db_ok=await ping())
+    app.state.ready = True
     yield
+    # обернений порядок: зняти готовність, дати хвосту запитів дотягнутись, лише потім закрити пул
+    app.state.ready = False
+    await asyncio.sleep(settings.shutdown_grace)
     task.cancel()
-    await engine.dispose()  # закрити з'єднання пулу
-    log.info("lifespan: stop")
+    await engine.dispose()
+    log.info("app_stop")
 
 
 def operation_id(route: APIRoute) -> str:
@@ -115,28 +129,35 @@ SAFE_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
 
 
 @app.middleware("http")
-async def process_time(
-    request: Request, call_next: Callable[[Request], Awaitable[Response]]
-) -> Response:
-    start, counter = time.perf_counter(), [0]
-    sql_count.set(counter)
-    response = await call_next(request)
-    response.headers["X-Process-Time"] = f"{(time.perf_counter() - start) * 1000:.1f}"
-    response.headers["X-SQL-Count"] = str(counter[0])  # профіль ЛР9: скільки звернень до бази
-    return response
-
-
-@app.middleware("http")
-async def request_id(
+async def observe(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
     # присланий X-Request-ID зберігаємо: той самий рядок знаходиться в журналах усіх сервісів
     sent = request.headers.get("X-Request-ID", "")
     rid = sent if SAFE_ID.fullmatch(sent) else secrets.token_hex(6)
     request.state.request_id = rid
-    request_id_var.set(rid)
-    response = await call_next(request)
+    token, counter, status = request_id_var.set(rid), [0], 500
+    sql_count.set(counter)
+    start = time.perf_counter()  # perf_counter не стрибає назад, на відміну від time.time
+    try:
+        response = await call_next(request)
+        status = response.status_code
+    finally:
+        elapsed = time.perf_counter() - start
+        route = metrics.route_template(request.scope)  # шаблон, а не сирий шлях
+        metrics.observe(request.method, route, status, elapsed)
+        log.info(
+            "request_finished",
+            method=request.method,
+            route=route,
+            status=status,
+            duration_ms=round(elapsed * 1000, 1),
+            sql_count=counter[0],
+        )
+        request_id_var.reset(token)  # без reset контекст переживає запит
     response.headers["X-Request-ID"] = rid
+    response.headers["X-Process-Time"] = f"{elapsed * 1000:.1f}"
+    response.headers["X-SQL-Count"] = str(counter[0])
     return response
 
 
@@ -196,9 +217,10 @@ async def on_http(request: Request, exc: StarletteHTTPException) -> JSONResponse
 @app.exception_handler(Exception)
 async def on_crash(request: Request, exc: Exception) -> JSONResponse:
     if isinstance(exc, DB_DOWN):
-        log.warning("залежність недоступна rid=%s: %r", case_id(request), exc)
+        log.warning("dependency_unavailable", request_id=case_id(request), error=repr(exc))
         return app_error(request, Unavailable("залежність сервісу недоступна, повторіть пізніше"))
     # порядок: id випадку -> повне трасування в журнал -> тіло без технічних подробиць
     cid = case_id(request)
-    log.exception("необроблений виняток rid=%s", cid)
-    return app_error(request, AppError(f"Випадок {cid}: повідомте його підтримці"))
+    # request_id явно: observe уже відкотив контекст, коли сюди дійшов виняток
+    log.error("unhandled_exception", request_id=cid, path=request.url.path, exc_info=exc)
+    return app_error(request, AppError(f"Випадок {cid}", request_id=cid))

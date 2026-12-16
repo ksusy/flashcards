@@ -1,8 +1,8 @@
-import logging
 from datetime import UTC, datetime
 from email.utils import format_datetime
 from typing import Annotated
 
+import structlog
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.api.deck_docs import DECK_CREATE, DECK_DELETE, DECK_UPDATE, LIST_DECKS
@@ -12,7 +12,7 @@ from app.core.errors import EmptyUpdate, Gone
 from app.schemas.common import Page
 from app.schemas.deck import DeckCreate, DeckListItem, DeckPublic, DeckQuery, DeckUpdate
 
-log = logging.getLogger("uvicorn.error")
+log = structlog.get_logger()
 
 
 async def sunset(request: Request, response: Response, user: CurrentUser) -> None:
@@ -26,7 +26,7 @@ async def sunset(request: Request, response: Response, user: CurrentUser) -> Non
     response.headers["Link"] = f'<{successor}>; rel="successor-version"'
     # метрика звернень до v1 за клієнтами: хто ще не переїхав (план виведення у звіті ЛР6)
     agent = request.headers.get("user-agent", "-")
-    log.info("v1_decks_call user=%s agent=%s %s", user.id, agent, request.url.path)
+    log.info("v1_decks_call", user_id=user.id, agent=agent, path=request.url.path)
 
 
 router = APIRouter(

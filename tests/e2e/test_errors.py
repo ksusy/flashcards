@@ -138,7 +138,7 @@ async def test_lab1_routes_closed_by_default(
     monkeypatch.setattr(settings, "lab1_routes", False)
     assert (await client.get("/hash", params={"text": "x"})).status_code == 404
     assert (await client.get("/health")).status_code == 200
-    assert "/hash" not in app.openapi()["paths"] and "/healthz" not in app.openapi()["paths"]
+    assert "/hash" not in app.openapi()["paths"] and "/readyz" not in app.openapi()["paths"]
 
 
 @pytest.mark.parametrize(

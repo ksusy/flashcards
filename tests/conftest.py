@@ -5,6 +5,8 @@ os.environ["JWT_SECRET"] = "test-only-secret-" + "x" * 32
 os.environ["ARGON2_MEMORY_COST"] = "8192"
 os.environ["ARGON2_TIME_COST"] = "1"
 os.environ["LAB1_ROUTES"] = "true"  # тести ЛР1 ходять у вимірювальні маршрути
+os.environ["SHUTDOWN_GRACE"] = "0"  # TestClient запускає lifespan: без паузи зупинки
+os.environ["METRICS_TOKEN"] = "test-metrics-token"
 os.environ["REDIS_URL"] = (
     "redis://localhost:6390/15"  # окрема база Redis: FLUSHDB не чіпає робочий кеш
 )
@@ -22,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engin
 from sqlalchemy.pool import NullPool
 
 from app.core.db import get_session
+from app.core.logs import configure_logging
 from app.core.security import access_token, hash_password
 from app.main import app
 from app.models import Card, Deck
@@ -83,6 +86,7 @@ def schema() -> None:
     cfg = Config("alembic.ini")
     cfg.set_main_option("sqlalchemy.url", TEST_URL.render_as_string(hide_password=False))
     command.upgrade(cfg, "head")
+    configure_logging("INFO")  # fileConfig з alembic.ini замінив кореневі обробники журналу
     asyncio.run(seed_users())
 
 

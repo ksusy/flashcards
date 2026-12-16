@@ -1,5 +1,5 @@
 # застосунок сервісу плюс тимчасовий /boom для перевірки обробника Exception наживо
-# запуск: uv run uvicorn scripts.boom_app:app --port 8000 --log-config logging.json
+# запуск: uv run uvicorn scripts.boom_app:app --port 8000
 from app.main import app
 
 

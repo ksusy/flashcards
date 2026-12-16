@@ -1,15 +1,15 @@
 # кеш статистики навчання в Redis; кеш — оптимізація: недоступний Redis не ламає відповідь
 import json
-import logging
 import random
 from typing import Any
 
+import structlog
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
 from app.core.config import settings
 
-log = logging.getLogger("uvicorn.error")
+log = structlog.get_logger()
 # один клієнт із пулом на процес; з'єднання відкривається при першому зверненні
 redis = Redis.from_url(settings.redis_url, decode_responses=True)
 
@@ -28,7 +28,7 @@ class StatsCache:
             raw = await redis.get(stats_key(user_id))
             await redis.incr("cache:stats:hits" if raw else "cache:stats:misses")
         except RedisError as exc:
-            log.warning("кеш недоступний: %r", exc)
+            log.warning("cache_unavailable", error=repr(exc))
             return None
         return json.loads(raw) if raw else None
 
@@ -37,11 +37,11 @@ class StatsCache:
         try:
             await redis.set(stats_key(user_id), json.dumps(rows), ex=TTL + random.randint(0, 10))
         except RedisError as exc:
-            log.warning("кеш недоступний: %r", exc)
+            log.warning("cache_unavailable", error=repr(exc))
 
     async def drop(self, user_id: int) -> None:
         # видалення, а не перезапис: перезапис гониться з читанням і кладе старе значення
         try:
             await redis.delete(stats_key(user_id))
         except RedisError as exc:
-            log.warning("кеш недоступний: %r", exc)
+            log.warning("cache_unavailable", error=repr(exc))

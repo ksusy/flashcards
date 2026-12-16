@@ -25,7 +25,7 @@ worker: migrate
 
 run: migrate
 	uv run dramatiq app.worker --processes 1 --threads 2 &
-	uv run uvicorn app.main:app --port 8000 --log-config logging.json
+	uv run uvicorn app.main:app --port 8000
 
 test: migrate
 	uv run pytest --cov

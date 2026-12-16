@@ -1,13 +1,19 @@
 import asyncio
 import hashlib
+import secrets
 import time
+from collections.abc import Awaitable
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Header, Request, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel
+from redis.exceptions import RedisError
 
 from app.core.config import settings
 from app.core.db import ping
 from app.core.errors import NotFound, Unavailable
+from app.repositories.cache import redis
 
 
 async def lab1_enabled() -> None:
@@ -36,22 +42,65 @@ class Digest(BaseModel):
     digest: str
 
 
-class Ready(BaseModel):
-    status: str
-    db: str
-
-
 @router.get("/health")
 async def health() -> Health:
     # лише процес: канарка ЛР1 не має залежати від бази
     return Health(status="ok")
 
 
-@router.get("/healthz", responses={503: {"description": "база недоступна"}})
-async def healthz() -> Ready:
-    if not await ping():
-        raise Unavailable("немає з'єднання з базою даних")
-    return Ready(status="ok", db="ok")
+@router.get("/livez")
+async def livez() -> Health:
+    # жодного зовнішнього виклику: перезапуск контейнера базі не допоможе, а прогрітий пул згубить
+    return Health(status="ok")
+
+
+CHECKS_TTL = 3.0  # балансувальник питає часто: база не мусить отримувати пінг на кожну пробу
+_checks: tuple[float, dict[str, str]] = (0.0, {})
+
+
+async def probe(check: Awaitable[object]) -> str:
+    # межа 1 с: база, що приймає з'єднання й мовчить, не повісить /readyz на 30 с
+    try:
+        await asyncio.wait_for(check, 1.0)
+        return "ok"
+    except (TimeoutError, OSError, RedisError):
+        return "down"
+
+
+async def dependency_checks() -> dict[str, str]:
+    global _checks
+    if time.monotonic() - _checks[0] > CHECKS_TTL:
+        db_ok = await ping()
+        _checks = (
+            time.monotonic(),
+            {"db": "ok" if db_ok else "down", "redis": await probe(redis.ping())},
+        )
+    return _checks[1]
+
+
+@router.get(
+    "/readyz", responses={503: {"description": "не готовий: старт, зупинка або залежність"}}
+)
+async def readyz(request: Request) -> dict[str, object]:
+    # прапорець першим: під час прогріву й зупинки трафік не потрібен, хоч база й жива
+    if not getattr(request.app.state, "ready", False):
+        raise Unavailable("сервіс стартує або зупиняється", checks={"app": "not_ready"})
+    checks = await dependency_checks()
+    if "down" in checks.values():
+        raise Unavailable("залежність не відповідає", checks=checks)
+    return {"status": "ok", "checks": checks}
+
+
+async def metrics_allowed(authorization: Annotated[str, Header()] = "") -> None:
+    # /metrics — для збирача, не для світу: без токена маршруту ніби немає
+    token = settings.metrics_token.get_secret_value()
+    if not token or not secrets.compare_digest(authorization, f"Bearer {token}"):
+        raise NotFound("маршруту немає")
+
+
+@router.get("/metrics", dependencies=[Depends(metrics_allowed)])
+async def metrics() -> Response:
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 @lab1.get("/sync")

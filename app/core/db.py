@@ -60,7 +60,7 @@ Session = Annotated[AsyncSession, Depends(get_session, scope="function")]
 
 async def ping() -> bool:
     try:
-        async with asyncio.timeout(2), engine.connect() as conn:
+        async with asyncio.timeout(1), engine.connect() as conn:
             await conn.execute(text("select 1"))
         return True
     except (OSError, SQLAlchemyError):
