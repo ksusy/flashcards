@@ -1,0 +1,22 @@
+$ uv run python -m scripts.seed
+users=316 decks=710 cards=10024 attempts=110001
+найактивніші: seed-ann@example.com=60000, seed-bob@example.com=20000, seed-user-127@example.com=100
+вхід: seed-ann@example.com, seed-bob@example.com, пароль <випадковий, лише на екрані>
+
+$ psql -c "select 'attempts' t, count(*), min(answered_at)::date, max(answered_at)::date from attempts union all select 'decks', count(*), min(created_at)::date, max(created_at)::date from decks union all select 'cards', count(*), null, null from cards union all select 'users', count(*), null, null from users"
+    t     | count  |    min     |    max     
+----------+--------+------------+------------
+ attempts | 110001 | 2023-12-17 | 2026-12-16
+ decks    |    710 | 2023-12-18 | 2026-12-16
+ cards    |  10024 |            | 
+ users    |    316 |            | 
+(4 rows)
+
+$ psql -c "select width_bucket(n, array[1,10,100,1000,10000]) bucket, count(*) users, min(n), max(n) from (select user_id, count(*) n from attempts group by user_id) s group by 1 order by 1"   # розподіл спроб за користувачем
+ bucket | users |  min  |  max  
+--------+-------+-------+-------
+      1 |     1 |     1 |     1
+      3 |   300 |   100 |   100
+      5 |     2 | 20000 | 60000
+(3 rows)
+
