@@ -1,0 +1,22 @@
+# сервер запущено з V1_DECKS_SUNSET=2020-01-01T00:00:00Z (дата вимкнення в минулому)
+$ curl -si localhost:8000/api/v1/decks/1114 -H "Authorization: Bearer $T"
+HTTP/1.1 410 Gone
+date: Wed, 16 Dec 2026 20:56:25 GMT
+server: uvicorn
+x-request-id: e498aa273bc4
+content-length: 283
+content-type: application/problem+json
+x-process-time: 15.7
+
+{
+    "type": "https://flashcards.example/problems/gone",
+    "title": "Версію API вимкнено",
+    "status": 410,
+    "detail": "/api/v1/decks вимкнено 2020-01-01; перейдіть на v2",
+    "instance": "urn:flashcards:case:e498aa273bc4",
+    "successor": "/api/v2/decks/1114",
+    "docs": "/docs"
+}
+
+$ curl -s -o /dev/null -w '%{http_code}' localhost:8000/api/v2/decks/1114 -H "Authorization: Bearer $T"
+200
