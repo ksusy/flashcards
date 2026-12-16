@@ -1,10 +1,10 @@
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import Integer, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Attempt
+from app.models import Attempt, Card, Deck
 from app.repositories.common import owner_is
 from app.schemas.attempt import AttemptQuery
 
@@ -41,3 +41,21 @@ class AttemptRepo:
         newest = stmt.order_by(Attempt.answered_at.desc(), Attempt.id.desc())
         items = await self.session.scalars(newest.limit(p.limit).offset(p.offset))
         return list(items), total or 0
+
+    async def stats(self, user_id: int) -> list[dict[str, object]]:
+        # агрегат по всьому журналу користувача: десятки тисяч рядків — кандидат на кеш
+        stmt = (
+            select(
+                Deck.id.label("deck_id"),
+                Deck.title,
+                func.count(Attempt.id).label("answers"),
+                func.avg(Attempt.correct.cast(Integer)).label("accuracy"),
+                func.avg(Attempt.response_ms).label("avg_response_ms"),
+            )
+            .join(Card, Card.id == Attempt.card_id)
+            .join(Deck, Deck.id == Card.deck_id)
+            .where(Attempt.user_id == user_id)
+            .group_by(Deck.id)
+            .order_by(Deck.id)
+        )
+        return [dict(row._mapping) for row in await self.session.execute(stmt)]

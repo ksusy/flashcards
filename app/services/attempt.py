@@ -31,3 +31,6 @@ class AttemptService:
 
     async def page(self, user_id: int | None, query: AttemptQuery) -> tuple[list[Attempt], int]:
         return await self.repo.page(user_id, query)
+
+    async def stats(self, user_id: int) -> list[dict[str, object]]:
+        return await self.repo.stats(user_id)

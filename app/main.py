@@ -18,7 +18,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import admin, attempts, auth, cards, decks, decks_v2, system
 from app.core.config import settings
-from app.core.db import DB_DOWN, engine
+from app.core.db import DB_DOWN, engine, sql_count
 from app.core.errors import (
     AppError,
     Forbidden,
@@ -75,6 +75,7 @@ app.include_router(system.router, include_in_schema=False)
 app.include_router(system.lab1, include_in_schema=False)
 for module in (auth, decks, cards, attempts, admin):
     app.include_router(module.router, prefix="/api/v1")
+app.include_router(attempts.stats_router, prefix="/api/v1")
 app.include_router(decks_v2.router, prefix="/api/v2")
 
 
@@ -117,9 +118,11 @@ SAFE_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
 async def process_time(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    start = time.perf_counter()
+    start, counter = time.perf_counter(), [0]
+    sql_count.set(counter)
     response = await call_next(request)
     response.headers["X-Process-Time"] = f"{(time.perf_counter() - start) * 1000:.1f}"
+    response.headers["X-SQL-Count"] = str(counter[0])  # профіль ЛР9: скільки звернень до бази
     return response
 
 

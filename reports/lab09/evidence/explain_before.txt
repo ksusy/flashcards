@@ -1,0 +1,28 @@
+# ДО індексу (журнал спроб із фільтром за карткою; каскад при видаленні картки/колоди)
+$ psql -c "EXPLAIN ANALYZE SELECT * FROM attempts WHERE user_id = 369 AND card_id = 7270 ORDER BY answered_at DESC, id DESC LIMIT 20;"
+                                                     QUERY PLAN                                                      
+---------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2724.09..2724.11 rows=6 width=243) (actual time=11.808..11.816 rows=20 loops=1)
+   ->  Sort  (cost=2724.09..2724.11 rows=6 width=243) (actual time=11.806..11.811 rows=20 loops=1)
+         Sort Key: answered_at DESC, id DESC
+         Sort Method: quicksort  Memory: 26kB
+         ->  Seq Scan on attempts  (cost=0.00..2724.01 rows=6 width=243) (actual time=0.275..11.757 rows=20 loops=1)
+               Filter: ((user_id = 369) AND (card_id = 7270))
+               Rows Removed by Filter: 108981
+ Planning Time: 0.808 ms
+ Execution Time: 11.852 ms
+(9 rows)
+
+$ psql -c "BEGIN; EXPLAIN ANALYZE DELETE FROM attempts WHERE card_id = 7270; ROLLBACK;"
+BEGIN
+                                                  QUERY PLAN                                                  
+--------------------------------------------------------------------------------------------------------------
+ Delete on attempts  (cost=0.00..2449.01 rows=0 width=0) (actual time=10.656..10.658 rows=0 loops=1)
+   ->  Seq Scan on attempts  (cost=0.00..2449.01 rows=12 width=6) (actual time=0.277..10.397 rows=20 loops=1)
+         Filter: (card_id = 7270)
+         Rows Removed by Filter: 108981
+ Planning Time: 0.433 ms
+ Execution Time: 10.785 ms
+(6 rows)
+
+ROLLBACK

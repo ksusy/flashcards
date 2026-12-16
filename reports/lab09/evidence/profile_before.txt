@@ -1,0 +1,16 @@
+$ uv run python -m scripts.bench --path '/api/v1/stats' --n 200 --user seed-ann@example.com --password <seed>
+GET /api/v1/stats  n=200  коди=[200]
+  p50=74.5 мс  p95=96.4 мс  середнє=76.8 мс
+  SQL на запит: [2]
+$ uv run python -m scripts.bench --path '/api/v1/attempts?card_id=7270&limit=20' --n 200 --user seed-ann@example.com --password <seed>
+GET /api/v1/attempts?card_id=7270&limit=20  n=200  коди=[200]
+  p50=32.9 мс  p95=37.5 мс  середнє=33.5 мс
+  SQL на запит: [3]
+$ uv run python -m scripts.bench --path '/api/v1/attempts?limit=20&offset=0' --n 200 --user seed-ann@example.com --password <seed>
+GET /api/v1/attempts?limit=20&offset=0  n=200  коди=[200]
+  p50=19.0 мс  p95=23.4 мс  середнє=19.6 мс
+  SQL на запит: [3]
+$ uv run python -m scripts.bench --path '/api/v1/attempts?limit=20&offset=10000' --n 200 --user seed-ann@example.com --password <seed>
+GET /api/v1/attempts?limit=20&offset=10000  n=200  коди=[200]
+  p50=25.4 мс  p95=31.6 мс  середнє=26.0 мс
+  SQL на запит: [3]

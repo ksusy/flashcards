@@ -13,7 +13,7 @@ from app.api.deps import (
     current_user,
     or_404,
 )
-from app.schemas.attempt import AttemptCreate, AttemptPublic, AttemptQuery
+from app.schemas.attempt import AttemptCreate, AttemptPublic, AttemptQuery, DeckStats
 from app.schemas.common import Page
 
 ANSWER_EXAMPLES = {
@@ -81,3 +81,18 @@ async def list_all(
 )
 async def read(attempt_id: PathId, attempts: Attempts, scope: ReadScope) -> AttemptPublic:
     return AttemptPublic.model_validate(or_404(await attempts.get(attempt_id, scope), "спробу"))
+
+
+stats_router = APIRouter(
+    prefix="/stats", tags=["attempts"], dependencies=[Depends(current_user)], responses=codes(401)
+)
+
+
+@stats_router.get(
+    "",
+    summary="Статистика навчання по колодах",
+    description="Для кожної колоди, на картки якої є відповіді: кількість відповідей, частка "
+    "правильних і середній час. Рахується по всьому журналу поточного користувача.",
+)
+async def stats(attempts: Attempts, user: CurrentUser) -> list[DeckStats]:
+    return [DeckStats.model_validate(row) for row in await attempts.stats(user.id)]

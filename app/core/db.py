@@ -1,11 +1,12 @@
 import asyncio
 import socket
 from collections.abc import AsyncIterator
+from contextvars import ContextVar
 from typing import Annotated
 
 import httpx
 from fastapi import Depends
-from sqlalchemy import text
+from sqlalchemy import Engine, event, text
 from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -33,6 +34,18 @@ DB_DOWN = (
 )
 # без expire_on_commit=False серіалізація після COMMIT дає MissingGreenlet
 SessionFactory = async_sessionmaker(engine, expire_on_commit=False)
+
+
+# лічильник SQL поточного запиту: список, а не число — call_next виконує застосунок в окремій
+# задачі, і змінений там int не повернувся б у проміжний обробник; ContextVar — бо запити паралельні
+sql_count: ContextVar[list[int] | None] = ContextVar("sql_count", default=None)
+
+
+@event.listens_for(Engine, "before_cursor_execute")
+def count_sql(*_: object) -> None:
+    counter = sql_count.get()
+    if counter is not None:
+        counter[0] += 1
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:

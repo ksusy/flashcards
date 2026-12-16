@@ -32,3 +32,11 @@ class AttemptPublic(BaseModel):
 class AttemptQuery(PageQuery):
     card_id: DbId | None = Field(None, description="лише спроби цієї картки")
     correct: bool | None = Field(None, description="лише правильні (true) чи помилкові (false)")
+
+
+class DeckStats(BaseModel):
+    deck_id: int
+    title: str
+    answers: int = Field(description="скільки відповідей у журналі за всю історію")
+    accuracy: float = Field(description="частка правильних відповідей, 0..1")
+    avg_response_ms: float = Field(description="середній час відповіді, мс")

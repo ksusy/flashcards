@@ -698,6 +698,42 @@
         "title": "DeckPublic",
         "type": "object"
       },
+      "DeckStats": {
+        "properties": {
+          "accuracy": {
+            "description": "частка правильних відповідей, 0..1",
+            "title": "Accuracy",
+            "type": "number"
+          },
+          "answers": {
+            "description": "скільки відповідей у журналі за всю історію",
+            "title": "Answers",
+            "type": "integer"
+          },
+          "avg_response_ms": {
+            "description": "середній час відповіді, мс",
+            "title": "Avg Response Ms",
+            "type": "number"
+          },
+          "deck_id": {
+            "title": "Deck Id",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deck_id",
+          "title",
+          "answers",
+          "accuracy",
+          "avg_response_ms"
+        ],
+        "title": "DeckStats",
+        "type": "object"
+      },
       "DeckUpdate": {
         "additionalProperties": false,
         "examples": [
@@ -3074,6 +3110,47 @@
         "summary": "Додати картку в колоду",
         "tags": [
           "cards"
+        ]
+      }
+    },
+    "/api/v1/stats": {
+      "get": {
+        "description": "Для кожної колоди, на картки якої є відповіді: кількість відповідей, частка правильних і середній час. Рахується по всьому журналу поточного користувача.",
+        "operationId": "attempts_stats",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeckStats"
+                  },
+                  "title": "Response Attempts Stats",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Статистика навчання по колодах",
+        "tags": [
+          "attempts"
         ]
       }
     },
