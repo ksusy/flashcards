@@ -13,5 +13,23 @@ uv sync
 make run
 ```
 
-Образ, compose з профілями `app`/`obs` і публічне розгортання: [docs/deploy.md](docs/deploy.md).
-Що робити, коли щось зламалось: [docs/runbook.md](docs/runbook.md).
+Документація: http://localhost:8000/docs. Панель (Grafana): http://localhost:3000 після `docker compose --profile obs up -d`.
+
+## Змінні середовища (`.env`, зразок — `.env.example`)
+| Змінна | Що це |
+|---|---|
+| APP_NAME | назва сервісу; обов'язкова |
+| DATABASE_URL | `postgresql+asyncpg://...`; обов'язкова, без неї сервіс не стартує |
+| JWT_SECRET | ключ підпису токенів, ≥ 32 символи; обов'язкова, `make` генерує сам |
+| REDIS_URL | черга генерації й кеш статистики |
+| METRICS_TOKEN | токен для /metrics; порожній — /metrics вимкнено |
+| LLM_API_KEY | ключ моделі для генерації; порожній — заглушка |
+| LOG_LEVEL | рівень журналу, INFO |
+
+## Образ
+`docker compose --profile app build`, потім `docker compose --profile app run --rm migrate`
+і `docker compose --profile app up -d api worker` — API на :8080. Тег — хеш коміту: `TAG=$(git rev-parse --short HEAD)`.
+
+## Якщо сервіс віддає 500
+У тілі відповіді є `request_id` («Випадок <id>»). `docker compose logs api | grep <id>` дає всі записи цього
+запиту; запис `unhandled_exception` рівня error містить трасування. Далі — [docs/runbook.md](docs/runbook.md).
