@@ -97,8 +97,8 @@
   - Два ST202 лишено свідомо (перехресне правило полів), описано у звіті.
 - Важливо:
   - еталон контракту тепер `spec.json` у корені (був `docs/openapi.json`);
-  - вимірювальні маршрути ЛР1 (`/sync`, `/hash`…) працюють лише з `LAB1_ROUTES=true`. Для відтворення
-    вимірів ЛР1: `LAB1_ROUTES=true uv run uvicorn app.main:app --port 8000`.
+  - вимірювальні маршрути ЛР1 (`/sync`, `/hash`…) закрито роллю admin (як вимагає методичка ЛР7);
+    виміри ЛР1 відтворюються на гілці lab-01.
 - Що лишилось тобі: push і PR lab-07 → main.
 - Скріншоти:
   - /docs: розділи з описами в порядку `auth` → `decks_v2` → …, кнопка Authorize, названі приклади в
@@ -132,7 +132,7 @@
 - Важливо:
   - `make run` тепер піднімає PostgreSQL і Redis і запускає робітника фоном;
   - `make worker` — робітник окремо;
-  - нові маршрути `/stats`, `/decks/{id}/generate` (202), `/jobs/{id}`; API 1.9.0.
+  - нові маршрути `/stats`, `/decks/{id}/generations` (202), `/jobs/{id}`; API 1.9.0.
 - Що лишилось тобі: push і PR lab-09 → main.
 - Скріншоти:
   - вивід `uv run python -m scripts.bench` до/після;
@@ -144,9 +144,9 @@
 - Що зупиняло: контейнер після SIGTERM завершувався кодом 137; причина — uvicorn закриває сокет до lifespan, пауза
   в lifespan була марна, а PID 1 добивався SIGKILL. Виправлено: SIGTERM знімає готовність, lame duck 2 с, `init: true`.
 - Що лишилось тобі:
-  - публічна адреса: будь-який хостинг з Docker (Render, Fly.io, Railway): керовані PostgreSQL і Redis; сервіс з
-    Dockerfile, порт 8000, health check `/livez`; змінні з README; pre-deploy `alembic upgrade head`; окремий
-    процес-робітник `dramatiq app.worker --processes 1 --threads 2`; тег образу — хеш коміту. Посилання — у звіт, пункт 1;
+  - публічна адреса (Render, безкоштовно): зареєструватися на render.com через GitHub → New → Blueprint →
+    репозиторій flashcards, гілка lab-10 → Apply. `render.yaml` створить вебсервіс, PostgreSQL і Key Value.
+    Перевірка: `https://<адреса>.onrender.com/docs` і `/readyz`. Посилання — у звіт ЛР10, пункт 1;
   - знімок панелі Grafana: `docker compose --profile obs up -d`, http://localhost:3000, дашборд Flashcards
     (потрібен METRICS_TOKEN у .env; make його не генерує — вписати будь-який рядок);
   - здати звіт у KSU Online.

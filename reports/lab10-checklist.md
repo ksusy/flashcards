@@ -40,7 +40,7 @@
   /livez перевіряє базу; код копіюється раніше за залежності; дефолт для обов'язкової змінної
 
 ## Результати
-- pytest -q: 214 passed; ruff, mypy чисті.
+- pytest -q: 248 passed; ruff, mypy чисті.
 - Докази: reports/lab10/evidence/ (image, live, probes, stop, incident, newmachine, migrations).
 - Крок 8 частково: публічна адреса й знімок панелі — за автором (потрібен акаунт хостингу).
 - Знайдено й виправлено: пауза зупинки після закриття сокета (марна) → SIGTERM знімає готовність + lame duck; exit 137 → init.
