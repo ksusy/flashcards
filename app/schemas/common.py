@@ -30,6 +30,8 @@ class Page[T](BaseModel):
     total: int
     limit: int
     offset: int
+    # ЛР9, сумісно: нове необов'язкове поле; заповнене лише там, де є курсор (журнал спроб)
+    next_cursor: str | None = Field(None, description="курсор наступної сторінки; null — кінець")
 
     @classmethod
     def of(cls, items: list[Any], total: int, query: "PageQuery") -> Self:

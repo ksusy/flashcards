@@ -13,7 +13,13 @@ from app.api.deps import (
     current_user,
     or_404,
 )
-from app.schemas.attempt import AttemptCreate, AttemptPublic, AttemptQuery, DeckStats
+from app.schemas.attempt import (
+    AttemptCreate,
+    AttemptPublic,
+    AttemptQuery,
+    DeckStats,
+    encode_cursor,
+)
 from app.schemas.common import Page
 
 ANSWER_EXAMPLES = {
@@ -65,12 +71,20 @@ async def create(
 @router.get(
     "",
     summary="Журнал спроб",
-    description=("Новіші спершу (`answered_at`, потім `id`). Фільтри `card_id` і `correct`."),
+    description=(
+        "Новіші спершу (`answered_at`, потім `id`). Фільтри `card_id` і `correct`. "
+        "Глибокі сторінки "
+        "— через `cursor` з `next_cursor` попередньої відповіді: `offset` обмежено 10000."
+    ),
 )
 async def list_all(
     attempts: Attempts, scope: ReadScope, p: Annotated[AttemptQuery, Query()]
 ) -> Page[AttemptPublic]:
-    return Page[AttemptPublic].of(*await attempts.page(scope, p), p)
+    items, total = await attempts.page(scope, p)
+    page = Page[AttemptPublic].of(items, total, p)
+    if len(items) == p.limit:
+        page.next_cursor = encode_cursor(items[-1].answered_at, items[-1].id)
+    return page
 
 
 @router.get(

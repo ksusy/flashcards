@@ -1,6 +1,8 @@
+import base64
 from datetime import datetime
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.common import DbId, PageQuery
 
@@ -29,9 +31,39 @@ class AttemptPublic(BaseModel):
     answered_at: datetime = Field(description="коли відповідь записано; ставить сервер")
 
 
+def encode_cursor(answered_at: datetime, attempt_id: int) -> str:
+    raw = f"{answered_at.isoformat()}|{attempt_id}"
+    return base64.urlsafe_b64encode(raw.encode()).decode()
+
+
+def decode_cursor(cursor: str) -> tuple[datetime, int]:
+    answered_at, attempt_id = base64.urlsafe_b64decode(cursor.encode()).decode().split("|")
+    return datetime.fromisoformat(answered_at), int(attempt_id)
+
+
 class AttemptQuery(PageQuery):
     card_id: DbId | None = Field(None, description="лише спроби цієї картки")
     correct: bool | None = Field(None, description="лише правильні (true) чи помилкові (false)")
+    cursor: str | None = Field(
+        None,
+        max_length=200,
+        description="`next_cursor` попередньої сторінки: наступна сторінка без зсуву, однаково "
+        "швидко на будь-якій глибині; разом з `offset` не передається",
+    )
+
+    @model_validator(mode="after")
+    def cursor_is_valid(self) -> Self:
+        if self.cursor is None:
+            return self
+        if self.offset:
+            raise ValueError("cursor і offset взаємовиключні")
+        try:
+            decode_cursor(self.cursor)
+        except ValueError as exc:  # binascii.Error, UnicodeDecodeError і розбір — усі ValueError
+            raise ValueError(
+                "cursor пошкоджено: беріть next_cursor з попередньої відповіді"
+            ) from exc
+        return self
 
 
 class DeckStats(BaseModel):

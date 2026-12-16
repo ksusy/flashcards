@@ -1,0 +1,41 @@
+# журнал спроб seed-ann (58000 рядків), limit=20, 200 запитів на рядок; курсор — next_cursor рядка на глибині 10000 і 57900
+$ uv run python -m scripts.bench --path '/api/v1/attempts?limit=20&offset=0' --n 200 ...
+GET /api/v1/attempts?limit=20&offset=0  n=200  коди=[200]
+  p50=21.6 мс  p95=27.4 мс  середнє=22.1 мс
+  SQL на запит: [3]
+$ uv run python -m scripts.bench --path '/api/v1/attempts?limit=20&offset=10000' --n 200 ...
+GET /api/v1/attempts?limit=20&offset=10000  n=200  коди=[200]
+  p50=25.7 мс  p95=30.8 мс  середнє=26.4 мс
+  SQL на запит: [3]
+$ uv run python -m scripts.bench --path '/api/v1/attempts?limit=20&cursor=MjAyNi0wNi0xMFQyMzoxNDoxMi41NTUyMDYrMDA6MDB8MTI4MzA2' --n 200 ...
+GET /api/v1/attempts?limit=20&cursor=MjAyNi0wNi0xMFQyMzoxNDoxMi41NTUyMDYrMDA6MDB8MTI4MzA2  n=200  коди=[200]
+  p50=20.9 мс  p95=24.1 мс  середнє=21.2 мс
+  SQL на запит: [3]
+$ uv run python -m scripts.bench --path '/api/v1/attempts?limit=20&cursor=MjAyMy0xMi0xOVQxNjo1Mzo1MS42MzY4MDYrMDA6MDB8MTE3OTk1' --n 200 ...
+GET /api/v1/attempts?limit=20&cursor=MjAyMy0xMi0xOVQxNjo1Mzo1MS42MzY4MDYrMDA6MDB8MTE3OTk1  n=200  коди=[200]
+  p50=21.7 мс  p95=24.9 мс  середнє=21.8 мс
+  SQL на запит: [3]
+$ curl -s -o /dev/null -w "%{http_code}" ".../api/v1/attempts?limit=20&offset=57900"   # зсув глибше за 10000 відхиляється (стеля з ЛР3)
+422
+
+# та сама глибина (57900) у базі: зсув проти курсора
+$ psql -c "EXPLAIN ANALYZE SELECT * FROM attempts WHERE user_id = 369 ORDER BY answered_at DESC, id DESC LIMIT 20 OFFSET 57900;"
+                                                                           QUERY PLAN                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=7177.60..7180.08 rows=20 width=62) (actual time=33.542..33.566 rows=20 loops=1)
+   ->  Index Scan Backward using ix_attempts_user_answered on attempts  (cost=0.42..7312.84 rows=58991 width=62) (actual time=0.042..30.374 rows=57920 loops=1)
+         Index Cond: (user_id = 369)
+ Planning Time: 0.743 ms
+ Execution Time: 33.613 ms
+(5 rows)
+
+$ psql -c "EXPLAIN ANALYZE SELECT * FROM attempts WHERE user_id = 369 AND (answered_at, id) < ('2023-12-19 16:53:51.636806+00', 117995) ORDER BY answered_at DESC, id DESC LIMIT 20;"
+                                                                       QUERY PLAN                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..77.30 rows=20 width=62) (actual time=0.059..0.163 rows=20 loops=1)
+   ->  Index Scan Backward using ix_attempts_user_answered on attempts  (cost=0.42..361.77 rows=94 width=62) (actual time=0.058..0.159 rows=20 loops=1)
+         Index Cond: ((user_id = 369) AND (ROW(answered_at, id) < ROW('2023-12-19 16:53:51.636806+00'::timestamp with time zone, 117995)))
+ Planning Time: 0.680 ms
+ Execution Time: 0.218 ms
+(5 rows)
+

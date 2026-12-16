@@ -50,7 +50,8 @@ async def test_edge_query_is_200(client: AsyncClient, params: dict[str, Any]) ->
 async def test_envelope_and_empty_result(client: AsyncClient) -> None:
     r = await client.get(URL, params={"q": "немає"}, headers=ANN)
     assert r.status_code == 200
-    assert r.json() == {"items": [], "total": 0, "limit": 20, "offset": 0}
+    empty = {"items": [], "total": 0, "limit": 20, "offset": 0, "next_cursor": None}
+    assert r.json() == empty
 
 
 async def test_sort_and_stable_pages(client: AsyncClient) -> None:

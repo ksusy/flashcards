@@ -1,12 +1,12 @@
 from typing import Any
 
-from sqlalchemy import Integer, func, select
+from sqlalchemy import Integer, func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Attempt, Card, Deck
 from app.repositories.common import owner_is
-from app.schemas.attempt import AttemptQuery
+from app.schemas.attempt import AttemptQuery, decode_cursor
 
 
 class AttemptRepo:
@@ -38,6 +38,10 @@ class AttemptRepo:
         if p.correct is not None:
             stmt = stmt.where(Attempt.correct == p.correct)
         total = await self.session.scalar(select(func.count()).select_from(stmt.subquery()))
+        if p.cursor:
+            # кортеж (answered_at, id): id робить ключ унікальним, однаковий час не губить рядки
+            stmt = stmt.where(tuple_(Attempt.answered_at, Attempt.id) < decode_cursor(p.cursor))
+        # той самий порядок і напрямок, що в умові курсора й індексі (user_id, answered_at, id)
         newest = stmt.order_by(Attempt.answered_at.desc(), Attempt.id.desc())
         items = await self.session.scalars(newest.limit(p.limit).offset(p.offset))
         return list(items), total or 0

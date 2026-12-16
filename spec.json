@@ -1030,6 +1030,18 @@
             "title": "Limit",
             "type": "integer"
           },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "курсор наступної сторінки; null — кінець",
+            "title": "Next Cursor"
+          },
           "offset": {
             "title": "Offset",
             "type": "integer"
@@ -1060,6 +1072,18 @@
           "limit": {
             "title": "Limit",
             "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "курсор наступної сторінки; null — кінець",
+            "title": "Next Cursor"
           },
           "offset": {
             "title": "Offset",
@@ -1092,6 +1116,18 @@
             "title": "Limit",
             "type": "integer"
           },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "курсор наступної сторінки; null — кінець",
+            "title": "Next Cursor"
+          },
           "offset": {
             "title": "Offset",
             "type": "integer"
@@ -1122,6 +1158,18 @@
           "limit": {
             "title": "Limit",
             "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "курсор наступної сторінки; null — кінець",
+            "title": "Next Cursor"
           },
           "offset": {
             "title": "Offset",
@@ -1444,7 +1492,7 @@
     },
     "/api/v1/attempts": {
       "get": {
-        "description": "Новіші спершу (`answered_at`, потім `id`). Фільтри `card_id` і `correct`.",
+        "description": "Новіші спершу (`answered_at`, потім `id`). Фільтри `card_id` і `correct`. Глибокі сторінки — через `cursor` з `next_cursor` попередньої відповіді: `offset` обмежено 10000.",
         "operationId": "attempts_list_all",
         "parameters": [
           {
@@ -1511,6 +1559,25 @@
               ],
               "description": "лише правильні (true) чи помилкові (false)",
               "title": "Correct"
+            }
+          },
+          {
+            "description": "`next_cursor` попередньої сторінки: наступна сторінка без зсуву, однаково швидко на будь-якій глибині; разом з `offset` не передається",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`next_cursor` попередньої сторінки: наступна сторінка без зсуву, однаково швидко на будь-якій глибині; разом з `offset` не передається",
+              "title": "Cursor"
             }
           }
         ],

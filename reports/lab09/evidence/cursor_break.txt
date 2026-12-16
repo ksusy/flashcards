@@ -1,0 +1,4 @@
+# навмисна поломка: ключ курсора лише answered_at (без id)
+$ uv run pytest -q tests/e2e/test_cursor.py
+E       assert 10 == 45
+1 failed, 1 passed in 2.57s
