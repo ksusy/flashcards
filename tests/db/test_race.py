@@ -7,6 +7,7 @@ from sqlalchemy.pool import NullPool
 
 from app.models import Attempt, Card, Deck
 from app.repositories.attempt import AttemptRepo
+from app.repositories.cache import StatsCache
 from app.repositories.card import CardRepo
 from app.schemas.attempt import AttemptCreate
 from app.schemas.card import CardCreate
@@ -22,7 +23,9 @@ async def add_card(engine: AsyncEngine, deck_id: int, front: str) -> Card:
     # окрема сесія й транзакція, як у двох паралельних запитах
     async with AsyncSession(engine, expire_on_commit=False) as s, s.begin():
         deck = await s.get_one(Deck, deck_id)
-        return await CardService(CardRepo(s)).create(deck, CardCreate(front=front, back="a"))
+        return await CardService(CardRepo(s), StatsCache()).create(
+            deck, CardCreate(front=front, back="a")
+        )
 
 
 async def test_last_slot_goes_to_one_of_two() -> None:
@@ -58,7 +61,7 @@ async def answer(engine: AsyncEngine, deck_id: int, card_id: int) -> Attempt:
     async with AsyncSession(engine, expire_on_commit=False) as s, s.begin():
         deck = await s.get_one(Deck, deck_id)
         data = AttemptCreate(card_id=card_id, correct=True, response_ms=900)
-        return await AttemptService(AttemptRepo(s)).create(
+        return await AttemptService(AttemptRepo(s), StatsCache()).create(
             IDS["ann@example.com"], deck, data, "retry-1"
         )
 

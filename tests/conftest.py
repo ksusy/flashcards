@@ -5,6 +5,9 @@ os.environ["JWT_SECRET"] = "test-only-secret-" + "x" * 32
 os.environ["ARGON2_MEMORY_COST"] = "8192"
 os.environ["ARGON2_TIME_COST"] = "1"
 os.environ["LAB1_ROUTES"] = "true"  # тести ЛР1 ходять у вимірювальні маршрути
+os.environ["REDIS_URL"] = (
+    "redis://localhost:6390/15"  # окрема база Redis: FLUSHDB не чіпає робочий кеш
+)
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -22,6 +25,7 @@ from app.core.db import get_session
 from app.core.security import access_token, hash_password
 from app.main import app
 from app.models import Card, Deck
+from app.repositories.cache import redis
 
 # заголовки Authorization заповнює фікстура schema: токен містить id, а id видає тестова база
 ANN: dict[str, str] = {}
@@ -126,6 +130,8 @@ async def client(session: AsyncSession) -> AsyncIterator[AsyncClient]:
 
     # ключ — той самий об'єкт get_session, що його імпортують маршрути (app.core.db)
     app.dependency_overrides[get_session] = test_session
+    # кеш не відкочується разом із транзакцією тесту: чистимо, щоб тест не бачив сусіда
+    await redis.flushdb()
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
         yield c
     app.dependency_overrides.clear()

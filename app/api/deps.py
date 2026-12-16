@@ -10,6 +10,7 @@ from app.core.security import access_user_id
 from app.errors import PROBLEM_CONTENT
 from app.models import Role, User
 from app.repositories.attempt import AttemptRepo
+from app.repositories.cache import StatsCache
 from app.repositories.card import CardRepo
 from app.repositories.deck import DeckRepo
 from app.repositories.token import TokenRepo
@@ -26,15 +27,15 @@ PathId = Annotated[int, Path(ge=1, le=MAX_ID)]
 
 # усі сервіси запиту працюють в одній сесії, отже в одній транзакції
 async def get_decks(session: Session) -> DeckService:
-    return DeckService(DeckRepo(session))
+    return DeckService(DeckRepo(session), StatsCache())
 
 
 async def get_cards(session: Session) -> CardService:
-    return CardService(CardRepo(session))
+    return CardService(CardRepo(session), StatsCache())
 
 
 async def get_attempts(session: Session) -> AttemptService:
-    return AttemptService(AttemptRepo(session))
+    return AttemptService(AttemptRepo(session), StatsCache())
 
 
 async def get_auth(session: Session) -> AuthService:

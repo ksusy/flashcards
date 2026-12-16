@@ -1,0 +1,16 @@
+# GET /api/v1/stats для seed-ann (58 тис. спроб), кеш Redis; до кешу — profile_before.txt: p50=74.5 p95=96.4 мс, SQL=2
+$ uv run python -m scripts.bench --path /api/v1/stats --n 200 ...
+GET /api/v1/stats  n=200  коди=[200]
+  p50=11.8 мс  p95=14.2 мс  середнє=12.0 мс
+  SQL на запит: [1]
+$ docker compose exec redis redis-cli mget cache:stats:hits cache:stats:misses
+200
+1
+$ docker compose exec redis redis-cli ttl stats:v1:369
+58
+# запис скидає ключ: нова відповідь, потім читання
+POST /api/v1/attempts -> 201
+$ redis-cli exists stats:v1:369   # після запису
+0
+x-process-time: 67.1 x-sql-count: 2 
+x-process-time: 13.9 x-sql-count: 1 

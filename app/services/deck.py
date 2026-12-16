@@ -2,13 +2,15 @@ from typing import Any
 
 from app.core.errors import GoalExceeded
 from app.models import Deck
+from app.repositories.cache import StatsCache
 from app.repositories.deck import DeckRepo
 from app.schemas.deck import DeckCreate, DeckQuery, check_new_within_goal
 
 
 class DeckService:
-    def __init__(self, repo: DeckRepo) -> None:
+    def __init__(self, repo: DeckRepo, cache: StatsCache) -> None:
         self.repo = repo
+        self.cache = cache
 
     async def create(self, owner_id: int, data: DeckCreate) -> Deck:
         # дубль назви ловить унікальний індекс: перевірка перед записом мала б гонку
@@ -36,3 +38,5 @@ class DeckService:
 
     async def delete(self, deck_id: int, owner_id: int | None) -> None:
         await self.repo.delete(deck_id, owner_id)
+        if owner_id is not None:  # модерація (None) рідкісна: статистику власника оновить TTL
+            await self.cache.drop(owner_id)

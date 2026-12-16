@@ -1,0 +1,4 @@
+# навмисна поломка: прибрано cache.drop у AttemptService.create
+$ uv run pytest -q tests/e2e/test_cache.py
+E       assert (1, 1.0) == (2, 0.5)
+1 failed, 1 passed in 1.35s

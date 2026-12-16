@@ -1,6 +1,6 @@
 from typing import Any
 
-from sqlalchemy import Integer, func, select, tuple_
+from sqlalchemy import Float, Integer, func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -46,15 +46,15 @@ class AttemptRepo:
         items = await self.session.scalars(newest.limit(p.limit).offset(p.offset))
         return list(items), total or 0
 
-    async def stats(self, user_id: int) -> list[dict[str, object]]:
+    async def stats(self, user_id: int) -> list[dict[str, Any]]:
         # агрегат по всьому журналу користувача: десятки тисяч рядків — кандидат на кеш
         stmt = (
             select(
                 Deck.id.label("deck_id"),
                 Deck.title,
                 func.count(Attempt.id).label("answers"),
-                func.avg(Attempt.correct.cast(Integer)).label("accuracy"),
-                func.avg(Attempt.response_ms).label("avg_response_ms"),
+                func.avg(Attempt.correct.cast(Integer)).cast(Float).label("accuracy"),
+                func.avg(Attempt.response_ms).cast(Float).label("avg_response_ms"),
             )
             .join(Card, Card.id == Attempt.card_id)
             .join(Deck, Deck.id == Card.deck_id)

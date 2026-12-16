@@ -3,6 +3,7 @@ from typing import Any
 from app.core.errors import DeckArchived, NoCardSlots
 from app.models import Card, Deck
 from app.models.deck import CARD_SLOTS
+from app.repositories.cache import StatsCache
 from app.repositories.card import CardRepo
 from app.schemas.card import CardCreate, CardQuery
 
@@ -15,8 +16,9 @@ def ensure_active(deck: Deck) -> None:
 
 
 class CardService:
-    def __init__(self, repo: CardRepo) -> None:
+    def __init__(self, repo: CardRepo, cache: StatsCache) -> None:
         self.repo = repo
+        self.cache = cache
 
     async def create(self, deck: Deck, data: CardCreate) -> Card:
         ensure_active(deck)
@@ -38,3 +40,5 @@ class CardService:
 
     async def delete(self, card_id: int, owner_id: int | None) -> None:
         await self.repo.delete(card_id, owner_id)
+        if owner_id is not None:
+            await self.cache.drop(owner_id)
