@@ -110,7 +110,7 @@ app.include_router(attempts.stats_router, prefix="/api/v1")
 app.include_router(decks_v2.router, prefix="/api/v2")
 
 
-BAD_BODY = {"description": "тіло не розбирається або порожній PATCH", "content": PROBLEM_CONTENT}
+EMPTY_PATCH = {"description": "порожній PATCH: жодного поля", "content": PROBLEM_CONTENT}
 
 
 def openapi() -> dict[str, Any]:
@@ -125,12 +125,12 @@ def openapi() -> dict[str, Any]:
             servers=app.servers,
         )
         for operations in spec["paths"].values():
-            for operation in operations.values():
+            for method, operation in operations.items():
                 if "422" in operation["responses"]:
                     operation["responses"]["422"]["content"] = PROBLEM_CONTENT
-                if "requestBody" in operation:
-                    # тіло, що не розбирається (не JSON, битий UTF-8), фреймворк відхиляє з 400
-                    operation["responses"].setdefault("400", BAD_BODY)
+                if method == "patch":
+                    # 400 буває лише тут; тіло, що не розбирається, FastAPI відхиляє з 422
+                    operation["responses"].setdefault("400", EMPTY_PATCH)
         schemas = spec["components"]["schemas"]
         schemas.pop("HTTPValidationError"), schemas.pop("ValidationError")
         schemas["Problem"] = Problem.model_json_schema()

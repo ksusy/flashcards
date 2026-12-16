@@ -71,16 +71,27 @@ async def test_validation_lists_bad_fields(client: AsyncClient) -> None:
     r = await client.post(DECKS, json=bad, headers=ANN)
     assert r.status_code == 422 and r.headers["content-type"] == PROBLEM
     assert [e["loc"] for e in r.json()["errors"]] == [["body", "title"]]
+    assert {"type", "title", "detail"} <= r.json().keys()
     rule = await client.post(
         DECKS, json={"title": "x", "daily_goal": 5, "new_per_day": 9}, headers=ANN
     )
     assert rule.status_code == 422 and rule.json()["errors"][0]["type"] == "value_error"
 
 
+async def test_broken_json_body_is_422_problem(client: AsyncClient) -> None:
+    r = await client.post(
+        DECKS, content=b'{"title": ', headers={**ANN, "Content-Type": "application/json"}
+    )
+    assert r.status_code == 422 and r.headers["content-type"] == PROBLEM
+    assert {"type", "title", "detail"} <= r.json().keys()
+
+
 async def test_rule_409_carries_own_fields(client: AsyncClient) -> None:
     deck_id = await a_deck(client)
     dup = await client.post(DECKS, json={"title": "errors"}, headers=ANN)
+    assert dup.status_code == 409 and dup.headers["content-type"] == PROBLEM
     assert dup.json()["type"].endswith("/duplicate") and dup.json()["field"] == "title"
+    assert dup.json()["title"] and dup.json()["detail"]
     await client.patch(f"{DECKS}/{deck_id}", json={"archived": True}, headers=ANN)
     card = {"front": "q", "back": "a"}
     archived = await client.post(f"{DECKS}/{deck_id}/cards", json=card, headers=ANN)

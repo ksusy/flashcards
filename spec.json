@@ -1827,16 +1827,6 @@
             },
             "description": "Successful Response"
           },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "тіло не розбирається або порожній PATCH"
-          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -1977,16 +1967,6 @@
           "204": {
             "description": "Successful Response"
           },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "тіло не розбирається або порожній PATCH"
-          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -2066,16 +2046,6 @@
             },
             "description": "Successful Response"
           },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "тіло не розбирається або порожній PATCH"
-          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -2128,16 +2098,6 @@
             },
             "description": "Successful Response"
           },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "тіло не розбирається або порожній PATCH"
-          },
           "409": {
             "content": {
               "application/problem+json": {
@@ -2189,16 +2149,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "тіло не розбирається або порожній PATCH"
           },
           "401": {
             "content": {
@@ -2812,16 +2762,6 @@
             },
             "description": "Successful Response"
           },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "тіло не розбирається або порожній PATCH"
-          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -3260,16 +3200,6 @@
             },
             "description": "Successful Response"
           },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "тіло не розбирається або порожній PATCH"
-          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -3369,16 +3299,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "тіло не розбирається або порожній PATCH"
           },
           "401": {
             "content": {
@@ -3739,16 +3659,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "тіло не розбирається або порожній PATCH"
           },
           "401": {
             "content": {
