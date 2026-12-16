@@ -19,7 +19,9 @@ async def sunset(request: Request, response: Response, user: CurrentUser) -> Non
     successor = request.url.path.replace("/api/v1/", "/api/v2/", 1)
     if datetime.now(UTC) >= settings.v1_decks_sunset:
         date = settings.v1_decks_sunset.date()
-        raise Gone(f"/api/v1/decks вимкнено {date}; перейдіть на v2", successor=successor)
+        raise Gone(
+            f"/api/v1/decks вимкнено {date}; перейдіть на v2", successor=successor, docs="/docs"
+        )
     response.headers["Deprecation"] = "true"
     response.headers["Sunset"] = format_datetime(settings.v1_decks_sunset, usegmt=True)
     response.headers["Link"] = f'<{successor}>; rel="successor-version"'
