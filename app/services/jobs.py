@@ -43,7 +43,8 @@ async def finish(
 ) -> str:
     async with sessions() as s, s.begin():
         job = await JobRepo(s).lock(job_id)
-        assert job is not None
+        if job is None:  # колоду видалено разом із задачею під час генерації
+            return "missing"
         if job.state != "done":
             for name, value in {**fields, "finished_at": func.now()}.items():
                 setattr(job, name, value)
@@ -87,12 +88,13 @@ async def save_cards(
     # результат фіксується в базі разом із картками — одна транзакція, до будь-якої дії назовні
     try:
         async with sessions() as s, s.begin():
+            # спершу рядок задачі: колода могла зникнути разом із задачею під час генерації
+            if (locked := await JobRepo(s).lock(job.id)) is None:
+                return "missing"
             cards = CardRepo(s)
             ids = await cards.add_many(job.deck_id, list(dict(pairs).items()))
             if ids and not await cards.take_slot(job.deck_id, len(ids)):
                 raise NoCardSlots(f"у колоді немає {len(ids)} вільних місць")
-            locked = await JobRepo(s).lock(job.id)
-            assert locked is not None
             locked.state, locked.finished_at = "done", func.now()
             locked.result = {"created": len(ids), "card_ids": ids}
             return "done"

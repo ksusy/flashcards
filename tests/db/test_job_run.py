@@ -3,6 +3,7 @@ from collections.abc import AsyncIterator
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy import text as text_
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.clients.generator import CardDraft, StubGenerator
@@ -84,3 +85,21 @@ async def test_transient_error_retries_then_fails(job: tuple[Sessions, uuid.UUID
             await run_job(sessions, job_id, Flaky())
     assert await run_job(sessions, job_id, Flaky()) == "failed"
     assert await state(sessions, job_id) == ("failed", MAX_ATTEMPTS, 0)
+
+
+class DeletesDeck:
+    # власник видаляє колоду, поки модель генерує картки
+    def __init__(self, engine: AsyncEngine) -> None:
+        self.engine = engine
+
+    async def generate(self, text: str, limit: int) -> list[CardDraft]:
+        async with self.engine.begin() as conn:
+            await conn.execute(text_("delete from decks where title = 'job'"))
+        return [CardDraft(front="q", back="a")]
+
+
+async def test_deck_deleted_during_generation(
+    job: tuple[Sessions, uuid.UUID], engine: AsyncEngine
+) -> None:
+    sessions, job_id = job
+    assert await run_job(sessions, job_id, DeletesDeck(engine)) == "missing"
