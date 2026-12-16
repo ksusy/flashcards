@@ -3300,16 +3300,6 @@
             },
             "description": "Successful Response"
           },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "тіло не розбирається або порожній PATCH"
-          },
           "401": {
             "content": {
               "application/problem+json": {
