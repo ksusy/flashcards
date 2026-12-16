@@ -15,8 +15,6 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     # /metrics лише з Authorization: Bearer <METRICS_TOKEN>; порожній — маршрут вимкнено (404)
     metrics_token: SecretStr = SecretStr("")
-    # пауза між зняттям готовності й закриттям пулу: хвіст запитів дотягується без 5xx
-    shutdown_grace: float = 2.0
     # секрет підпису JWT: у .env.example лише ім'я, значення генерує make (32 випадкові байти)
     jwt_secret: SecretStr = Field(min_length=32)
     # Argon2id: ~124 мс на перевірку на машині вимірювання (scripts/argon2_calibrate.py)

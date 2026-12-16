@@ -1,6 +1,7 @@
 import io
 import json
 import logging
+import signal
 from collections.abc import Iterator
 from typing import Any
 
@@ -9,7 +10,7 @@ import structlog
 from httpx import AsyncClient
 
 from app.api import system
-from app.main import app
+from app.main import app, unready_on_sigterm
 from tests.conftest import ANN, PASSWORD
 
 METRICS = {"Authorization": "Bearer test-metrics-token"}
@@ -91,3 +92,18 @@ async def test_livez_without_dependencies_and_readyz_reports_db(
     finally:
         app.state.ready = False
     assert (await client.get("/readyz")).json()["checks"] == {"app": "not_ready"}
+
+
+def test_sigterm_drops_readiness_before_uvicorn_handler() -> None:
+    seen: list[bool] = []
+    old = signal.signal(signal.SIGTERM, lambda *_: seen.append(app.state.ready))
+    app.state.ready = True
+    try:
+        unready_on_sigterm(app)
+        handler = signal.getsignal(signal.SIGTERM)
+        assert callable(handler)
+        handler(signal.SIGTERM, None)
+        assert seen == [False]  # обробник uvicorn викликано вже після зняття прапорця
+    finally:
+        signal.signal(signal.SIGTERM, old)
+        app.state.ready = False

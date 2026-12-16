@@ -23,4 +23,5 @@ USER 10001
 
 EXPOSE 8000
 # 0.0.0.0: інакше uvicorn слухає лише інтерфейс усередині контейнера
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# lame duck 2 с: після SIGTERM ще приймаємо, поки балансувальник бачить 503 на /readyz; далі до 5 с на хвіст
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-lame-duck", "2", "--timeout-graceful-shutdown", "5"]

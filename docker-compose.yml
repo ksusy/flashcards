@@ -30,6 +30,8 @@ services:
   # застосунок з образу (профіль app): docker compose --profile app up --build
   api:
     profiles: ["app"]
+    # tini як PID 1: без нього PID 1 ігнорує повторний SIGTERM від uvicorn і docker добиває SIGKILL (137)
+    init: true
     build: .
     image: flashcards:${TAG:-dev}
     environment: &app_env
@@ -54,6 +56,7 @@ services:
 
   worker:
     profiles: ["app"]
+    init: true
     image: flashcards:${TAG:-dev}
     command: ["dramatiq", "app.worker", "--processes", "1", "--threads", "2"]
     environment: *app_env

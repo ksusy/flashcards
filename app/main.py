@@ -1,10 +1,13 @@
 import asyncio
 import re
 import secrets
+import signal
+import threading
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from http import HTTPStatus
+from types import FrameType
 from typing import Any
 
 import structlog
@@ -51,6 +54,20 @@ async def watchdog(threshold: float, interval: float = 0.05) -> None:
             log.warning("event_loop_blocked", lag_ms=round(lag * 1000))
 
 
+def unready_on_sigterm(app: FastAPI) -> None:
+    # uvicorn закриває сокет ще до зупинки lifespan: готовність знімаємо вже на сигнал
+    if threading.current_thread() is not threading.main_thread():
+        return  # TestClient крутить lifespan в іншому потоці, де сигнали недоступні
+    prev = signal.getsignal(signal.SIGTERM)
+
+    def handler(sig: int, frame: FrameType | None) -> None:
+        app.state.ready = False
+        if callable(prev):
+            prev(sig, frame)
+
+    signal.signal(signal.SIGTERM, handler)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     url = make_url(settings.database_url).render_as_string(hide_password=True)
@@ -60,10 +77,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # прогрів пулу до готовності: інакше перші запити після розгортання чекають на з'єднання
     log.info("pool_warmed", db_ok=await ping())
     app.state.ready = True
+    unready_on_sigterm(app)
     yield
-    # обернений порядок: зняти готовність, дати хвосту запитів дотягнутись, лише потім закрити пул
+    # хвіст запитів уже дотягнувся в lame duck uvicorn (Dockerfile); лишилось закрити пул
     app.state.ready = False
-    await asyncio.sleep(settings.shutdown_grace)
     task.cancel()
     await engine.dispose()
     log.info("app_stop")
