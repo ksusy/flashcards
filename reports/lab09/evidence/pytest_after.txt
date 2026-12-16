@@ -1,0 +1,16 @@
+$ uv run pytest -q   # після змін ЛР9
+208 passed in 14.87s
+
+$ uv run pytest -v tests/e2e/test_cache.py tests/e2e/test_cursor.py tests/e2e/test_jobs.py tests/db/test_job_run.py
+tests/e2e/test_cache.py::test_stats_cached_then_invalidated_by_new_answer PASSED
+tests/e2e/test_cache.py::test_stats_are_personal PASSED
+tests/e2e/test_cursor.py::test_cursor_walk_returns_every_attempt_once PASSED
+tests/e2e/test_cursor.py::test_bad_cursor_and_cursor_with_offset_are_422 PASSED
+tests/e2e/test_jobs.py::test_generate_is_accepted_with_location PASSED
+tests/e2e/test_jobs.py::test_same_key_gives_one_job_and_one_message PASSED
+tests/e2e/test_jobs.py::test_key_must_be_uuid PASSED
+tests/db/test_job_run.py::test_rerun_of_done_job_creates_nothing PASSED
+tests/db/test_job_run.py::test_bad_material_fails_with_text PASSED
+tests/db/test_job_run.py::test_transient_error_retries_then_fails PASSED
+tests/db/test_job_run.py::test_deck_deleted_during_generation PASSED
+============================= 11 passed in 2.44s ==============================
