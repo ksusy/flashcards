@@ -1,0 +1,7 @@
+## «нова машина»: git clone -b lab-10 у порожню теку, лише кроки README (розділ «Образ»), образ f372ba9
+make up                                        -> створено .env (JWT_SECRET), db і redis Healthy
+docker compose --profile app build             -> Image flashcards:f372ba9 Built
+docker compose --profile app run --rm migrate  -> Running upgrade b75f37dbd03d -> 6b12680ad4a6, jobs
+docker compose --profile app up -d api worker  -> fc-api-1 Healthy
+/livez 200, /docs 200, /readyz 200 {"db":"ok","redis":"ok"}
+від clone до /readyz 200: 86 с. Питань до автора не виникло; README не покриває: публічну адресу (потрібен акаунт).

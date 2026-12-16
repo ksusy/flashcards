@@ -12,6 +12,7 @@
 | 7 | lab-07 | виконано, чекає захисту й merge |
 | 8 | lab-08 | виконано, чекає захисту й merge |
 | 9 | lab-09 | виконано, чекає захисту й merge |
+| 10 | lab-10 | виконано, крім публічної адреси (потрібен акаунт); чекає захисту |
 
 ## ЛР1
 - Що зупиняло: розкид /async 26 % у першій серії (фонові процеси на ноутбуці: інсталятор оновлення VS Code,
@@ -141,3 +142,15 @@
   - EXPLAIN до/після;
   - `GET /api/v1/jobs/{id}` у стані done.
 - Далі: ЛР10.
+
+## ЛР10
+- Що зупиняло: контейнер після SIGTERM завершувався кодом 137; причина — uvicorn закриває сокет до lifespan, пауза
+  в lifespan була марна, а PID 1 добивався SIGKILL. Виправлено: SIGTERM знімає готовність, lame duck 2 с, `init: true`.
+- Що лишилось тобі:
+  - публічна адреса: будь-який хостинг з Docker (Render, Fly.io, Railway): керовані PostgreSQL і Redis; сервіс з
+    Dockerfile, порт 8000, health check `/livez`; змінні з README; pre-deploy `alembic upgrade head`; окремий
+    процес-робітник `dramatiq app.worker --processes 1 --threads 2`; тег образу — хеш коміту. Посилання — у звіт, пункт 1;
+  - знімок панелі Grafana: `docker compose --profile obs up -d`, http://localhost:3000, дашборд Flashcards
+    (потрібен METRICS_TOKEN у .env; make його не генерує — вписати будь-який рядок);
+  - здати звіт у KSU Online.
+- Скріншоти: панель Grafana з чотирма сигналами; /docs за публічною адресою.

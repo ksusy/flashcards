@@ -1,0 +1,4 @@
+$ alembic downgrade -1 && alembic upgrade head
+INFO  [alembic.runtime.migration] Running downgrade 6b12680ad4a6 -> b75f37dbd03d, jobs
+INFO  [alembic.runtime.migration] Running upgrade b75f37dbd03d -> 6b12680ad4a6, jobs
+6b12680ad4a6 (head)
