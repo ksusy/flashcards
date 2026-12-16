@@ -1,4 +1,4 @@
-$ docker run --rm flashcards:43e9be7 ls -a /app
+$ docker run --rm flashcards:80372c5 ls -a /app
 .
 ..
 alembic.ini
@@ -7,31 +7,68 @@ migrations
 pyproject.toml
 uv.lock
 
-$ docker run --rm flashcards:43e9be7 id
+$ docker run --rm flashcards:80372c5 id
 uid=10001(app) gid=10001(app) groups=10001(app)
 
-$ docker run --rm -e DATABASE_URL= flashcards:43e9be7   # порожня обов'язкова змінна
+$ docker run --rm -e DATABASE_URL= flashcards:80372c5   # порожня обов'язкова змінна
 pydantic_core._pydantic_core.ValidationError: 3 validation errors for Settings
 app_name
   Field required [type=missing]
 database_url
   String should have at least 1 character [type=string_too_short]
-    For further information visit https://errors.pydantic.dev/2.14/v/string_too_short
 jwt_secret
   Field required [type=missing]
-(з docker run разом: 3663 мс)
+(від старту uvicorn у контейнері до виходу з помилкою: 3034 мс; разом із запуском контейнера docker: 4543 мс)
 
-$ docker history --no-trunc flashcards:43e9be7 | grep -i -c secret
+$ docker history --no-trunc flashcards:80372c5 | grep -i -c secret
 0
+
 # після правки одного рядка в app/docs.py
-$ docker build --progress=plain -t flashcards:rebuild .   (кроки й стан шару)
-[stage-0 1/9] FROM docker.io/library/python:3.14.0-slim-trixie@sha256:0a   DONE 0.0s
-[stage-0 2/9] COPY --from=ghcr.io/astral-sh/uv:0.9.5 /uv /usr/local/bin/   CACHED
-[stage-0 3/9] WORKDIR /app                                                 CACHED
-[stage-0 4/9] COPY pyproject.toml uv.lock ./                               CACHED
-[stage-0 5/9] RUN uv sync --frozen --no-dev --no-install-project           CACHED
-[stage-0 6/9] COPY alembic.ini ./                                          CACHED
-[stage-0 7/9] COPY migrations ./migrations                                 CACHED
-[stage-0 8/9] COPY app ./app                                               DONE 0.1s
-[stage-0 9/9] RUN useradd --uid 10001 --no-create-home --shell /usr/sbin   DONE 0.4s
-усього: 2614 мс
+$ docker build --progress=plain -t flashcards:rebuild .
+[stage-0 1/9] FROM docker.io/library/python:3.14.0-slim-trixie@sha256:0aecac02dc [stage-0 2/9] COPY --from=ghcr.io/astral-sh/uv:0.9.5 /uv /usr/local/bin/uv  CACHED
+ [stage-0 4/9] COPY pyproject.toml uv.lock ./  CACHED
+ [stage-0 5/9] RUN uv sync --frozen --no-dev --no-install-project  CACHED
+ [stage-0 7/9] COPY alembic.ini ./  CACHED
+ [stage-0 3/9] WORKDIR /app  CACHED
+ [stage-0 6/9] RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin  CACHED
+ [stage-0 8/9] COPY migrations ./migrations  CACHED
+ [stage-0 9/9] COPY app ./app
+усього: 2715 мс
+
+$ cat .dockerignore
+# у образ — лише код застосунку й міграції; історія Git і секрети не потрапляють ніколи
+.git
+.gitignore
+.env
+.env.*
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+.hypothesis
+.schemathesis
+schemathesis-report
+tests
+reports
+docs
+measurements
+examples
+gen
+scripts
+spec.json
+openapi-client.yml
+docker-compose.yml
+Dockerfile
+Makefile
+README.md
+ops
+*.log
+
+# чому падіння без змінної не вкладається в 0,5 с: вимір усередині того самого образу
+$ docker run --rm flashcards:80372c5 sh -c '…python -c "import app.core.config"…; …python -c pass…; …uvicorn --help…'
+config_only 1253
+bare_python 30
+uvicorn_help 1073

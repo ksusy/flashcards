@@ -1,16 +1,14 @@
 ## база працює
-{"status":"ok"}  -> 200 за 0.043733 с
-{"status":"ok","checks":{"db":"ok","redis":"ok"}}  -> 200 за 0.017662 с
-## docker stop flashcards-db-1 о 20:11:53Z
-{"status":"ok"}  -> 200 за 0.043336 с
-{"status":"ok","checks":{"db":"ok","redis":"ok"}}  -> 200 за 0.010237 с
-{"status":"ok"}  -> 200 за 0.012601 с
-{"type":"https://flashcards.example/problems/unavailable","title":"Сервіс тимчасово недоступний","status":503,"detail":"залежність не відповідає","instance":"urn:flashcards:case:15362d2ced3f","checks":{"db":"down","redis":"ok"}}  -> 503 за 1.014725 с
-{"status":"ok"}  -> 200 за 0.012668 с
-{"type":"https://flashcards.example/problems/unavailable","title":"Сервіс тимчасово недоступний","status":503,"detail":"залежність не відповідає","instance":"urn:flashcards:case:7494a7c99ae1","checks":{"db":"down","redis":"ok"}}  -> 503 за 1.013210 с
-## стан контейнерів через 30 с із зупиненою базою
-flashcards-api-1 Up 2 minutes (healthy)
-flashcards-db-1 Exited (0) 33 seconds ago
-api RestartCount=0
-## база знову піднята
-{"status":"ok","checks":{"db":"ok","redis":"ok"}}  -> 200 за 0.032928 с
+{"status":"ok"}  -> 200 за 0.009672 с
+{"status":"ok","checks":{"db":"ok","redis":"ok"}}  -> 200 за 0.024111 с
+## docker stop flashcards-db-1 о 00:10:49Z
+{"status":"ok"}  -> 200 за 0.008306 с
+{"status":"ok","checks":{"db":"ok","redis":"ok"}}  -> 200 за 0.008437 с
+{"status":"ok"}  -> 200 за 0.009973 с
+{"type":"https://flashcards.example/problems/unavailable","title":"Сервіс тимчасово недоступний","status":503,"detail":"залежність не відповідає","instance":"urn:flashcards:case:460367d0c7b0","checks":{"db":"down","redis":"ok"}}  -> 503 за 1.012629 с
+{"status":"ok"}  -> 200 за 0.010271 с
+{"type":"https://flashcards.example/problems/unavailable","title":"Сервіс тимчасово недоступний","status":503,"detail":"залежність не відповідає","instance":"urn:flashcards:case:bcf0ce4db35d","checks":{"db":"down","redis":"ok"}}  -> 503 за 1.011169 с
+## стан api через 30 с із зупиненою базою
+flashcards-api-1 Up About a minute (healthy)
+RestartCount=0 restart_policy=no
+## docker start db: /readyz знову 200 через 3.6 с (контейнер бази стартує + кеш перевірки 3 с)
