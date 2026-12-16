@@ -24,9 +24,16 @@ make run
 | REDIS_URL | черга генерації й кеш статистики |
 | METRICS_TOKEN | токен для /metrics; порожній — /metrics вимкнено |
 | LOG_LEVEL | рівень журналу, INFO |
+| DB_ECHO | `true` — кожен SQL у журнал (лише для розробки й вимірювань) |
+| ARGON2_MEMORY_COST, ARGON2_TIME_COST | параметри хешування паролів (~120 мс на перевірку); тести ставлять менші |
+| ERRORS_BASE_URI | початок поля `type` у тілі помилки |
+| V1_DECKS_SUNSET | дата вимкнення `/api/v1/decks`; після неї — 410 |
+
+Лише для `docker compose`: `TAG` — тег образу (хеш коміту), `API_PORT` (8080), `DB_PORT`, `REDIS_PORT`,
+`PROMETHEUS_PORT`, `GRAFANA_PORT` — порти на машині, `POSTGRES_PASSWORD` — пароль бази в контейнері.
 
 ## Образ
-`docker compose --profile app build`, потім `docker compose --profile app run --rm migrate`
+Спершу `make up` (створює `.env` із `JWT_SECRET`, без нього compose не стартує). Далі `docker compose --profile app build`, потім `docker compose --profile app run --rm migrate`
 і `docker compose --profile app up -d api worker` — API на :8080. Тег — хеш коміту: `TAG=$(git rev-parse --short HEAD)`.
 
 ## Публічне розгортання (безкоштовно, Render)
@@ -36,5 +43,5 @@ Dockerfile, PostgreSQL і Key Value (Redis) на безкоштовних пла
 Безкоштовний сервіс засинає після 15 хв без запитів (перший запит — близько хвилини), база живе 30 днів.
 
 ## Якщо сервіс віддає 500
-У тілі відповіді є `request_id` («Випадок <id>»). `docker compose logs api | grep <id>` дає всі записи цього
+У тілі відповіді є ідентифікатор випадку (`detail`: «Випадок <id>», він же в `instance` і в заголовку X-Request-ID). `docker compose logs api | grep <id>` дає всі записи цього
 запиту; запис `unhandled_exception` рівня error містить трасування. Далі — [docs/runbook.md](docs/runbook.md).

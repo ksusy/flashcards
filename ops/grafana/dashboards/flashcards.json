@@ -64,8 +64,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (route) (rate(http_requests_total[1m]))",
-          "legendFormat": "{{route}}"
+          "expr": "sum by (path) (rate(http_requests_total[1m]))",
+          "legendFormat": "{{path}}"
         }
       ]
     },

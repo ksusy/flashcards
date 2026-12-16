@@ -240,4 +240,4 @@ async def on_crash(request: Request, exc: Exception) -> JSONResponse:
     cid = case_id(request)
     # request_id явно: observe уже відкотив контекст, коли сюди дійшов виняток
     log.error("unhandled_exception", request_id=cid, path=request.url.path, exc_info=exc)
-    return app_error(request, AppError(f"Випадок {cid}", request_id=cid))
+    return app_error(request, AppError(f"Випадок {cid}"))

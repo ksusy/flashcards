@@ -97,8 +97,10 @@ async def test_crash_is_500_without_traceback(
     app.add_api_route("/boom-test", boom)
     try:
         r = await unsafe.get("/boom-test", headers={"X-Request-ID": "crash-1"})
+        own_id = await unsafe.get("/boom-test")  # ідентифікатор генерує сервер: 12 знаків
     finally:
         app.router.routes.pop()
+    assert len(own_id.content) < 200  # ЛР10: коротке тіло без технічних подробиць
     assert r.status_code == 500 and r.headers["content-type"] == PROBLEM
     assert "Traceback" not in r.text and "секретна" not in r.text and "ZeroDivision" not in r.text
     assert r.json()["instance"] == "urn:flashcards:case:crash-1"

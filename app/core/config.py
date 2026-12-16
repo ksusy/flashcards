@@ -5,9 +5,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    # .env.example дає безпечні значення для розробки, .env перекриває їх локально
+    # лише .env: значення з .env.example стали б тихим дефолтом для обов'язкових полів
     # hide_input_in_errors: закороткий секрет не потрапить у текст помилки й журнал
-    model_config = SettingsConfigDict(env_file=(".env.example", ".env"), hide_input_in_errors=True)
+    model_config = SettingsConfigDict(env_file=".env", hide_input_in_errors=True)
 
     app_name: str = Field(min_length=1)  # обов'язкове: без нього застосунок не стартує
     database_url: str = Field(min_length=1)
@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     metrics_token: SecretStr = SecretStr("")
     # секрет підпису JWT: у .env.example лише ім'я, значення генерує make (32 випадкові байти)
     jwt_secret: SecretStr = Field(min_length=32)
-    # Argon2id: ~124 мс на перевірку на машині вимірювання (scripts/argon2_calibrate.py)
+    # Argon2id: ~120 мс на перевірку на машині вимірювання (scripts/argon2_calibrate.py)
     argon2_memory_cost: int = 47104  # KiB
     argon2_time_cost: int = 2
     # базова адреса типів помилок — властивість розгортання, класи винятків знають лише хвіст

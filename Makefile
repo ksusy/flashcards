@@ -4,9 +4,10 @@
 up: .env
 	docker compose up -d --wait db redis
 
-# секрет генерується локально при першому запуску й у git не потрапляє (.env у .gitignore)
+# .env = .env.example без секрету + секрет, згенерований локально; у git не потрапляє (.gitignore)
 .env:
-	uv run python -c "import secrets; print('JWT_SECRET=' + secrets.token_hex(32))" > .env
+	grep -v '^JWT_SECRET=' .env.example > .env
+	uv run python -c "import secrets; print('JWT_SECRET=' + secrets.token_hex(32))" >> .env
 
 migrate: up
 	uv run alembic upgrade head

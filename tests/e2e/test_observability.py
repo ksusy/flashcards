@@ -1,7 +1,9 @@
+import asyncio
 import io
 import json
 import logging
 import signal
+import time
 from collections.abc import Iterator
 from typing import Any
 
@@ -11,6 +13,7 @@ from httpx import AsyncClient
 
 from app.api import system
 from app.main import app, unready_on_sigterm
+from app.repositories.cache import redis
 from tests.conftest import ANN, PASSWORD
 
 METRICS = {"Authorization": "Bearer test-metrics-token"}
@@ -72,7 +75,7 @@ async def test_metrics_use_route_template_and_are_closed(client: AsyncClient) ->
         await client.get(f"/api/v1/decks/{deck_id}", headers=ANN)
     assert (await client.get("/metrics")).status_code == 404
     body = (await client.get("/metrics", headers=METRICS)).text
-    assert 'route="/api/v1/decks/{deck_id}"' in body and 'route="/api/v1/decks/101"' not in body
+    assert 'path="/api/v1/decks/{deck_id}"' in body and 'path="/api/v1/decks/101"' not in body
     assert "db_pool_checked_out" in body and "http_request_duration_seconds_bucket" in body
 
 
@@ -92,6 +95,29 @@ async def test_livez_without_dependencies_and_readyz_reports_db(
     finally:
         app.state.ready = False
     assert (await client.get("/readyz")).json()["checks"] == {"app": "not_ready"}
+
+
+async def test_readyz_checks_run_in_parallel(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def slow_db() -> bool:
+        await asyncio.sleep(0.8)
+        return True
+
+    async def slow_redis() -> bool:
+        await asyncio.sleep(0.8)
+        return True
+
+    monkeypatch.setattr(system, "ping", slow_db)
+    monkeypatch.setattr(redis, "ping", slow_redis)
+    monkeypatch.setattr(system, "_checks", (0.0, {}))
+    app.state.ready = True
+    try:
+        start = time.perf_counter()
+        assert (await client.get("/readyz")).status_code == 200
+        assert time.perf_counter() - start < 1.2  # послідовно було б 1,6 с
+    finally:
+        app.state.ready = False
 
 
 def test_sigterm_drops_readiness_before_uvicorn_handler() -> None:

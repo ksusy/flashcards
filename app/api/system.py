@@ -30,6 +30,10 @@ class Health(BaseModel):
     status: str
 
 
+class Ready(Health):
+    checks: dict[str, str]
+
+
 class Waited(BaseModel):
     waited: float
 
@@ -66,25 +70,23 @@ async def probe(check: Awaitable[object]) -> str:
 async def dependency_checks() -> dict[str, str]:
     global _checks
     if time.monotonic() - _checks[0] > CHECKS_TTL:
-        db_ok = await ping()
-        _checks = (
-            time.monotonic(),
-            {"db": "ok" if db_ok else "down", "redis": await probe(redis.ping())},
-        )
+        # паралельно: обидві межі по 1 с не складаються
+        db_ok, redis_state = await asyncio.gather(ping(), probe(redis.ping()))
+        _checks = (time.monotonic(), {"db": "ok" if db_ok else "down", "redis": redis_state})
     return _checks[1]
 
 
 @router.get(
     "/readyz", responses={503: {"description": "не готовий: старт, зупинка або залежність"}}
 )
-async def readyz(request: Request) -> dict[str, object]:
+async def readyz(request: Request) -> Ready:
     # прапорець першим: під час прогріву й зупинки трафік не потрібен, хоч база й жива
     if not getattr(request.app.state, "ready", False):
         raise Unavailable("сервіс стартує або зупиняється", checks={"app": "not_ready"})
     checks = await dependency_checks()
     if "down" in checks.values():
         raise Unavailable("залежність не відповідає", checks=checks)
-    return {"status": "ok", "checks": checks}
+    return Ready(status="ok", checks=checks)
 
 
 async def metrics_allowed(authorization: Annotated[str, Header()] = "") -> None:
