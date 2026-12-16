@@ -14,6 +14,8 @@ class Attempt(Base):
         CheckConstraint("response_ms >= 0", name="ck_attempts_response_ms_nonneg"),
         # журнал спроб користувача, новіші спершу: найчастіший запит GET /attempts
         Index("ix_attempts_user_answered", "user_id", "answered_at", "id"),
+        # рівність за карткою першою, далі порядок журналу: фільтр card_id і каскад ON DELETE з cards
+        Index("ix_attempts_card_answered", "card_id", "answered_at", "id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
