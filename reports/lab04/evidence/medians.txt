@@ -1,0 +1,20 @@
+$ uv run python medians.py   # перерахунок із n_plus_one.txt і durations.txt (скрипт у протоколі нижче)
+N+1 до: n=20 медіана=105.95 мс
+N+1 після: n=20 медіана=20.65 мс
+наскрізні: n=30 медіана=0.03 s мін=0.0 макс=0.15
+репозиторій: 0.05 s
+
+# medians.py
+import re, statistics, sys
+from pathlib import Path
+E = Path("reports/lab04/evidence")
+n1 = (E / "n_plus_one.txt").read_text(encoding="utf-8")
+for name, line in zip(("до", "після"), re.findall(r"X-Process-Time, мс \(20 запитів\): (.*)", n1)):
+    xs = [float(x) for x in line.split()]
+    print(f"N+1 {name}: n={len(xs)} медіана={statistics.median(xs):.2f} мс")
+d = (E / "durations.txt").read_text(encoding="utf-8")
+rows = re.findall(r"([\d.]+)s call\s+(\S+)", d)
+e2e = [float(t) for t, n in rows if "test_repositories" not in n]
+repo = [float(t) for t, n in rows if "test_repositories" in n]
+print(f"наскрізні: n={len(e2e)} медіана={statistics.median(e2e):.2f} s мін={min(e2e)} макс={max(e2e)}")
+print(f"репозиторій: {repo[0]} s")

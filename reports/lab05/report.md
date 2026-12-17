@@ -1,12 +1,13 @@
-# Звіт до ЛР5. Автентифікація й авторизація
+# Звіт до ЛР5. Реєстрація, вхід, токени доступу та перевірка прав
 
 - Дисципліна: ОК 24. Технології серверного програмування та API
-- Робота: лабораторна робота 5. Автентифікація, токени, ролі й перевірка доступу до об'єкта
+- Робота: лабораторна робота 5. Реєстрація, вхід, токени доступу та перевірка прав
 - Предметна область: сервіс карток для вивчення — User, Deck, Card, StudyAttempt.
-- Гілка: `lab-05` (у методичці — `lab-05-auth`; назва за правилом репозиторію). Запит на злиття:
-  _створюється після публікації репозиторію на GitHub_.
-- Запуск з чистого клону: `uv sync`, `make run`. `make` при першому запуску створює `.env` з випадковим
-  `JWT_SECRET` (32 байти, 64 hex-символи); `.env` у `.gitignore`, у `.env.example` лише ім'я змінної.
+- Репозиторій: https://github.com/ksusy/flashcards, гілка
+  [`lab-05`](https://github.com/ksusy/flashcards/tree/lab-05) (у методичці — `lab-05-auth`; назва за правилом
+  репозиторію). Зміни цієї роботи: https://github.com/ksusy/flashcards/compare/lab-04...lab-05.
+- Запуск з чистого клону: `uv sync`, `make run`. Ціль `.env` у Makefile при першому запуску створює `.env` з
+  випадковим `JWT_SECRET` (32 байти, 64 hex-символи); `.env` у `.gitignore`, у `.env.example` лише ім'я змінної.
 
 Ролі предметної області:
 
@@ -16,47 +17,59 @@
 | `moderator` (працівник) | читає всі колоди, картки й спроби (модерація вмісту), змінює лише свої |
 | `admin` | те саме, що moderator, плюс `/admin`: вилучає будь-яку колоду чи картку |
 
+Умови вимірювань. Робоча база `flashcards` уже має схему ЛР10, тому всі протоколи цього звіту знято на
+тимчасовій базі `flashcards_l5` у тому самому контейнері PostgreSQL (`DATABASE_URL=…/flashcards_l5`, міграції
+гілки `lab-05`). Сервер: `uv run uvicorn app.main:app --port 8000 > srv8000.log 2>&1` — `srv8000.log` у
+протоколах означає саме цей журнал. Команди `psql` ідуть через `docker exec flashcards-db-1`, бо `docker compose`
+з робочої копії в іншому каталозі шукав би інший проєкт. Ноутбук той самий, що в ЛР1
+([measurements/env.txt](../../measurements/env.txt): AMD Ryzen 7 5825U).
+
 ## 1. Коміти
 
 | Коміт | Що |
 |---|---|
-| `b65848f` | чекліст, залежності argon2-cffi, pyjwt, python-multipart |
-| `db0bec7` | `JWT_SECRET` і параметри Argon2 у Settings, `.env` генерує make, калібрування |
-| `06bff33` | модель акаунта й `refresh_tokens`, третя міграція |
-| `ee8895b` | Argon2id і JWT, `/auth/register`, `/auth/token`, `/auth/me`, залежність «хто ти» |
-| `10ea407` | вимір часу входу **до** хеша-пустушки |
-| `37ff0e9` | хеш-пустушка, вимір **після** |
-| `315da97` | `/auth/refresh` з одноразовим обміном і скасуванням родини, `/auth/logout` |
-| `ebfa438` | ролі, фабрика `require_role`, `/admin` закритий на рівні роутера |
-| `51c94d7` | перехресні тести |
-| `eaac8ee` | маскування пароля у відповіді 422 |
-| `b733fa0` | контракт: рядки `/auth`, правила 401/403/404, звірка з OpenAPI 21/21 |
-| `5268ea9` | рев'ю: тест, що реєстрація не приймає `role`, `is_active`, `id` |
+| [`b65848f`](https://github.com/ksusy/flashcards/commit/b65848f) | чекліст, залежності argon2-cffi, pyjwt, python-multipart |
+| [`db0bec7`](https://github.com/ksusy/flashcards/commit/db0bec7) | `JWT_SECRET` і параметри Argon2 у Settings, `.env` генерує make, калібрування |
+| [`06bff33`](https://github.com/ksusy/flashcards/commit/06bff33) | модель акаунта й `refresh_tokens`, третя міграція |
+| [`ee8895b`](https://github.com/ksusy/flashcards/commit/ee8895b) | Argon2id і JWT, `/auth/register`, `/auth/token`, `/auth/me`, залежність «хто ти» |
+| [`10ea407`](https://github.com/ksusy/flashcards/commit/10ea407) | вимір часу входу **до** хеша-пустушки |
+| [`37ff0e9`](https://github.com/ksusy/flashcards/commit/37ff0e9) | хеш-пустушка, вимір **після** |
+| [`315da97`](https://github.com/ksusy/flashcards/commit/315da97) | `/auth/refresh` з одноразовим обміном і скасуванням родини, `/auth/logout` |
+| [`ebfa438`](https://github.com/ksusy/flashcards/commit/ebfa438) | ролі, фабрика `require_role`, `/admin` закритий на рівні роутера |
+| [`51c94d7`](https://github.com/ksusy/flashcards/commit/51c94d7) | перехресні тести |
+| [`eaac8ee`](https://github.com/ksusy/flashcards/commit/eaac8ee) | маскування пароля у відповіді 422 |
+| [`b733fa0`](https://github.com/ksusy/flashcards/commit/b733fa0) | контракт: рядки `/auth`, правила 401/403/404, звірка з OpenAPI |
+| [`5268ea9`](https://github.com/ksusy/flashcards/commit/5268ea9) | рев'ю: тест, що реєстрація не приймає `role`, `is_active`, `id` |
+| [`c8ab55e`](https://github.com/ksusy/flashcards/commit/c8ab55e) | злиття виправлень ЛР3–ЛР4 (`lab-04`): DELETE 204 без `Content-Type`, тест сторінок без перетину |
 
 ## 2. Секрет підпису
 
 `jwt_secret: SecretStr = Field(min_length=32)` у [app/core/config.py](../../app/core/config.py). Значення за
 замовчуванням немає, тож застосунок без секрету не стартує. `hide_input_in_errors=True` не дає
-закороткому секрету потрапити в текст помилки й журнал. Тести підставляють свій секрет у
-[tests/conftest.py](../../tests/conftest.py): ключ, захардкоджений у коді, вони б не пройшли.
+закороткому секрету потрапити в текст помилки й журнал. Тести працюють зі своїм секретом
+([tests/conftest.py](../../tests/conftest.py)), а не з робочим із `.env`. Протокол
+([evidence/secret.txt](evidence/secret.txt)):
 
 ```text
-$ uv run uvicorn app.main:app   # без .env: JWT_SECRET порожній
-pydantic_core._pydantic_core.ValidationError: 1 validation error for Settings
+$ uv run uvicorn app.main:app --port 8000 2>&1 | tail -n 3   # .env немає: JWT_SECRET= з .env.example, порожній
 jwt_secret
   Value should have at least 32 items after validation, not 0 [type=too_short]
-$ JWT_SECRET=short uv run uvicorn app.main:app
+    For further information visit https://errors.pydantic.dev/2.14/v/too_short
+$ JWT_SECRET=short uv run uvicorn app.main:app --port 8000 2>&1 | tail -n 4
+pydantic_core._pydantic_core.ValidationError: 1 validation error for Settings
 jwt_secret
   Value should have at least 32 items after validation, not 5 [type=too_short]
     For further information visit https://errors.pydantic.dev/2.14/v/too_short
-$ make .env
-uv run python -c "import secrets; print('JWT_SECRET=' + secrets.token_hex(32))" > .env
-$ wc -c .env   # JWT_SECRET= і 64 шістнадцяткові символи
+$ uv run python -c "import secrets; print('JWT_SECRET=' + secrets.token_hex(32))" > .env
+$ wc -c .env   # JWT_SECRET= (11) + 64 hex + \r\n (2: Python на Windows пише CRLF) = 77
 77 .env
 $ git check-ignore -v .env
 .gitignore:5:.env	.env
-$ git status --short .env   # порожньо
+$ git status --short .env   # порожньо: .env не потрапляє в git
 ```
+
+Команда створення `.env` — рецепт цілі `.env` з [Makefile](../../Makefile), виконаний напряму: у Git Bash цієї
+машини немає `make`.
 
 ## 3. Таблиці акаунтів і refresh-токенів
 
@@ -90,71 +103,61 @@ $ git status --short .env   # порожньо
 Наскрізні сутності вже мали зовнішні ключі на акаунт з ЛР4: `decks.owner_id` і `attempts.user_id`.
 
 Чернетка autogenerate ([evidence/migration3_draft.py.txt](evidence/migration3_draft.py.txt)) додавала
-`pw_hash` одразу `NOT NULL` без значення. На таблиці з трьома користувачами-заглушками з ЛР4 це падає з
-`contains null values`. Крім того, autogenerate не бачить CHECK. Правки руками: колонка спершу NULL →
-видалення заглушок без пароля (вхід тепер лише за паролем; заглушки повертає `downgrade`) → `NOT NULL` →
-`ck_users_role`. Застосування, `downgrade -1` / `upgrade head`, `\d` обох таблиць
-([evidence/migration3.txt](evidence/migration3.txt)):
+`pw_hash` одразу `NOT NULL` без значення. На таблиці з трьома користувачами-заглушками з першої міграції (ЛР4)
+це падає з `contains null values`. Крім того, autogenerate не бачить CHECK. Правки руками: колонка спершу NULL →
+видалення заглушок без пароля (вхід тепер лише за паролем) → `NOT NULL` → `ck_users_role`.
+
+**Міграція видаляє дані, і це свідоме рішення.** `DELETE FROM users WHERE pw_hash IS NULL` через
+`ON DELETE CASCADE` прибирає й усі колоди, картки та спроби заглушок. `downgrade` повертає три заглушки, але не
+їхні дані: щодо даних міграція незворотна. Для навчального стенда це прийнятно: заглушки існували лише для
+заголовка `X-User-Id` з ЛР4, якого більше немає. Протокол на тимчасовій базі
+([evidence/migration3.txt](evidence/migration3.txt), `\d` обох таблиць там повністю):
 
 ```text
+$ uv run alembic upgrade cb661891c844   # схема ЛР4: три користувачі-заглушки без пароля
+INFO  [alembic.runtime.migration] Running upgrade  -> f712be90b1a4, initial schema
+INFO  [alembic.runtime.migration] Running upgrade f712be90b1a4 -> cb661891c844, deck card slots, attempts index
+$ docker exec flashcards-db-1 psql -U app -d flashcards_l5 -c "insert into decks (owner_id, title, daily_goal, new_per_day) select id, 'колода ' || email, 20, 10 from users" -c "select (select count(*) from users) users, (select count(*) from decks) decks"
+INSERT 0 3
+ users | decks 
+-------+-------
+     3 |     3
+(1 row)
+
 $ uv run alembic upgrade head
 INFO  [alembic.runtime.migration] Running upgrade cb661891c844 -> e434bedad223, accounts and refresh tokens
+$ docker exec flashcards-db-1 psql -U app -d flashcards_l5 -c "select (select count(*) from users) users, (select count(*) from decks) decks"   # заглушки без пароля видалено, їхні колоди — каскадом
+ users | decks 
+-------+-------
+     0 |     0
+(1 row)
+
 $ uv run alembic downgrade -1
 INFO  [alembic.runtime.migration] Running downgrade e434bedad223 -> cb661891c844, accounts and refresh tokens
+$ docker exec flashcards-db-1 psql -U app -d flashcards_l5 -c "select (select count(*) from users) users, (select count(*) from decks) decks"   # downgrade повертає заглушки, але не їхні колоди
+ users | decks 
+-------+-------
+     3 |     0
+(1 row)
+
 $ uv run alembic upgrade head
 INFO  [alembic.runtime.migration] Running upgrade cb661891c844 -> e434bedad223, accounts and refresh tokens
 $ uv run alembic heads
 e434bedad223 (head)
-$ docker compose exec db psql -U app -d flashcards -c "\d users"
-                                       Table "public.users"
-   Column   |           Type           | Collation | Nullable |              Default              
-------------+--------------------------+-----------+----------+-----------------------------------
- id         | integer                  |           | not null | nextval('users_id_seq'::regclass)
- email      | character varying(254)   |           | not null | 
- role       | character varying(20)    |           | not null | 'user'::character varying
- created_at | timestamp with time zone |           | not null | now()
- is_active  | boolean                  |           | not null | true
- pw_hash    | character varying(200)   |           | not null | 
-Indexes:
-    "pk_users" PRIMARY KEY, btree (id)
-    "uq_users_email" UNIQUE CONSTRAINT, btree (email)
-Check constraints:
-    "ck_users_role" CHECK (role::text = ANY (ARRAY['user'::character varying, 'moderator'::character varying, 'admin'::character varying]::text[]))
-Referenced by:
-    TABLE "attempts" CONSTRAINT "fk_attempts_user_id" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-    TABLE "decks" CONSTRAINT "fk_decks_owner_id" FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
-    TABLE "refresh_tokens" CONSTRAINT "fk_refresh_tokens_user_id" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-
-$ docker compose exec db psql -U app -d flashcards -c "\d refresh_tokens"
-                                       Table "public.refresh_tokens"
-   Column   |           Type           | Collation | Nullable |                  Default                   
-------------+--------------------------+-----------+----------+--------------------------------------------
- id         | integer                  |           | not null | nextval('refresh_tokens_id_seq'::regclass)
- token_hash | character varying(64)    |           | not null | 
- family_id  | uuid                     |           | not null | 
- user_id    | integer                  |           | not null | 
- expires_at | timestamp with time zone |           | not null | 
- used_at    | timestamp with time zone |           |          | 
- revoked    | boolean                  |           | not null | false
- created_at | timestamp with time zone |           | not null | now()
-Indexes:
-    "pk_refresh_tokens" PRIMARY KEY, btree (id)
-    "ix_refresh_tokens_family_id" btree (family_id)
-    "uq_refresh_tokens_token_hash" UNIQUE CONSTRAINT, btree (token_hash)
-Foreign-key constraints:
-    "fk_refresh_tokens_user_id" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-
 $ uv run alembic check
 No new upgrade operations detected.
 ```
 
-## 4. Параметри хешування
+У `\d users` є `pw_hash character varying(200) not null` і немає колонки `salt`; у `\d refresh_tokens` —
+`ix_refresh_tokens_family_id` (btree) і `uq_refresh_tokens_token_hash` (UNIQUE).
+
+## 4. Реєстрація й параметри хешування
 
 Argon2id (`argon2-cffi`), **`memory_cost=47104` KiB (46 МіБ), `time_cost=2`, `parallelism=1`**.
 
 Як міряли: [scripts/argon2_calibrate.py](../../scripts/argon2_calibrate.py) для кожного набору параметрів
-хешує пароль, потім 15 разів викликає `verify` і бере медіану `time.perf_counter()` (ноутбук Ryzen 7 5825U,
-той самий, що в ЛР1):
+хешує пароль, потім 15 разів викликає `verify` і бере медіану `time.perf_counter()`
+([evidence/argon2_calibrate.txt](evidence/argon2_calibrate.txt)):
 
 ```text
 $ uv run python -m scripts.argon2_calibrate   # медіана 15 перевірок
@@ -164,21 +167,54 @@ memory_cost=47104 time_cost=2 parallelism=1: 120.3 ms
 memory_cost=19456 time_cost=2 parallelism=1: 47.7 ms
 ```
 
-Вибрано 120.3 мс — середина коридору 50–200 мс. `65536/3` (248.5 мс) виходить за межу: сотня одночасних
-входів чекала б у черзі. `19456/2` (47.7 мс) — нижче межі. Перевірка коштує ~0.1 с процесорного часу,
-тому `hash_password` і `check_password` викликають Argon2 через `asyncio.to_thread`. Урок ЛР1: синхронна
-робота в `async def` зупиняє цикл подій для всіх запитів. Під серією входів сторож циклу подій з ЛР1 не
-записав жодного «event loop blocked».
+Вибрано 120,3 мс — середина коридору 50–200 мс. `65536/3` (248,5 мс) виходить за межу: сотня одночасних
+входів чекала б у черзі. `19456/2` (47,7 мс) — нижче межі. Перевірка займає процесор на ~0,1 с, тому
+`hash_password` і `check_password` викликають Argon2 через `asyncio.to_thread`. Урок ЛР1: синхронна робота в
+`async def` зупиняє цикл подій для всіх запитів. Під серією з 40 входів сторож циклу подій з ЛР1 (поріг
+100 мс) не записав жодного «event loop blocked» ([evidence/watchdog.txt](evidence/watchdog.txt)):
 
-Хеш у базі має вигляд `$argon2id$v=19$m=47104,t=2,p=1$<сіль>$<хеш>`. Тест
-`test_same_password_gives_different_hashes` перевіряє префікс `$argon2id$v=19$m=` і що однаковий пароль
-дає різні хеші.
+```text
+$ grep -c "event loop blocked" srv8000.log
+0
+$ grep -c "POST /api/v1/auth/token" srv8000.log   # усі входи цього запуску сервера, разом з mask.txt
+42
+```
+
+Реєстрація ([evidence/register.txt](evidence/register.txt)): 201 і `Location`, у тілі немає ні пароля, ні
+хеша; та сама пошта в іншому регістрі — 409; два акаунти з однаковим паролем мають різні хеші:
+
+```text
+$ curl -si -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"petro@example.com","password":"secret-123"}'
+HTTP/1.1 201 Created
+date: Thu, 17 Dec 2026 00:53:32 GMT
+server: uvicorn
+content-length: 93
+content-type: application/json
+location: /api/v1/auth/me
+x-process-time: 187.0
+
+{"id":7,"email":"petro@example.com","role":"user","created_at":"2026-12-17T00:53:33.293854Z"}
+$ curl -s -w ' %{http_code}\n' -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"PETRO@example.com","password":"other-pass-1"}'   # та сама пошта в іншому регістрі
+{"detail":"акаунт з такою поштою вже є"} 409
+$ curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"maria@example.com","password":"secret-123"}'   # другий акаунт з тим самим паролем
+201
+$ docker exec flashcards-db-1 psql -U app -d flashcards_l5 -c "select email, pw_hash from users order by id"   # сіль усередині рядка: однаковий пароль — різні хеші
+       email       |                                              pw_hash                                              
+-------------------+---------------------------------------------------------------------------------------------------
+ petro@example.com | $argon2id$v=19$m=47104,t=2,p=1$wpJe9slrdvG2D1ab00w3aw$L6zT4Ewld0s41v+SdjYGT9RzO5dS4heGYYHd9RZ5Uiw
+ maria@example.com | $argon2id$v=19$m=47104,t=2,p=1$Z/fW9S9skwOHbGrp+5YjgQ$KAvDq6d32tYyprfLuzMgfTn3O3KMyTIIxJEU4H9QNiY
+(2 rows)
+```
+
+409 дає унікальний індекс `uq_users_email`, а не попередній `SELECT`: між перевіркою і вставкою було б вікно.
+Те саме перевіряють тести `test_duplicate_email_any_case_is_409` і `test_same_password_gives_different_hashes`.
 
 ## 5. Час відповіді входу до й після хеша-пустушки
 
 [scripts/login_timing.py](../../scripts/login_timing.py): 20 пар запитів `POST /auth/token` з невірним
 паролем по черзі для існуючої (`timing@example.com`) і неіснуючої пошти; сервер на :8000 з робочими
-параметрами Argon2.
+параметрами Argon2. Вимір «до» знято на коміті `10ea407`, «після» — на `37ff0e9`
+([evidence/login_timing.txt](evidence/login_timing.txt)):
 
 ```text
 $ uv run python -m scripts.login_timing   # ДО: ранній вихід, коли пошти немає
@@ -194,8 +230,11 @@ nobody@example.com     медіана  146.7 мс  min  135.7  max  181.5
 
 | | Існуюча пошта | Неіснуюча | Різниця |
 |---|---|---|---|
-| до (ранній вихід, коли пошти немає) | 159.0 мс | 18.0 мс | ×8.8 |
-| після (перевірка проти `DUMMY_HASH`) | 151.3 мс | 146.7 мс | 3 % |
+| до (ранній вихід, коли пошти немає) | 159,0 мс | 18,0 мс | ×8,8 |
+| після (перевірка проти `DUMMY_HASH`) | 151,3 мс | 146,7 мс | 3,1 % |
+
+Методичка допускає до 10 %. Повторний запуск на поточній гілці під час перевірки сторожа дав 129,3 і 129,9 мс
+([evidence/watchdog.txt](evidence/watchdog.txt)).
 
 Тіло відповіді було однаковим і до виправлення: тест `test_unknown_email_and_wrong_password_look_the_same`
 проходив. Пошту видавав лише час. Пустушку рахує той самий `hasher` при старті
@@ -209,71 +248,89 @@ nobody@example.com     медіана  146.7 мс  min  135.7  max  181.5
 | Строк | **15 хв** (`expires_in: 900`) | **30 днів** |
 | Навантаження | `sub`, `exp`, `typ: "access"` — нічого зайвого | `sub`, `exp`, `typ: "refresh"`, `jti` |
 | Де перевіряється | локально: підпис і строк, потім акаунт із бази | у базі за SHA-256 |
-| Відкликання | неможливе; 15 хв — найгірше вікно | видаленням чинності рядка (`revoked`) |
+| Відкликання | неможливе; 15 хв — найгірше вікно | позначка `revoked = true` на всю родину (рядки не видаляються) |
 
 Декодування: `jwt.decode(..., algorithms=["HS256"], options={"require": ["sub", "exp", "typ"]})`. Білий
 список не дає токену обрати алгоритм. `exp` обов'язковий, бо токен без нього був би вічним. Ловиться
 `jwt.PyJWTError` — спільний предок помилок бібліотеки, а не `Exception`. Без перевірки `typ == "access"`
 refresh, підписаний тим самим ключем, відкривав би API на 30 днів.
 
+Протокол ([evidence/token.txt](evidence/token.txt); з відповідей `/api/v1/decks` там лишено рядок статусу,
+`WWW-Authenticate` і тіло, токени при друку скорочено):
+
 ```text
-$ POST /auth/token  username=petro@example.com  (токени скорочено)
-{
-    "access_token": "eyJhbGciOiJIUzI1NiIsInR5\u2026",
-    "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5\u2026",
-    "token_type": "bearer",
-    "expires_in": 900
-}
-$ jwt.decode(access_token, options={'verify_signature': False})
-{'sub': '11', 'exp': 1797436096, 'typ': 'access'}
-$ GET /api/v1/decks   (без заголовка)
-  401  www-authenticate: Bearer  {"detail":"Not authenticated"}
-$ GET /api/v1/decks   Authorization: Bearer abc
-  401  www-authenticate: Bearer  {"detail":"недійсний або прострочений access-токен"}
-$ GET /api/v1/decks   Authorization: Bearer <refresh_token>
-  401  www-authenticate: Bearer  {"detail":"недійсний або прострочений access-токен"}
-$ GET /api/v1/decks   Authorization: Bearer <access_token>
-  200  www-authenticate: None
-$ app.openapi()['components']['securitySchemes']   # кнопка Authorize у /docs
+$ curl -s -d 'username=petro@example.com&password=secret-123' localhost:8000/api/v1/auth/token > pair.json
+$ python -c "import json; p=json.load(open('pair.json')); print({k: (v[:20] + '…' if k.endswith('_token') else v) for k, v in p.items()})"   # токени скорочено при друку
+{'access_token': 'eyJhbGciOiJIUzI1NiIs…', 'refresh_token': 'eyJhbGciOiJIUzI1NiIs…', 'token_type': 'bearer', 'expires_in': 900}
+$ uv run python -c "import jwt, sys; print(jwt.decode(sys.argv[1], options={'verify_signature': False}))" "$A"   # навантаження access
+{'sub': '7', 'exp': 1797469725, 'typ': 'access'}
+$ uv run python -c "import jwt, sys; print(jwt.decode(sys.argv[1], options={'verify_signature': False}))" "$R"   # навантаження refresh
+{'sub': '7', 'exp': 1800060825, 'typ': 'refresh', 'jti': '8e467dcfefce7ad08e41150936cdcd95'}
+$ curl -si localhost:8000/api/v1/decks   # без заголовка
+HTTP/1.1 401 Unauthorized
+www-authenticate: Bearer
+{"detail":"Not authenticated"}
+
+$ curl -si localhost:8000/api/v1/decks -H "Authorization: Bearer abc"
+HTTP/1.1 401 Unauthorized
+www-authenticate: Bearer
+{"detail":"недійсний або прострочений access-токен"}
+
+$ curl -si localhost:8000/api/v1/decks -H "Authorization: Bearer $R"
+HTTP/1.1 401 Unauthorized
+www-authenticate: Bearer
+{"detail":"недійсний або прострочений access-токен"}
+
+$ curl -si localhost:8000/api/v1/decks -H "Authorization: Bearer $A"
+HTTP/1.1 200 OK
+{"items":[],"total":0,"limit":20,"offset":0}
+
+$ curl -s localhost:8000/openapi.json | python -c "import json,sys; print(json.load(sys.stdin)['components']['securitySchemes'])"   # кнопка Authorize у /docs
 {'OAuth2PasswordBearer': {'type': 'oauth2', 'flows': {'password': {'scopes': {}, 'tokenUrl': '/api/v1/auth/token'}}}}
 ```
+
+`"Not authenticated"` англійською — це текст самого FastAPI (`OAuth2PasswordBearer`, коли заголовка немає);
+решту відмов пише сервіс. Змінні `$A` і `$R` беруться з `pair.json` (команда є в протоколі).
 
 **Чому родина скасовується цілком.** Refresh одноразовий: обмін позначає `used_at` і видає нову пару в
 тій самій родині. Повтор уже використаного токена означає, що одна й та сама послідовність токенів є у двох
 сторін — у власника й у того, хто токен украв або відтворив запит. Сервер не знає, яка зі сторін
 легітимна, а скасувавши лише повторений токен, залишив би злодію його нову пару. Тому гасне вся родина
 (усі токени цього входу), і власник просто входить знову. Прострочений токен — звичайне завершення, 401
-без скасування.
+без скасування (тест `test_expired_refresh_is_401_without_revoking`).
 
 Дві деталі реалізації:
 
 - Обмін — один `UPDATE … WHERE token_hash = … AND used_at IS NULL AND NOT revoked AND expires_at > now()
-  RETURNING`. Два паралельні обміни одного токена не отримають дві пари (той самий прийом, що й у гонці ЛР4).
+  RETURNING` ([app/repositories/token.py:23-37](../../app/repositories/token.py)). Два паралельні обміни
+  одного токена не отримають дві пари (той самий прийом, що й у гонці ЛР4).
 - На повтор маршрут **повертає** `JSONResponse(401)`, а не кидає `HTTPException`. Виняток пройшов би
-  через `get_session` і відкотив би транзакцію разом зі скасуванням родини. Тест
-  `test_refresh_is_single_use_and_reuse_kills_family` ловить саме це: варіант з `raise` дає 200 на другу
-  пару.
+  через `get_session` і відкотив би транзакцію разом зі скасуванням родини. Мутацією перевірено, що тест
+  `test_refresh_is_single_use_and_reuse_kills_family` це ловить: з `raise` друга пара отримує 200
+  ([evidence/mutation.txt](evidence/mutation.txt), `assert 200 == 401`).
 
-Протокол ([evidence/refresh.txt](evidence/refresh.txt)):
+Протокол обміну ([evidence/refresh.txt](evidence/refresh.txt)):
 
 ```text
-$ curl -s -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"petro@example.com","password":"secret-123"}'
-{"id":11,"email":"petro@example.com","role":"user","created_at":"2026-12-16T15:09:06.032713Z"}
 $ R1=$(curl -s -d 'username=petro@example.com&password=secret-123' localhost:8000/api/v1/auth/token | python -c "import json,sys; print(json.load(sys.stdin)['refresh_token'])")
-$ curl -s -w '\n%{http_code}\n' -H 'Content-Type: application/json' -d "{\"refresh_token\":\"$R1\"}" localhost:8000/api/v1/auth/refresh   # перший обмін
+$ curl -s -w '\n%{http_code}\n' -H 'Content-Type: application/json' -d "{\"refresh_token\":\"$R1\"}" localhost:8000/api/v1/auth/refresh > first.json; tail -1 first.json   # перший обмін
 200
-$ (та сама команда з тим самим $R1)   # повтор
+$ head -1 first.json | python -c "import json,sys; p=json.load(sys.stdin); print({k: (v[:20] + '…' if k.endswith('_token') else v) for k, v in p.items()})"   # нова пара, токени скорочено
+{'access_token': 'eyJhbGciOiJIUzI1NiIs…', 'refresh_token': 'eyJhbGciOiJIUzI1NiIs…', 'token_type': 'bearer', 'expires_in': 900}
+$ R2=$(head -1 first.json | python -c "import json,sys; print(json.load(sys.stdin)['refresh_token'])")
+$ curl -s -w '\n%{http_code}\n' -H 'Content-Type: application/json' -d "{\"refresh_token\":\"$R1\"}" localhost:8000/api/v1/auth/refresh   # повтор $R1
 {"detail":"недійсний refresh-токен"}
 401
-$ (та сама команда з $R2 — refresh_token із відповіді першого обміну)
+$ curl -s -w '\n%{http_code}\n' -H 'Content-Type: application/json' -d "{\"refresh_token\":\"$R2\"}" localhost:8000/api/v1/auth/refresh   # нова пара після повтору
 {"detail":"недійсний refresh-токен"}
 401
-$ docker compose exec db psql -U app -d flashcards -c "select r.id, r.used_at is not null as used, r.revoked from refresh_tokens r join users u on u.id = r.user_id where u.email = 'petro@example.com' order by r.id"
- id | used | revoked 
-----+------+---------
-  1 | t    | t
-  2 | f    | t
-(2 rows)
+$ docker exec flashcards-db-1 psql -U app -d flashcards_l5 -c "select r.id, left(r.family_id::text, 8) as family, r.used_at is not null as used, r.revoked from refresh_tokens r join users u on u.id = r.user_id where u.email = 'petro@example.com' order by r.id"   # рядок 1 — інший вхід (token.txt), його родина не зачеплена
+ id |  family  | used | revoked 
+----+----------+------+---------
+  1 | 0942291f | f    | f
+  2 | 0fc2f232 | t    | t
+  3 | 0fc2f232 | f    | t
+(3 rows)
 ```
 
 ## 7. Ланцюг залежностей і ролі
@@ -297,21 +354,24 @@ moderator і admin, `user.id` для решти. Записи завжди йд�
 - Новий «порожній» маршрут у роутері з тими самими залежностями, без жодної власної перевірки, дає 403
   звичайному користувачеві й 200 адміну. Захист працює за замовчуванням.
 - У `openapi.json` закриті маршрути мають `security`, `/auth/token` — ні.
-- moderator читає чужу колоду (200), але PATCH чужої — 404, а DELETE — 204 без змін.
+- moderator читає чужу колоду (200), але PATCH чужої — 404, а DELETE — 204 без змін (колода лишається).
+
+Роль `moderator` чи `admin` через API не призначити (див. розділ 8). Для демонстрації її ставлю в базі:
+`docker exec flashcards-db-1 psql -U app -d flashcards -c "update users set role = 'admin' where email = '…'"`.
 
 ## 8. Аудит маршрутів
 
 Умова власника — функція `owner_is(column, owner_id)` у
-[app/repositories/common.py](../../app/repositories/common.py). Вона додає `column == owner_id` у `WHERE`
+[app/repositories/common.py:5-7](../../app/repositories/common.py). Вона додає `column == owner_id` у `WHERE`
 того самого запиту, поряд з умовою на id; `None` — без умови (персонал на читанні, admin на `/admin`).
 
 | Маршрут | Хто викликає | Над чиїм об'єктом | Де умова власника |
 |---|---|---|---|
 | `POST /auth/register` | будь-хто | створює свій акаунт | — (ролі й `is_active` у схемі немає, `extra="forbid"`) |
 | `POST /auth/token` | будь-хто | свій акаунт за паролем | — |
-| `POST /auth/refresh` | власник refresh | своя родина | `app/repositories/token.py:24-37` (за хешем токена) |
-| `POST /auth/logout` | власник refresh | своя родина | `app/repositories/token.py` `get` + `revoke_family` за хешем |
-| `GET /auth/me` | user+ | себе | `app/api/deps.py` `current_user` (id з токена) |
+| `POST /auth/refresh` | власник refresh | своя родина | `app/repositories/token.py:28-31` (за хешем токена) |
+| `POST /auth/logout` | власник refresh | своя родина | `app/repositories/token.py:40` (рядок за хешем) і `:44` (родина цього рядка) |
+| `GET /auth/me` | user+ | себе | `app/api/deps.py:53-54` (id з токена) |
 | `GET /decks` | user+ | свої; персонал — усі | `app/repositories/deck.py:30` |
 | `POST /decks` | user+ | створює свою | `app/api/decks.py:34` (`owner_id` з токена; у схемі немає) |
 | `GET /decks/{id}` | user+ | свою; персонал — будь-яку | `app/repositories/deck.py:26` |
@@ -326,144 +386,89 @@ moderator і admin, `user.id` для решти. Записи завжди йд�
 | `POST /attempts` | user+ | на свою картку | `app/repositories/card.py:37` (з `user.id`, `app/api/attempts.py:37`); автор — з токена |
 | `GET /attempts` | user+ | свої; персонал — усі | `app/repositories/attempt.py:35` |
 | `GET /attempts/{id}` | user+ | свою; персонал — будь-яку | `app/repositories/attempt.py:31` |
-| `DELETE /admin/decks/{id}` | лише admin (роутер) | будь-яку | свідомо без умови (`owner_id=None`) |
-| `DELETE /admin/cards/{id}` | лише admin (роутер) | будь-яку | свідомо без умови (`owner_id=None`) |
+| `DELETE /admin/decks/{id}` | лише admin (роутер) | будь-яку | свідомо без умови: `app/api/admin.py:22` передає `None` у `deck.py:70` |
+| `DELETE /admin/cards/{id}` | лише admin (роутер) | будь-яку | свідомо без умови: `app/api/admin.py:17` передає `None` у `card.py:56` |
+| `GET /health` | будь-хто, без токена | об'єкта немає | — (стан процесу) |
+| `GET /healthz` | будь-хто, без токена | об'єкта немає | — (стан бази, без даних користувачів) |
+| `GET /sync`, `GET /async` | будь-хто, без токена | об'єкта немає | — (демо ЛР1: очікування 0,2 с) |
+| `GET /hash`, `GET /hash-thread` | будь-хто, без токена | об'єкта немає | — (демо ЛР1: обчислення pbkdf2) |
+| `GET /docs`, `GET /openapi.json` | будь-хто | документація | — |
 
 Відповідь «над конкретним об'єктом» плюс «умови немає» трапляється лише в `/admin`, де це рішення ролі
-admin, а не дефект. Ідентифікатора власника немає в жодній вхідній схемі: `DeckCreate`, `CardCreate`,
-`AttemptCreate` і `Register` мають `extra="forbid"`. Тести: `test_owner_id_in_body_is_rejected`,
-`test_register_rejects_privileged_fields`.
+admin, а не дефект. Шість службових маршрутів ЛР1 відкриті свідомо: вони не читають і не змінюють жодних
+даних користувачів. `/hash` навантажує процесор, тому в бойовому розгортанні його слід закрити або прибрати;
+у навчальному сервісі він лишається для вимірювань ЛР1.
+
+**Чужий DELETE дає 204, а не 404.** Методичка вимагає 404 на чужий об'єкт для читання й зміни, і там він є.
+DELETE з ЛР3 ідемпотентний: повтор теж 204, бо кінцевий стан «цього об'єкта в мене немає» однаковий. Умова
+власника стоїть у самому операторі `DELETE`, тож чужий рядок не зачіпається, а 204 однаковий для чужого,
+неіснуючого й уже видаленого id, тобто перебір нічого не розкриває. Тест `test_bob_cannot_delete_ann_object`
+перевіряє обидві частини: bob отримує 204, а наступний GET від ann — 200.
+
+Ідентифікатора власника немає в жодній вхідній схемі: `DeckCreate`, `CardCreate`, `AttemptCreate` і
+`Register` мають `extra="forbid"`. Тести: `test_owner_id_in_body_is_rejected`,
+`test_register_rejects_privileged_fields`. Звірка таблиці контракту з OpenAPI — 21 маршрут `/api/v1`, усі
+`ok`, `DIFF` немає ([evidence/contract.txt](evidence/contract.txt)).
 
 ## 9. Тести
 
 ```text
-$ uv run pytest -q
-........................................................................ [ 83%]
-..............                                                           [100%]
-86 passed in 12.41s
-
-$ uv run pytest -v
-tests/test_auth.py::test_register_returns_no_secret PASSED               [  1%]
-tests/test_auth.py::test_duplicate_email_any_case_is_409 PASSED          [  2%]
-tests/test_auth.py::test_same_password_gives_different_hashes PASSED     [  3%]
-tests/test_auth.py::test_login_gives_pair_with_minimal_access_payload PASSED [  4%]
-tests/test_auth.py::test_unknown_email_and_wrong_password_look_the_same PASSED [  5%]
-tests/test_auth.py::test_bad_access_token_is_401[None] PASSED            [  6%]
-tests/test_auth.py::test_bad_access_token_is_401[Bearer abc] PASSED      [  8%]
-tests/test_auth.py::test_bad_access_token_is_401[refresh] PASSED         [  9%]
-tests/test_auth.py::test_deactivated_account_is_401_at_once PASSED       [ 10%]
-tests/test_auth.py::test_refresh_is_single_use_and_reuse_kills_family PASSED [ 11%]
-tests/test_auth.py::test_expired_refresh_is_401_without_revoking PASSED  [ 12%]
-tests/test_auth.py::test_logout_closes_family PASSED                     [ 13%]
-tests/test_auth.py::test_password_is_masked_in_422 PASSED                [ 15%]
-tests/test_auth.py::test_register_rejects_privileged_fields[extra0] PASSED [ 16%]
-tests/test_auth.py::test_register_rejects_privileged_fields[extra1] PASSED [ 17%]
-tests/test_auth.py::test_register_rejects_privileged_fields[extra2] PASSED [ 18%]
-tests/test_cards.py::test_card_in_deck_and_canonical_url PASSED          [ 19%]
-tests/test_cards.py::test_card_in_unknown_deck_is_404 PASSED             [ 20%]
-tests/test_collection.py::test_bad_query_is_422[limit-0] PASSED          [ 22%]
-tests/test_collection.py::test_bad_query_is_422[limit-101] PASSED        [ 23%]
-tests/test_collection.py::test_bad_query_is_422[limit-ceiling] PASSED    [ 24%]
-tests/test_collection.py::test_bad_query_is_422[negative-offset] PASSED  [ 25%]
-tests/test_collection.py::test_bad_query_is_422[offset-10001] PASSED     [ 26%]
-tests/test_collection.py::test_bad_query_is_422[sort-injection] PASSED   [ 27%]
-tests/test_collection.py::test_bad_query_is_422[unknown-param] PASSED    [ 29%]
-tests/test_collection.py::test_bad_query_is_422[naive-datetime] PASSED   [ 30%]
-tests/test_collection.py::test_edge_query_is_200[params0] PASSED         [ 31%]
-tests/test_collection.py::test_edge_query_is_200[params1] PASSED         [ 32%]
-tests/test_collection.py::test_envelope_and_empty_result PASSED          [ 33%]
-tests/test_collection.py::test_sort_and_stable_pages PASSED              [ 34%]
-tests/test_collection.py::test_filters_archived_false_and_created_after PASSED [ 36%]
-tests/test_collection.py::test_collection_shows_only_own PASSED          [ 37%]
-tests/test_cross.py::test_bob_cannot_read_ann_object[/decks/{deck}] PASSED [ 38%]
-tests/test_cross.py::test_bob_cannot_read_ann_object[/decks/{deck}/cards] PASSED [ 39%]
-tests/test_cross.py::test_bob_cannot_read_ann_object[/cards/{card}] PASSED [ 40%]
-tests/test_cross.py::test_bob_cannot_read_ann_object[/attempts/{attempt}] PASSED [ 41%]
-tests/test_cross.py::test_bob_cannot_change_ann_object[PATCH-/decks/{deck}-body0] PASSED [ 43%]
-tests/test_cross.py::test_bob_cannot_change_ann_object[PATCH-/cards/{card}-body1] PASSED [ 44%]
-tests/test_cross.py::test_bob_cannot_change_ann_object[POST-/decks/{deck}/cards-body2] PASSED [ 45%]
-tests/test_cross.py::test_bob_cannot_change_ann_object[POST-/attempts-body3] PASSED [ 46%]
-tests/test_cross.py::test_bob_cannot_delete_ann_object[/decks/{deck}] PASSED [ 47%]
-tests/test_cross.py::test_bob_cannot_delete_ann_object[/cards/{card}] PASSED [ 48%]
-tests/test_cross.py::test_collections_are_disjoint_and_complete[decks] PASSED [ 50%]
-tests/test_cross.py::test_collections_are_disjoint_and_complete[cards] PASSED [ 51%]
-tests/test_cross.py::test_collections_are_disjoint_and_complete[attempts] PASSED [ 52%]
-tests/test_decks.py::test_create_returns_201_location_and_public_fields PASSED [ 53%]
-tests/test_decks.py::test_owner_id_in_body_is_rejected PASSED            [ 54%]
-tests/test_decks.py::test_bounds_give_422_with_all_fields PASSED         [ 55%]
-tests/test_decks.py::test_model_validator_new_not_above_goal PASSED      [ 56%]
-tests/test_decks.py::test_title_is_normalized PASSED                     [ 58%]
-tests/test_decks.py::test_duplicate_title_is_409 PASSED                  [ 59%]
-tests/test_decks.py::test_unknown_id_is_404 PASSED                       [ 60%]
-tests/test_decks.py::test_patch_keeps_unsent_fields PASSED               [ 61%]
-tests/test_decks.py::test_patch_explicit_null_is_422 PASSED              [ 62%]
-tests/test_decks.py::test_patch_checks_rule_against_stored_value PASSED  [ 63%]
-tests/test_decks.py::test_delete_is_204_without_body PASSED              [ 65%]
-tests/test_decks.py::test_limit_bounds PASSED                            [ 66%]
-tests/test_decks.py::test_list_filters_by_q PASSED                       [ 67%]
-tests/test_decks.py::test_no_user_header_is_401 PASSED                   [ 68%]
-tests/test_decks.py::test_admin_router_is_protected PASSED               [ 69%]
-tests/test_idempotency.py::test_delete_is_idempotent PASSED              [ 70%]
-tests/test_idempotency.py::test_repeat_post_keeps_one_row PASSED         [ 72%]
-tests/test_idempotency.py::test_post_without_key_creates_two PASSED      [ 73%]
-tests/test_idempotency.py::test_same_key_other_body_is_409 PASSED        [ 74%]
-tests/test_layers.py::test_layer_imports[app/api] PASSED                 [ 75%]
-tests/test_layers.py::test_layer_imports[app/services] PASSED            [ 76%]
-tests/test_layers.py::test_layer_imports[app/repositories] PASSED        [ 77%]
-tests/test_n_plus_one.py::test_deck_list_queries_do_not_grow_with_page PASSED [ 79%]
-tests/test_race.py::test_last_slot_goes_to_one_of_two PASSED             [ 80%]
-tests/test_race.py::test_parallel_retry_with_same_key_gets_first_attempt PASSED [ 81%]
-tests/test_repositories.py::test_deck_page_sees_only_owner_and_sorts PASSED [ 82%]
-tests/test_roles.py::test_moderator_reads_any_deck_but_cannot_change_it PASSED [ 83%]
-tests/test_roles.py::test_admin_routes_only_for_admin PASSED             [ 84%]
-tests/test_roles.py::test_new_admin_route_is_closed_without_own_check PASSED [ 86%]
-tests/test_roles.py::test_closed_routes_declare_security_in_openapi PASSED [ 87%]
-tests/test_rules.py::test_duplicate_front_in_deck_is_409 PASSED          [ 88%]
-tests/test_rules.py::test_archived_deck_rejects_changes_with_409 PASSED  [ 89%]
-tests/test_rules.py::test_nested_list_equals_filter PASSED               [ 90%]
-tests/test_rules.py::test_conflict_after_insert_rolls_back PASSED        [ 91%]
-tests/test_rules.py::test_id_beyond_integer_is_422[path] PASSED          [ 93%]
-tests/test_rules.py::test_id_beyond_integer_is_422[query-deck] PASSED    [ 94%]
-tests/test_rules.py::test_id_beyond_integer_is_422[query-card] PASSED    [ 95%]
-tests/test_rules.py::test_id_beyond_integer_is_422[body] PASSED          [ 96%]
-tests/test_system.py::test_health PASSED                                 [ 97%]
-tests/test_system.py::test_sync_and_async_wait PASSED                    [ 98%]
-tests/test_system.py::test_hash_same_in_thread PASSED                    [100%]
-============================= 86 passed in 12.62s =============================
+$ uv run pytest -q -p no:warnings   # -p no:warnings: без попередження httpx/starlette про застарілий TestClient
+........................................................................ [ 82%]
+...............                                                          [100%]
+87 passed in 9.95s
 ```
 
-Перехресні тести ([tests/test_cross.py](../../tests/test_cross.py)), ann створює, bob просить. Кожен ловить
-відсутню умову власника в одному маршруті. Перевірено мутацією: коли `owner_is` повертає порожній список,
-падають усі 13.
+Повний перелік — `pytest -v` у [evidence/pytest.txt](evidence/pytest.txt). Лінтер і типи —
+[evidence/lint.txt](evidence/lint.txt): `ruff check`, `ruff format --check` і `mypy .` без зауважень.
+
+Перехресні тести ([tests/test_cross.py](../../tests/test_cross.py)): ann створює, bob просить. Кожен ловить
+відсутню умову власника в одному маршруті. Перевірено мутацією: коли `owner_is` завжди повертає `[]`,
+падають усі 13 ([evidence/mutation.txt](evidence/mutation.txt): `13 failed`).
 
 | Тест | Дефект, який ловить |
 |---|---|
 | `test_bob_cannot_read_ann_object[/decks/{deck}]` | `GET /decks/{id}` без умови власника → bob читає чужу колоду |
-| `…[/decks/{deck}/cards]` | вкладений перелік без перевірки колоди → чужі картки |
-| `…[/cards/{card}]` | `GET /cards/{id}` без JOIN на власника колоди |
-| `…[/attempts/{attempt}]` | `GET /attempts/{id}` без `user_id` → чужий журнал |
-| `test_bob_cannot_change_ann_object[PATCH-/decks]` | зміна чужої колоди |
-| `…[PATCH-/cards]` | зміна чужої картки |
-| `…[POST-/decks/{deck}/cards]` | додавання картки в чужу колоду (і зайняте чуже місце `card_slots`) |
-| `…[POST-/attempts]` | відповідь на чужу картку |
-| `test_bob_cannot_delete_ann_object[/decks]` | DELETE без умови власника в самому операторі → колода зникає |
-| `…[/cards]` | те саме для картки |
-| `test_collections_are_disjoint_and_complete[decks/cards/attempts]` | фільтр власника відсутній або в Python: множини ann і bob перетинаються або сума ≠ `count(*)` |
+| `test_bob_cannot_read_ann_object[/decks/{deck}/cards]` | вкладений перелік без перевірки колоди → чужі картки |
+| `test_bob_cannot_read_ann_object[/cards/{card}]` | `GET /cards/{id}` без JOIN на власника колоди |
+| `test_bob_cannot_read_ann_object[/attempts/{attempt}]` | `GET /attempts/{id}` без `user_id` → чужий журнал |
+| `test_bob_cannot_change_ann_object[PATCH-/decks/{deck}-body0]` | зміна чужої колоди |
+| `test_bob_cannot_change_ann_object[PATCH-/cards/{card}-body1]` | зміна чужої картки |
+| `test_bob_cannot_change_ann_object[POST-/decks/{deck}/cards-body2]` | додавання картки в чужу колоду (і зайняте чуже місце `card_slots`) |
+| `test_bob_cannot_change_ann_object[POST-/attempts-body3]` | відповідь на чужу картку |
+| `test_bob_cannot_delete_ann_object[/decks/{deck}]` | DELETE без умови власника в самому операторі → колода зникає |
+| `test_bob_cannot_delete_ann_object[/cards/{card}]` | те саме для картки |
+| `test_collections_are_disjoint_and_complete[decks]` | фільтр власника відсутній або в Python: множини ann і bob перетинаються або сума ≠ `count(*)` |
+| `test_collections_are_disjoint_and_complete[cards]` | те саме для карток |
+| `test_collections_are_disjoint_and_complete[attempts]` | те саме для спроб |
 
 Інші тести авторизації: `test_bad_access_token_is_401` (без заголовка, `Bearer abc`, refresh замість access),
-`test_deactivated_account_is_401_at_once`, `test_register_rejects_privileged_fields`, `test_roles.py`.
+`test_deactivated_account_is_401_at_once`, `test_register_rejects_privileged_fields`, `test_roles.py`,
+`test_no_token_is_401`.
 
 ## 10. Маскування пароля
 
-Маршрут входу й реєстрації не пише тіло в журнал, пароль — `SecretStr` (не друкується в `repr`). Але
-стандартна відповідь 422 FastAPI повертала введене значення в полі `input`: `"input":"short7"`. Так пароль
-потрапляв у журнали клієнтів і проксі. Обробник `RequestValidationError` у
-[app/main.py](../../app/main.py) замінює `input` на `***` для полів з `password` у `loc`
-(тест `test_password_is_masked_in_422`):
+Маршрути входу й реєстрації не пишуть тіло в журнал, пароль — `SecretStr` (не друкується в `repr`). Але
+стандартна відповідь 422 FastAPI повертала введене значення в полі `input`, і пароль потрапляв у журнали
+клієнтів і проксі. Обробник `RequestValidationError` у [app/main.py](../../app/main.py) замінює `input` на
+`***` для полів з `password` у `loc` (тест `test_password_is_masked_in_422`). Протокол
+([evidence/mask.txt](evidence/mask.txt)):
 
 ```text
-$ curl -s -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"x@example.com","password":"short7"}'   # до: "input":"short7"
+# ДО: коміт 51c94d7 (до eaac8ee), той самий сервер на :8000
+$ curl -s -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"x@example.com","password":"short7"}'
+{"detail":[{"type":"too_short","loc":["body","password"],"msg":"Value should have at least 8 items after validation, not 6","input":"short7","ctx":{"field_type":"Value","min_length":8,"actual_length":6}}]}
+
+# ПІСЛЯ: гілка lab-05
+$ curl -s -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"x@example.com","password":"short7"}'
 {"detail":[{"type":"too_short","loc":["body","password"],"msg":"Value should have at least 8 items after validation, not 6","input":"***","ctx":{"field_type":"Value","min_length":8,"actual_length":6}}]}
+$ curl -s -o /dev/null -w '%{http_code}\n' -d 'username=petro@example.com&password=leaked-secret' localhost:8000/api/v1/auth/token
+401
+$ grep -c leaked-secret srv8000.log   # srv8000.log — stdout і stderr цього запуску uvicorn: пароля немає
+0
+$ grep auth/token srv8000.log   # у журналі доступу лише метод, шлях і код
+INFO:     127.0.0.1:49342 - "POST /api/v1/auth/token HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:54670 - "POST /api/v1/auth/token HTTP/1.1" 401 Unauthorized
 ```
 
 ## 11. Висновок
@@ -471,13 +476,13 @@ $ curl -s -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: applicat
 З чотирьох помилок навколо входу (різний текст, різний час, колонка salt, `except Exception` у декодуванні)
 у власному коді знайшлася одна — **різний час відповіді**. Перша версія `login` виходила одразу, якщо пошти
 немає: `if user is None: return None`. Текст відповіді був однаковий, тест на однакове тіло проходив, і
-код виглядав правильно. Вимір показав інше: 18 мс для неіснуючої пошти проти 159 мс для існуючої. Таку
-різницю у вісім разів видно навіть через мережу, тож маршрут входу працював як безкоштовна перевірка «чи є
-такий акаунт».
+код виглядав правильно. Вимір показав інше: 18,0 мс для неіснуючої пошти проти 159,0 мс для існуючої. Таку
+різницю майже в дев'ять разів (×8,8) видно навіть через мережу, тож маршрут входу працював як безкоштовна
+перевірка «чи є такий акаунт».
 
 Від тестів помилку приховувало те, що тести перевіряють *що* повертає сервер (код, тіло, заголовки), а не
 *скільки* він думає. Перевірка відповіді не бачить гілки, яка пропускає дорогу операцію. Ловить її лише
-вимір часу. Після хеша-пустушки різниця — 3 % (151.3 проти 146.7 мс).
+вимір часу. Після хеша-пустушки різниця — 3,1 % (151,3 проти 146,7 мс).
 
 Ще дві знахідки того самого класу «тихих» помилок: пароль повертався в тілі 422 (поле `input`), і не
 було тесту, що реєстрація не приймає `role`. Обидві виправлено, на обидві є тести. Решта трьох помилок
