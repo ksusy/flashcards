@@ -1,0 +1,11 @@
+$ uv run pytest -q; ruff check .; ruff format --check .; mypy app; python -m scripts.spec_audit   # перезапуск 17.12.2026
+........................................................................ [ 56%]
+.......................................................                  [100%]
+127 passed in 16.59s
+All checks passed!
+84 files already formatted
+Success: no issues found in 45 source files
+операцій: 26
+лише 200/201/422: []
+без description: []
+успіх без схеми: 0
