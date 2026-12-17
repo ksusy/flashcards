@@ -14,6 +14,48 @@
 на порту 8001, щоб не заважати іншому процесу на 8000; команди однакові для будь-якого порту. Сценарій, що
 знімає всі протоколи одним запуском: [protocols.sh](evidence/protocols.sh).
 
+## 0. Мета, умови й технології
+
+**Мета.** Побудувати каркас сервісу, у якому некоректні дані зупиняються на межі застосунку й не доходять
+до бізнес-логіки: окремі схеми входу й виходу, спільні залежності, шари з перевірюваним напрямком імпортів.
+
+**Що було на вході й на виході.** На вході — один файл з кількома обробниками з ЛР1 (`/health`, `/sync`,
+`/async`, `/hash`, `/hash-thread`). На виході — багатошаровий застосунок з описаним контрактом. Сховище поки в
+пам'яті процесу, за інтерфейсом репозиторію: завдання тижня — межа й форма даних, а не збереження.
+
+**Технології.** Python 3.12, FastAPI (маршрути, залежності, OpenAPI), Pydantic v2 (схеми, межі, валідатори),
+pydantic-settings (`BaseSettings`), uvicorn (запуск), uv (залежності), pytest + httpx `AsyncClient` (тести),
+ruff і mypy (якість коду), curl і Swagger UI (`/docs`) для перевірки.
+
+**Умови завдання з методички і де вони виконані** (докази — у розділах нижче й у `evidence/`):
+
+| Умова методички | Виконано | Доказ |
+|---|---|---|
+| Каталоги `core`, `api`, `schemas`, `services`, `repos` (у мене `repositories`), `tests`; у `main.py` немає маршрутів | так | розд. 1 |
+| `BaseSettings` з обов'язковим полем: без нього старт падає з назвою змінної | так, з застереженням про `.env.example` | розд. 1, `missing_env.txt` |
+| По 3 схеми на головну сутність (Deck), 2 на пов'язану (Card); `extra="forbid"` на вході, `from_attributes` на виході | так | розд. 3 |
+| Кожне поле має межу; є `field_validator` і `model_validator(mode="after")`; `examples` ≥ 2 полям | так | розд. 3, скріншот DeckCreate |
+| 5 маршрутів головної сутності: список з `limit`/`offset` (обидві межі), читання, POST 201 + `Location`, PATCH з `exclude_unset`, DELETE 204 `-> None` | так | розд. 2, 5 |
+| ≥ 7 маршрутів разом, у кожного вихідна схема, без `dict`/`Any` | так: 10 маршрутів `/api/v1` | розд. 2, `mechanical_checks.txt` |
+| Залежності: джерело даних з `yield`/`finally`, поточний користувач (401), пагінація; синоніми `Annotated` | так | розд. 4 |
+| Один проміжний обробник і один `lifespan` | так: `X-Process-Time`, сховище в lifespan | розд. 4, `order_log.txt` |
+| Захищений маршрутизатор `APIRouter(dependencies=[...])` | так: `/admin`, 401 / 403 / 204 | розд. 5.4, `admin_router.txt` |
+| Тести ≥ 12 з `dependency_overrides` і тест заборонених імпортів | так: 25 тестів, тест шарів | розд. 6 |
+| `docs/openapi.json` з `minimum`/`maximum`/`maxLength` | так: 10 / 10 / 9 входжень | `docs/openapi.json` |
+| Гілка `lab-02` і запит на злиття | так | шапка |
+
+**Питання вхідного контролю** (короткі відповіді; повніше — у `reports/lab02-explain.md`):
+
+1. `limit: int = 20` без згадки в шляху — це параметр рядка запиту; `?limit=abc` дає 422.
+2. П'ять джерел: шлях, рядок запиту, тіло, заголовок, залежність. Клієнт не контролює залежність.
+3. `min_length=1` пропускає `"   "` (довжина 3). Виправлення: `field_validator(mode="before")`, що стискає пробіли
+   (у мене `squash`), або `str_strip_whitespace=True`.
+4. `field_validator` — одне поле, `model_validator(mode="after")` — узгодженість кількох. Для «дата повернення пізніше
+   за дату видачі» потрібен `model_validator`.
+5. PATCH без `exclude_unset=True`: непередані поля стають `None` і затирають дані.
+6. У схемі створення небезпечні `id` і власник: `id` призначає сховище, власника дає залежність поточного користувача.
+7. 204 не має тіла, а функція повертає словник. Виправлення: `-> None` без `return`, або код 200 і вихідна схема.
+
 ## 1. Структура
 
 ```text
@@ -462,3 +504,70 @@ ruff і mypy: [checks.txt](evidence/checks.txt).
 потрібне сховище (дублікат назви, правило двох полів у PATCH): вони дають 409, а не 422. Найбільше труднощів дав
 PATCH: поле «необов'язкове» в схемі означає «можна не надсилати», а не «можна надіслати null». Без окремого
 валідатора явний `null` проходив схему й ламав об'єкт (500); це знайшлося під час перегляду коду й закрито тестом.
+
+## 9. Скріншоти
+
+Усі знімки зроблено з реального запуску сервісу (Swagger UI в Edge, сервер на порту 8002) або це виводи
+команд з `evidence/`, відтворені як знімок терміналу (текст той самий, що у відповідних `.txt`).
+Каталог: [screenshots/](screenshots/).
+
+**Swagger UI `/docs`: усі маршрути, згруповані тегами system / decks / cards / admin**
+
+![docs](screenshots/docs_swagger.png)
+
+**Схема `DeckCreate`: межі `[1, 100]`, `≤ 500`, `[1, 500]`, `[0, 100]`, приклади, `Additional properties: forbidden`**
+
+![DeckCreate](screenshots/swagger_schema_DeckCreate.png)
+
+**Схема `DeckUpdate`** (усі поля необов'язкові) і **`DeckPublic`** (з `id`, `owner_id`, `created_at`):
+
+![DeckUpdate](screenshots/swagger_schema_DeckUpdate.png)
+![DeckPublic](screenshots/swagger_schema_DeckPublic.png)
+
+**Протокол 1. POST → 201 і заголовок `location: /api/v1/decks/1`**
+
+![201](screenshots/swagger_post_201.png)
+
+**Протокол 2. Порушення меж → 422 з усіма полями**
+
+![422](screenshots/swagger_post_422.png)
+
+**Протокол 3. PATCH одного поля → 200, решта полів збережена**
+
+![PATCH](screenshots/swagger_patch_200.png)
+
+**Захищений маршрутизатор: звичайний користувач на `/admin` → 403**
+
+![403](screenshots/swagger_admin_403.png)
+
+**Той самий 422 через curl (`limit=0`, нижня межа; Swagger не відправляє такий запит, бо перевіряє межу сам)**
+
+![curl bounds](screenshots/bounds_422.png)
+
+**Налаштування без обов'язкової змінної: падіння на старті з назвою поля**
+
+![missing env](screenshots/missing_env.png)
+
+**`ValidationError` показує всі три порушення одразу**
+
+![schema errors](screenshots/schema_errors.png)
+
+**Порядок: middleware → get_store (один раз) → current_user → handler → middleware → cleanup; lifespan по разу**
+
+![order](screenshots/order_log.png)
+
+**Механічні перевірки (одна модель з двох боків, `dict`/`Any`, доступ до сховища поза repos, minimum/maximum)**
+
+![mechanical](screenshots/mechanical_checks.png)
+
+**pytest: 25 passed; тест шарів зелений і червоний після навмисного `from fastapi import HTTPException`**
+
+![pytest](screenshots/pytest.png)
+
+**ruff і mypy**
+
+![checks](screenshots/checks.png)
+
+**Чистий клон з GitHub: `uv sync` і запуск**
+
+![clean clone](screenshots/clean_clone.png)
