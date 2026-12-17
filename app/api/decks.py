@@ -5,7 +5,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 
-from app.api.deps import CurrentUser, Decks, PathId, ReadScope, codes, current_user, or_404
+from app.api.deps import (
+    CurrentUser,
+    Decks,
+    PathId,
+    ReadScope,
+    codes,
+    current_user,
+    foreign_404,
+    or_404,
+)
 from app.core.config import settings
 from app.core.errors import EmptyUpdate, Gone
 from app.schemas.common import Page
@@ -77,7 +86,8 @@ async def patch_deck(
     return DeckPublic.model_validate(await decks.update(deck, fields))
 
 
-@router.delete("/{deck_id}", status_code=204, response_class=Response)
+@router.delete("/{deck_id}", status_code=204, response_class=Response, responses=codes(404))
 async def delete_deck(deck_id: PathId, decks: Decks, user: CurrentUser) -> None:
     # повтор теж 204: кінцевий стан той самий — колоди немає
     await decks.delete(deck_id, user.id)
+    foreign_404(await decks.get(deck_id, None), "колоду")
