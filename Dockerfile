@@ -19,6 +19,7 @@ RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY app ./app
+COPY start.sh ./
 USER 10001
 
 EXPOSE 8000

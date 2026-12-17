@@ -6,12 +6,9 @@ services:
     plan: free
     healthCheckPath: /livez
     # shortcut: безкоштовний план не має окремого робітника й pre-deploy, тому міграції й робітник
-    # запускаються в тому ж контейнері; на платному плані — preDeployCommand і type: worker
-    dockerCommand: >-
-      sh -c "export DATABASE_URL=$(echo $DATABASE_URL | sed -E 's#^postgres(ql)?://#postgresql+asyncpg://#')
-      && alembic upgrade head
-      && (dramatiq app.worker --processes 1 --threads 2 &)
-      && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --timeout-lame-duck 2 --timeout-graceful-shutdown 5"
+    # запускає start.sh у тому ж контейнері; на платному плані — preDeployCommand і type: worker
+    # скрипт, а не sh -c "...": Render не розбирає лапки в dockerCommand (код 127)
+    dockerCommand: sh start.sh
     envVars:
       - key: PORT
         value: "8000"
