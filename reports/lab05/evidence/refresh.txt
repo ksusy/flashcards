@@ -1,18 +1,20 @@
-$ curl -s -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"petro@example.com","password":"secret-123"}'
-{"id":11,"email":"petro@example.com","role":"user","created_at":"2026-12-16T15:09:06.032713Z"}
 $ R1=$(curl -s -d 'username=petro@example.com&password=secret-123' localhost:8000/api/v1/auth/token | python -c "import json,sys; print(json.load(sys.stdin)['refresh_token'])")
-$ curl -s -w '\n%{http_code}\n' -H 'Content-Type: application/json' -d "{\"refresh_token\":\"$R1\"}" localhost:8000/api/v1/auth/refresh   # перший обмін
+$ curl -s -w '\n%{http_code}\n' -H 'Content-Type: application/json' -d "{\"refresh_token\":\"$R1\"}" localhost:8000/api/v1/auth/refresh > first.json; tail -1 first.json   # перший обмін
 200
-$ (та сама команда з тим самим $R1)   # повтор
+$ head -1 first.json | python -c "import json,sys; p=json.load(sys.stdin); print({k: (v[:20] + '…' if k.endswith('_token') else v) for k, v in p.items()})"   # нова пара, токени скорочено
+{'access_token': 'eyJhbGciOiJIUzI1NiIs…', 'refresh_token': 'eyJhbGciOiJIUzI1NiIs…', 'token_type': 'bearer', 'expires_in': 900}
+$ R2=$(head -1 first.json | python -c "import json,sys; print(json.load(sys.stdin)['refresh_token'])")
+$ curl -s -w '\n%{http_code}\n' -H 'Content-Type: application/json' -d "{\"refresh_token\":\"$R1\"}" localhost:8000/api/v1/auth/refresh   # повтор $R1
 {"detail":"недійсний refresh-токен"}
 401
-$ (та сама команда з $R2 — refresh_token із відповіді першого обміну)
+$ curl -s -w '\n%{http_code}\n' -H 'Content-Type: application/json' -d "{\"refresh_token\":\"$R2\"}" localhost:8000/api/v1/auth/refresh   # нова пара після повтору
 {"detail":"недійсний refresh-токен"}
 401
-$ docker compose exec db psql -U app -d flashcards -c "select r.id, r.used_at is not null as used, r.revoked from refresh_tokens r join users u on u.id = r.user_id where u.email = 'petro@example.com' order by r.id"
- id | used | revoked 
-----+------+---------
-  1 | t    | t
-  2 | f    | t
-(2 rows)
+$ docker exec flashcards-db-1 psql -U app -d flashcards_l5 -c "select r.id, left(r.family_id::text, 8) as family, r.used_at is not null as used, r.revoked from refresh_tokens r join users u on u.id = r.user_id where u.email = 'petro@example.com' order by r.id"   # рядок 1 — інший вхід (token.txt), його родина не зачеплена
+ id |  family  | used | revoked 
+----+----------+------+---------
+  1 | 0942291f | f    | f
+  2 | 0fc2f232 | t    | t
+  3 | 0fc2f232 | f    | t
+(3 rows)
 

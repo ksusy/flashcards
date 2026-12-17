@@ -78,7 +78,7 @@ for module in (auth, decks, cards, attempts, admin):
 app.include_router(decks_v2.router, prefix="/api/v2")
 
 
-BAD_BODY = {"description": "тіло не розбирається або порожній PATCH", "content": PROBLEM_CONTENT}
+BAD_BODY = {"description": "тіло не декодується як UTF-8", "content": PROBLEM_CONTENT}
 
 
 def openapi() -> dict[str, Any]:
@@ -97,7 +97,7 @@ def openapi() -> dict[str, Any]:
                 if "422" in operation["responses"]:
                     operation["responses"]["422"]["content"] = PROBLEM_CONTENT
                 if "requestBody" in operation:
-                    # тіло, що не розбирається (не JSON, битий UTF-8), фреймворк відхиляє з 400
+                    # лише битий UTF-8 фреймворк відхиляє з 400; хибний JSON — це 422
                     operation["responses"].setdefault("400", BAD_BODY)
         schemas = spec["components"]["schemas"]
         schemas.pop("HTTPValidationError"), schemas.pop("ValidationError")

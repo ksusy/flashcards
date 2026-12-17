@@ -1,19 +1,30 @@
-$ POST /auth/token  username=petro@example.com  (токени скорочено)
-{
-    "access_token": "eyJhbGciOiJIUzI1NiIsInR5\u2026",
-    "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5\u2026",
-    "token_type": "bearer",
-    "expires_in": 900
-}
-$ jwt.decode(access_token, options={'verify_signature': False})
-{'sub': '11', 'exp': 1797436096, 'typ': 'access'}
-$ GET /api/v1/decks   (без заголовка)
-  401  www-authenticate: Bearer  {"detail":"Not authenticated"}
-$ GET /api/v1/decks   Authorization: Bearer abc
-  401  www-authenticate: Bearer  {"detail":"недійсний або прострочений access-токен"}
-$ GET /api/v1/decks   Authorization: Bearer <refresh_token>
-  401  www-authenticate: Bearer  {"detail":"недійсний або прострочений access-токен"}
-$ GET /api/v1/decks   Authorization: Bearer <access_token>
-  200  www-authenticate: None
-$ app.openapi()['components']['securitySchemes']   # кнопка Authorize у /docs
+# з відповідей /api/v1/decks показано рядок статусу, WWW-Authenticate і тіло: | grep -iE '^HTTP|^www-auth|^\{'
+$ curl -s -d 'username=petro@example.com&password=secret-123' localhost:8000/api/v1/auth/token > pair.json
+$ python -c "import json; p=json.load(open('pair.json')); print({k: (v[:20] + '…' if k.endswith('_token') else v) for k, v in p.items()})"   # токени скорочено при друку
+{'access_token': 'eyJhbGciOiJIUzI1NiIs…', 'refresh_token': 'eyJhbGciOiJIUzI1NiIs…', 'token_type': 'bearer', 'expires_in': 900}
+$ A=$(python -c "import json; print(json.load(open('pair.json'))['access_token'])"); R=$(python -c "import json; print(json.load(open('pair.json'))['refresh_token'])")
+$ uv run python -c "import jwt, sys; print(jwt.decode(sys.argv[1], options={'verify_signature': False}))" "$A"   # навантаження access
+{'sub': '7', 'exp': 1797469725, 'typ': 'access'}
+$ uv run python -c "import jwt, sys; print(jwt.decode(sys.argv[1], options={'verify_signature': False}))" "$R"   # навантаження refresh
+{'sub': '7', 'exp': 1800060825, 'typ': 'refresh', 'jti': '8e467dcfefce7ad08e41150936cdcd95'}
+$ curl -si localhost:8000/api/v1/decks   # без заголовка
+HTTP/1.1 401 Unauthorized
+www-authenticate: Bearer
+{"detail":"Not authenticated"}
+
+$ curl -si localhost:8000/api/v1/decks -H "Authorization: Bearer abc"
+HTTP/1.1 401 Unauthorized
+www-authenticate: Bearer
+{"detail":"недійсний або прострочений access-токен"}
+
+$ curl -si localhost:8000/api/v1/decks -H "Authorization: Bearer $R"
+HTTP/1.1 401 Unauthorized
+www-authenticate: Bearer
+{"detail":"недійсний або прострочений access-токен"}
+
+$ curl -si localhost:8000/api/v1/decks -H "Authorization: Bearer $A"
+HTTP/1.1 200 OK
+{"items":[],"total":0,"limit":20,"offset":0}
+
+$ curl -s localhost:8000/openapi.json | python -c "import json,sys; print(json.load(sys.stdin)['components']['securitySchemes'])"   # кнопка Authorize у /docs
 {'OAuth2PasswordBearer': {'type': 'oauth2', 'flows': {'password': {'scopes': {}, 'tokenUrl': '/api/v1/auth/token'}}}}

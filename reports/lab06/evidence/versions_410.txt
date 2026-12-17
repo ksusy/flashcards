@@ -1,22 +1,20 @@
-# сервер запущено з V1_DECKS_SUNSET=2020-01-01T00:00:00Z (дата вимкнення в минулому)
-$ curl -si localhost:8000/api/v1/decks/1114 -H "Authorization: Bearer $T"
+# сервер перезапущено з V1_DECKS_SUNSET=2020-01-01T00:00:00Z (дата вимкнення в минулому):
+# V1_DECKS_SUNSET=2020-01-01T00:00:00Z uv run uvicorn scripts.boom_app:app --port 8000 --log-config logging.json
+$ T=$(curl -s -d 'username=petro@example.com&password=secret-123' localhost:8000/api/v1/auth/token | python -c "import json,sys; print(json.load(sys.stdin)['access_token'])")
+
+$ curl -si localhost:8000/api/v1/decks/1 -H "Authorization: Bearer $T"
 HTTP/1.1 410 Gone
-date: Wed, 16 Dec 2026 20:56:25 GMT
+date: Thu, 17 Dec 2026 01:05:10 GMT
 server: uvicorn
-x-request-id: e498aa273bc4
-content-length: 283
+x-request-id: ae4f7fa77b18
+content-length: 375
 content-type: application/problem+json
-x-process-time: 15.7
+x-process-time: 24.8
 
-{
-    "type": "https://flashcards.example/problems/gone",
-    "title": "Версію API вимкнено",
-    "status": 410,
-    "detail": "/api/v1/decks вимкнено 2020-01-01; перейдіть на v2",
-    "instance": "urn:flashcards:case:e498aa273bc4",
-    "successor": "/api/v2/decks/1114",
-    "docs": "/docs"
-}
+{"type":"https://flashcards.example/problems/gone","title":"Версію API вимкнено","status":410,"detail":"/api/v1/decks вимкнено 2020-01-01; перейдіть на v2","instance":"urn:flashcards:case:ae4f7fa77b18","successor":"/api/v2/decks/1","docs":"https://github.com/ksusy/flashcards/blob/lab-06/docs/api-contract.md#версія-2-колод-лр6"}
+$ curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8000/api/v1/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"title":"після дати"}'   # будь-який метод v1 колод
+410
 
-$ curl -s -o /dev/null -w '%{http_code}' localhost:8000/api/v2/decks/1114 -H "Authorization: Bearer $T"
+$ curl -s -o /dev/null -w '%{http_code}\n' localhost:8000/api/v2/decks/1 -H "Authorization: Bearer $T"
 200
+

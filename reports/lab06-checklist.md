@@ -49,7 +49,7 @@
    журналі; зупинена база — 503 з Retry-After за 0.27 с (було 500 text/plain за 4.5 с).
 6. Problem у responses (і 422 замість HTTPValidationError); еталон docs/openapi.json; тест несумісності;
    перейменування card_slots → 2 «поле зникло», після повернення зелений.
-7. archived_at у v1 (лише додані рядки в еталоні); тест OldClientDeck (extra="ignore"); несумісні — у v2.
+7. created_at у відповіді картки v1 (одне поле в схемі; старі тести без правок); тест OldClientCard (extra="ignore"); несумісні — у v2.
 8. /api/v2/decks (limits, archived_at), v1 deprecated, Deprecation/Sunset/Link; V1_DECKS_SUNSET у минулому → 410
    з successor, v2 — 200; один DeckService.
 9. Рев'ю: DB_DOWN звужено (інший OSError — 500). pytest 109 passed (23 у файлах ЛР6, з них 15 на шлях помилки);

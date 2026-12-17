@@ -145,8 +145,6 @@ class DeckPublic(DeckBase):
     archived: bool = Field(description="колода в архіві: картки й відповіді не змінюються")
     card_slots: int = Field(description="скільки карток ще можна додати (ліміт колоди 500)")
     created_at: datetime
-    # сумісна зміна ЛР6: нове необов'язкове поле, старі клієнти його просто не читають
-    archived_at: datetime | None = Field(None, description="коли заархівовано; null — активна")
 
 
 class DeckListItem(DeckPublic):
@@ -265,7 +263,7 @@ class DeckV2(BaseModel):
         v1 = DeckPublic.model_validate(deck)
         limits = Limits(daily_goal=v1.daily_goal, new_per_day=v1.new_per_day)
         flat = v1.model_dump(exclude={"daily_goal", "new_per_day", "archived"})
-        return cls(**flat, limits=limits)
+        return cls(**flat, limits=limits, archived_at=deck.archived_at)
 
 
 class DeckListItemV2(DeckV2):

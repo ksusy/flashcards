@@ -1,0 +1,10 @@
+$ uv run ruff check .
+All checks passed!
+$ uv run ruff format --check .
+76 files already formatted
+$ uv run mypy .
+Success: no issues found in 76 source files
+$ grep -rn --include=*.py "HTTPException" app/
+app/main.py:16:from starlette.exceptions import HTTPException as StarletteHTTPException
+app/main.py:139:@app.exception_handler(StarletteHTTPException)
+app/main.py:140:async def on_http(request: Request, exc: StarletteHTTPException) -> JSONResponse:

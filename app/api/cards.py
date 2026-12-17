@@ -2,7 +2,17 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
 
-from app.api.deps import Cards, CurrentUser, Decks, PathId, ReadScope, codes, current_user, or_404
+from app.api.deps import (
+    Cards,
+    CurrentUser,
+    Decks,
+    PathId,
+    ReadScope,
+    codes,
+    current_user,
+    foreign_404,
+    or_404,
+)
 from app.core.errors import EmptyUpdate
 from app.schemas.card import CardCreate, CardPublic, CardQuery, CardUpdate
 from app.schemas.common import Page, PageQuery
@@ -95,10 +105,14 @@ async def update(
 @router.delete(
     "/cards/{card_id}",
     status_code=204,
+    response_class=Response,
+    responses=codes(404),
     summary="Видалити картку",
     description=(
-        "Повертає місце в `card_slots` колоди. Дозволено й в архівній колоді. Повтор і чужа — 204."
+        "Повертає місце в `card_slots` колоди. Дозволено й в архівній колоді. "
+        "Повтор — 204, чужа — 404."
     ),
 )
 async def remove(card_id: PathId, cards: Cards, user: CurrentUser) -> None:
     await cards.delete(card_id, user.id)
+    foreign_404(await cards.get(card_id, None), "картку")

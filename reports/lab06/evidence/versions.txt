@@ -1,75 +1,41 @@
-$ curl -si -X POST localhost:8000/api/v2/decks -H 'Authorization: Bearer $T' -H 'Content-Type: application/json' -d '{"title":"Версії","limits":{"daily_goal":30,"new_per_day":5}}'
+# сервер: uv run uvicorn scripts.boom_app:app --port 8106 --log-config logging.json > srv.log 2>&1 (повторний запуск після виправлень; база PostgreSQL у docker, порт 5461)
+# V1_DECKS_SUNSET не задано: дата за замовчуванням 2027-06-30T23:59:59Z
+$ curl -si -X POST localhost:8106/api/v2/decks -H "$H" -H 'Content-Type: application/json' -d '{"title":"Версії","limits":{"daily_goal":30,"new_per_day":5}}'
 HTTP/1.1 201 Created
-date: Wed, 16 Dec 2026 15:55:50 GMT
+date: Thu, 17 Dec 2026 08:06:01 GMT
 server: uvicorn
-content-length: 200
+content-length: 197
 content-type: application/json
-location: /api/v2/decks/255
-x-process-time: 84.7
-x-request-id: b84d873e75cd
+location: /api/v2/decks/2
+x-process-time: 92.1
+x-request-id: 487ab4343445
 
-{
-    "id": 255,
-    "owner_id": 11,
-    "title": "Версії",
-    "description": "",
-    "limits": {
-        "daily_goal": 30,
-        "new_per_day": 5
-    },
-    "settings": {},
-    "archived_at": null,
-    "card_slots": 500,
-    "created_at": "2026-12-16T15:55:51.516711Z"
-}
-
-$ curl -si localhost:8000/api/v1/decks/255 -H 'Authorization: Bearer $T'   # та сама колода через v1
+{"id":2,"owner_id":6,"title":"Версії","description":"","limits":{"daily_goal":30,"new_per_day":5},"settings":{},"archived_at":null,"card_slots":500,"created_at":"2026-12-17T08:06:02.009029Z"}
+$ curl -si localhost:8106/api/v1/decks/2 -H "$H"   # та сама колода через v1
 HTTP/1.1 200 OK
-date: Wed, 16 Dec 2026 15:55:51 GMT
+date: Thu, 17 Dec 2026 08:06:01 GMT
 server: uvicorn
-content-length: 206
+content-length: 184
 content-type: application/json
 deprecation: true
 sunset: Wed, 30 Jun 2027 23:59:59 GMT
-link: </api/v2/decks/255>; rel="successor-version"
-x-process-time: 22.6
-x-request-id: 00faff0f0509
+link: </api/v2/decks/2>; rel="successor-version"
+x-process-time: 41.6
+x-request-id: 48bd88b9f062
 
-{
-    "title": "Версії",
-    "description": "",
-    "daily_goal": 30,
-    "new_per_day": 5,
-    "settings": {},
-    "id": 255,
-    "owner_id": 11,
-    "archived": false,
-    "card_slots": 500,
-    "created_at": "2026-12-16T15:55:51.516711Z",
-    "archived_at": null
-}
+{"title":"Версії","description":"","daily_goal":30,"new_per_day":5,"settings":{},"id":2,"owner_id":6,"archived":false,"card_slots":500,"created_at":"2026-12-17T08:06:02.009029Z"}
+$ curl -si localhost:8106/api/v1/decks/2/cards -H "$H" | grep -icE '^(deprecation|sunset):'   # вкладені картки не застарівають
+0
 
-$ grep v1_decks_call журнал-сервера   # метрика звернень до v1
-2026-12-16 16:55:52,566 INFO:     rid=00faff0f0509 v1_decks_call user=11 agent=curl/8.12.1 /api/v1/decks/255
-
-# сервер перезапущено з V1_DECKS_SUNSET=2020-01-01T00:00:00Z (дата вимкнення в минулому)
-$ curl -si localhost:8000/api/v1/decks/255 -H 'Authorization: Bearer $T'
-HTTP/1.1 410 Gone
-date: Wed, 16 Dec 2026 15:56:25 GMT
+$ curl -si -X DELETE localhost:8106/api/v2/decks/2 -H "$H"   # 204 без тіла й без content-type
+HTTP/1.1 204 No Content
+date: Thu, 17 Dec 2026 08:06:02 GMT
 server: uvicorn
-x-request-id: f9a3a94c1a82
-content-length: 267
-content-type: application/problem+json
-x-process-time: 127.8
+x-process-time: 61.3
+x-request-id: 17c362037970
 
-{
-    "type": "https://flashcards.example/problems/gone",
-    "title": "Версію API вимкнено",
-    "status": 410,
-    "detail": "/api/v1/decks вимкнено 2020-01-01; перейдіть на v2",
-    "instance": "urn:flashcards:case:f9a3a94c1a82",
-    "successor": "/api/v2/decks/255"
-}
 
-$ curl -s -o /dev/null -w '%{http_code}' localhost:8000/api/v2/decks/255 -H 'Authorization: Bearer $T'
-200
+$ curl -s -o /dev/null -A 'demo-client/1.0' localhost:8106/api/v1/decks -H "$H"   # другий клієнт v1 з іншим User-Agent
+$ grep v1_decks_call srv.log | grep -o 'user=[^ ]* agent=[^ ]*' | sort | uniq -c   # звернення до v1 за клієнтами
+      1 user=6 agent=curl/8.12.1
+      1 user=6 agent=demo-client/1.0
