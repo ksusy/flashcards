@@ -1,0 +1,37 @@
+uv : [2026-12-16 15:04:20,679] xena_notebook/INFO/locust.main: Starting Locust 2.48.0
+At line:1 char:50
++ ... flashcards; uv run locust -f measurements/locustfile.py --headless -u ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([2026-12-16 15:...g Locust 2.48.0:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[2026-12-16 15:04:20,680] xena_notebook/INFO/locust.main: Run time limit set to 30 seconds
+[2026-12-16 15:04:20,682] xena_notebook/INFO/locust.runners: Ramping to 50 users at a rate of 50.00 per second
+[2026-12-16 15:04:20,685] xena_notebook/INFO/locust.runners: All users spawned: {"AsyncUser": 50} (50 total users)
+[2026-12-16 15:04:49,836] xena_notebook/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-16 15:04:50,174] xena_notebook/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg    
+ Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|---
+----|-------|-------|--------|-----------
+GET      /async                                                                          6724     0(0.00%) |    217    
+ 202     507    220 |  228.24        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|---
+----|-------|-------|--------|-----------
+         Aggregated                                                                      6724     0(0.00%) |    217    
+ 202     507    220 |  228.24        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    
+80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------
+|------|------|------|------|------|------|------|------
+GET      /async                                                                                220    220    220    
+220    220    220    230    260    507    507    507   6724
+--------|--------------------------------------------------------------------------------|--------|------|------|------
+|------|------|------|------|------|------|------|------
+         Aggregated                                                                            220    220    220    
+220    220    220    230    260    507    507    507   6724
+
+Status codes: {200: 6724}
+X-Process-Time ms: n=6724 p50=208.7 p95=213.6 p99=215.1

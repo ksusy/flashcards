@@ -1,0 +1,22 @@
+# uvicorn: старт, два запити GET /api/v1/decks, коректна зупинка (тимчасові рядки ORDER)
+INFO:     Waiting for application startup.
+INFO:     lifespan: start
+INFO:     Application startup complete.
+INFO:     ORDER middleware: before
+INFO:     ORDER dependency: get_store
+INFO:     ORDER dependency: current_user
+INFO:     ORDER handler: list_decks
+INFO:     ORDER middleware: after
+INFO:     127.0.0.1:59335 - "GET /api/v1/decks HTTP/1.1" 200 OK
+INFO:     ORDER dependency: get_decks finally (cleanup)
+INFO:     ORDER middleware: before
+INFO:     ORDER dependency: get_store
+INFO:     ORDER dependency: current_user
+INFO:     ORDER handler: list_decks
+INFO:     ORDER middleware: after
+INFO:     127.0.0.1:59336 - "GET /api/v1/decks HTTP/1.1" 200 OK
+INFO:     ORDER dependency: get_decks finally (cleanup)
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     lifespan: stop
+INFO:     Application shutdown complete.

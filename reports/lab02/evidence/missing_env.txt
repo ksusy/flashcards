@@ -1,0 +1,19 @@
+# змінної APP_NAME в оточенні немає; Settings читає .env.example, потім .env (app/core/config.py)
+$ env | grep -c "^APP_NAME=" ; ls .env 2>&1
+0
+ls: cannot access '.env': No such file or directory
+
+$ uv run python -c "from app.main import settings; print(settings.app_name)"
+Flashcards: User, Deck, Card, StudyAttempt
+
+$ mv .env.example ../env.example.bak && uv run python -c "import app.main"
+pydantic_core._pydantic_core.ValidationError: 1 validation error for Settings
+app_name
+  Field required [type=missing, input_value={}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+
+$ APP_NAME="Flashcards (з оточення)" uv run python -c "from app.main import settings; print(settings.app_name)"
+Flashcards (з оточення)
+
+$ mv ../env.example.bak .env.example && git status --short .env.example
+

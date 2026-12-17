@@ -1,0 +1,25 @@
+﻿
+run=1 t=0 explorer=69 dbeaver=40 WmiPrvSE#1=36 ElevocControlService=32 firefox=24
+run=1 t=3 vmmemWSL=67 WmiPrvSE#1=29 com.docker.backend#1=25 python#11=16 firefox#35=16
+run=1 t=6 ElevocControlService=58 WmiPrvSE#1=33 MsMpEng=33 firefox#1=16 firefox#18=16
+run=1 t=9 ElevocControlService=60 WmiPrvSE#1=30 firefox=21 python#11=12 Code#2=12
+run=1 t=12 MsMpEng=76 WmiPrvSE#1=42 python#11=29 python#8=16 com.docker.backend#1=16
+run=1 t=15 chrome#15=82 chrome=41 WmiPrvSE#1=33 firefox#1=24 python#11=20
+run=1 t=18 MsMpEng=41 WmiPrvSE#1=33 python#11=33 firefox#1=16 firefox#18=16
+run=1 t=21 WmiPrvSE#1=25 python#11=20 firefox#35=12 firefox#1=12 firefox=12
+run=2 t=0 WUDFHost#3=19 WmiPrvSE#1=19 dwm=9 MsMpEng=9 firefox#1=9
+run=2 t=3 MsMpEng=44 WmiPrvSE#1=36 Docker Desktop#4=36 python#11=24 firefox#1=20
+run=2 t=6 WmiPrvSE#1=29 python#11=29 firefox=16 python#6=16 vmmemWSL=12
+run=2 t=9 svchost#33=95 MsMpEng=70 System=70 python#11=58 Code=37
+run=2 t=12 svchost#52=104 ElevocControlService=41 chrome#15=33 python#11=29 MsMpEng=29
+run=2 t=15 WmiPrvSE#1=29 firefox#1=25 MsMpEng=25 python#11=16 firefox#21=8
+run=2 t=18 firefox=33 WmiPrvSE#1=29 firefox#1=20 python#11=20 firefox#35=20
+run=2 t=21 python#11=41 ElevocControlService=37 WmiPrvSE#1=33 python#7=29 System=24
+run=3 t=0 WmiPrvSE#1=32 python#11=20 Code#23=16 firefox#35=16 MsMpEng=16
+run=3 t=3 vmmemWSL=136 WmiPrvSE#1=28 firefox#1=24 com.docker.backend#1=20 firefox=16
+run=3 t=6 svchost#66=58 firefox=33 WmiPrvSE#1=29 python#11=25 python#7=25
+run=3 t=9 ElevocControlService=65 WmiPrvSE#1=32 Docker Desktop#4=24 System=24 python#11=24
+run=3 t=12 WmiPrvSE#1=29 MsMpEng=25 python#11=16 python#9=12 firefox#1=12
+run=3 t=15 vmmemWSL=127 WmiPrvSE#1=45 MsMpEng=40 com.docker.backend#1=20 firefox#18=16
+run=3 t=18 svchost#66=64 python#11=34 WmiPrvSE#1=30 firefox#1=25 MsMpEng=21
+run=3 t=21 python#11=29 WmiPrvSE#1=29 firefox=24 python#9=12 python#6=12
