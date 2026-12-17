@@ -1,0 +1,34 @@
+$ git clone -b lab-04 C:/Users/kseni/Desktop/flashcards cc4 && cd cc4
+$ git log -1 --format=%h
+485afc2
+# порт 5440 зайнятий робочою базою, тому клон піднімає свою на 5442
+$ export DB_PORT=5442 DATABASE_URL=postgresql+asyncpg://app:app@localhost:5442/flashcards
+$ uv sync   # (вивід скорочено до останнього рядка)
+ + zope-interface==8.7
+$ make run   # окремий термінал; вивід до старту uvicorn:
+docker compose up -d --wait db
+ Network cc4_default Creating 
+ Volume cc4_pgdata Creating 
+ Network cc4_default Creating 
+ Volume cc4_pgdata Creating 
+ Volume cc4_pgdata Created 
+ Volume cc4_pgdata Created 
+ Network cc4_default Created 
+ Network cc4_default Created 
+ Container cc4-db-1 Creating 
+ Container cc4-db-1 Created 
+ Container cc4-db-1 Starting 
+ Container cc4-db-1 Started 
+ Container cc4-db-1 Waiting 
+ Container cc4-db-1 Healthy 
+uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> f712be90b1a4, initial schema
+INFO  [alembic.runtime.migration] Running upgrade f712be90b1a4 -> cb661891c844, deck card slots, attempts index
+uv run uvicorn app.main:app --port 8000
+WARNING:  event loop blocked for 241 ms
+$ curl -s localhost:8000/healthz
+{"status":"ok","db":"ok"}
+$ curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8000/api/v1/decks -H 'X-User-Id: 2' -H 'Content-Type: application/json' -d '{"title":"Перша"}'
+201
