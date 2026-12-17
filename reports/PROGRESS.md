@@ -31,8 +31,8 @@
   виправлено таблицю. Рев'ю знайшло 500 на `created_after` без часової зони — тепер 422, тест.
 - Гілка названа `lab-03` (правило репозиторію), у методичці — `lab-03-api-design`. Якщо викладач вимагає
   саме цю назву, перейменуй гілку перед push.
-- Що лишилось тобі: PR lab-03 → main після push; посилання на гілку й коміт `7aa928b` у report.md уже є
-  як хеш, URL з'явиться після публікації.
+- Що лишилось тобі: push гілки lab-03; посилання на гілку, коміт узгодження `dfa816e` і порівняння
+  lab-02...lab-03 у report.md уже ведуть на GitHub.
 - Скріншоти: /docs з розгорнутим POST /attempts (заголовок Idempotency-Key, коди 201/401/404/409/422);
   GET /decks у /docs з параметрами sort, limit, offset; вивід `uv run python -m scripts.contract_check`.
 - Далі: ЛР4 (PostgreSQL, Alembic, docker-compose, make migrate/reset).

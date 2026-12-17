@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 
 from app.api.deps import Cards, Decks, PathId, codes, require_admin
 
@@ -11,11 +11,11 @@ router = APIRouter(
 )
 
 
-@router.delete("/cards/{card_id}", status_code=204)
+@router.delete("/cards/{card_id}", status_code=204, response_class=Response)
 async def remove_card(card_id: PathId, cards: Cards) -> None:
     await cards.delete(card_id, None)
 
 
-@router.delete("/decks/{deck_id}", status_code=204)
+@router.delete("/decks/{deck_id}", status_code=204, response_class=Response)
 async def remove_deck(deck_id: PathId, decks: Decks) -> None:
     await decks.delete(deck_id, None)

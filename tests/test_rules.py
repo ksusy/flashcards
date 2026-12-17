@@ -50,6 +50,17 @@ async def test_foreign_objects_are_404(client: AsyncClient) -> None:
     # чужий DELETE нічого не видаляє, хоч і відповідає 204
     assert (await client.delete(f"/api/v1/decks/{deck_id}", headers=BOB)).status_code == 204
     assert (await client.get(f"/api/v1/decks/{deck_id}", headers=ANN)).status_code == 200
+    assert (await client.delete(f"/api/v1/cards/{card_id}", headers=BOB)).status_code == 204
+    assert (await client.get(f"/api/v1/cards/{card_id}", headers=ANN)).status_code == 200
+    # змінити чуже теж не можна: та сама 404, що й для відсутнього id
+    for method, url, body in (
+        ("PATCH", f"/decks/{deck_id}", {"title": "чуже"}),
+        ("PATCH", f"/cards/{card_id}", {"back": "чуже"}),
+        ("POST", f"/decks/{deck_id}/cards", {"front": "чуже", "back": "x"}),
+        ("GET", f"/decks/{deck_id}/cards", None),
+    ):
+        r = await client.request(method, f"/api/v1{url}", json=body, headers=BOB)
+        assert r.status_code == 404, f"{method} {url}"
 
 
 async def test_conflict_after_insert_rolls_back(client: AsyncClient, session: AsyncSession) -> None:
