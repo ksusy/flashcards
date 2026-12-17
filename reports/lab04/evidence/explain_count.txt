@@ -1,0 +1,24 @@
+# та сама чиста база fc-clean (порт 5441) після clean_db.txt, DATABASE_URL на неї
+$ uv run python -m scripts.seed
+decks=121 cards=3600 attempts=36000
+$ docker exec fc-clean psql -U app -d flashcards -c "EXPLAIN ANALYZE SELECT count(*) FROM attempts WHERE user_id = 2;"   # total для GET /attempts, індекс уже є
+                                                    QUERY PLAN                                                    
+------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=789.95..789.96 rows=1 width=8) (actual time=8.245..8.246 rows=1 loops=1)
+   ->  Seq Scan on attempts  (cost=0.00..715.00 rows=29980 width=0) (actual time=0.019..6.221 rows=30000 loops=1)
+         Filter: (user_id = 2)
+         Rows Removed by Filter: 6000
+ Planning Time: 0.627 ms
+ Execution Time: 8.355 ms
+(6 rows)
+
+$ docker exec fc-clean psql -U app -d flashcards -c "EXPLAIN ANALYZE SELECT * FROM attempts WHERE user_id = 2 ORDER BY answered_at DESC, id DESC LIMIT 20;"   # сторінка на тій самій базі
+                                                                         QUERY PLAN                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.29..1.66 rows=20 width=243) (actual time=0.053..0.186 rows=20 loops=1)
+   ->  Index Scan Backward using ix_attempts_user_answered on attempts  (cost=0.29..2057.35 rows=29980 width=243) (actual time=0.051..0.182 rows=20 loops=1)
+         Index Cond: (user_id = 2)
+ Planning Time: 0.662 ms
+ Execution Time: 0.225 ms
+(5 rows)
+

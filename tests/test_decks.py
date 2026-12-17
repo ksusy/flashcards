@@ -91,7 +91,7 @@ async def test_delete_is_204_without_body(client: AsyncClient) -> None:
     deck = await create(client)
     r = await client.delete(f"/api/v1/decks/{deck['id']}", headers=ANN)
     assert r.status_code == 204
-    assert r.content == b""
+    assert r.content == b"" and "content-type" not in r.headers
     assert (await client.get(f"/api/v1/decks/{deck['id']}", headers=ANN)).status_code == 404
 
 

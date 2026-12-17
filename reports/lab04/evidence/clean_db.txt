@@ -1,6 +1,6 @@
-$ docker run -d --name fc-clean -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=flashcards -p 5441:5432 postgres:17
+$ docker run -d --name fc-clean -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=flashcards -p 5441:5432 postgres:17 > /dev/null
 $ export DATABASE_URL=postgresql+asyncpg://app:app@localhost:5441/flashcards
-$ docker exec fc-clean psql -U app -d flashcards -c "\dt"   # порожня база
+$ docker exec fc-clean psql -U app -d flashcards -c '\dt'   # порожня база
 Did not find any relations.
 $ uv run alembic upgrade head
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
@@ -10,6 +10,8 @@ INFO  [alembic.runtime.migration] Running upgrade f712be90b1a4 -> cb661891c844, 
 $ uv run alembic heads
 cb661891c844 (head)
 $ uv run alembic current
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
 cb661891c844 (head)
 $ uv run alembic downgrade base
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
@@ -21,7 +23,21 @@ INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running upgrade  -> f712be90b1a4, initial schema
 INFO  [alembic.runtime.migration] Running upgrade f712be90b1a4 -> cb661891c844, deck card slots, attempts index
-$ docker exec fc-clean psql -U app -d flashcards -c "\dt"
+$ uv run alembic check
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.schemas
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.tables
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.types
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.constraints
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.defaults
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.comments
+INFO  [alembic.ddl.postgresql] Detected sequence named 'cards_id_seq' as owned by integer column 'cards(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'users_id_seq' as owned by integer column 'users(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'attempts_id_seq' as owned by integer column 'attempts(id)', assuming SERIAL and omitting
+INFO  [alembic.ddl.postgresql] Detected sequence named 'decks_id_seq' as owned by integer column 'decks(id)', assuming SERIAL and omitting
+No new upgrade operations detected.
+$ docker exec fc-clean psql -U app -d flashcards -c '\dt'
             List of relations
  Schema |      Name       | Type  | Owner 
 --------+-----------------+-------+-------
@@ -32,19 +48,8 @@ $ docker exec fc-clean psql -U app -d flashcards -c "\dt"
  public | users           | table | app
 (5 rows)
 
-$ DATABASE_URL=...:5441/flashcards uv run uvicorn app.main:app --port 8002
-$ curl -s localhost:8002/healthz
+$ uv run uvicorn app.main:app --port 8000   # окремий термінал, DATABASE_URL той самий
+$ curl -s localhost:8000/healthz
 {"status":"ok","db":"ok"}
-$ curl -s -X POST localhost:8002/api/v1/decks -H 'X-User-Id: 2' -H 'Content-Type: application/json' -d '{"title":"Перша"}'
-{
-    "title": "Перша",
-    "description": "",
-    "daily_goal": 20,
-    "new_per_day": 10,
-    "settings": {},
-    "id": 1,
-    "owner_id": 2,
-    "archived": false,
-    "card_slots": 500,
-    "created_at": "2026-12-16T14:51:40.402417Z"
-}
+$ curl -s -X POST localhost:8000/api/v1/decks -H 'X-User-Id: 2' -H 'Content-Type: application/json' -d '{"title":"Перша"}'
+{"title":"Перша","description":"","daily_goal":20,"new_per_day":10,"settings":{},"id":1,"owner_id":2,"archived":false,"card_slots":500,"created_at":"2026-12-17T00:45:34.414458Z"}
