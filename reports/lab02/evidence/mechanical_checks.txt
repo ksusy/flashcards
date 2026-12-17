@@ -1,38 +1,59 @@
-$ grep -c minimum/maximum/maxLength docs/openapi.json
-"minimum": 10
-"maximum": 10
-"maxLength": 9
-"minLength": 5
+$ curl -s localhost:8001/openapi.json | python -c "import json,sys; print(json.load(sys.stdin) == json.load(open('docs/openapi.json', encoding='utf-8')))"
+True
 
-$ grep -rn "@app.get\|@app.post" app/main.py
+$ grep -o '"minimum"' docs/openapi.json | wc -l
+10
+
+$ grep -o '"maximum"' docs/openapi.json | wc -l
+10
+
+$ grep -o '"maxLength"' docs/openapi.json | wc -l
+9
+
+$ grep -o '"minLength"' docs/openapi.json | wc -l
+5
+
+$ grep -o '"examples"' docs/openapi.json | wc -l
+8
+
+$ grep -n '@app\.' app/main.py | grep -v middleware
 (нічого)
 
-$ grep -rnE "\-> (dict|Any)" app/api/
+$ grep -rnE -- '-> (dict|Any)' app/api/
 (нічого)
 
-$ grep -rn "Settings()\|Store(\|DeckRepo(\|CardRepo(\|os.environ" app/api/
+$ grep -rn 'Settings()\|Store(\|DeckRepo(\|CardRepo(\|os.environ' app/api/
 app/api/deps.py:29:        yield DeckService(DeckRepo(store))
 app/api/deps.py:37:        yield CardService(CardRepo(store))
 
-$ grep -rn "HTTPException" app/services app/repositories
+$ grep -rn 'HTTPException' app/services app/repositories
 (нічого)
 
-$ grep -rn "request.body()" app/
+$ grep -rn 'request.body()' app/
 (нічого)
 
-# вхідна і вихідна схема кожного маршруту (з docs/openapi.json)
-DELETE /api/v1/admin/cards/{card_id}        204  in=-  out=-
-DELETE /api/v1/admin/decks/{deck_id}        204  in=-  out=-
-GET    /api/v1/cards/{card_id}              200  in=-  out=CardPublic
-GET    /api/v1/decks                        200  in=-  out=list[DeckPublic]
-POST   /api/v1/decks                        201  in=DeckCreate  out=DeckPublic
-DELETE /api/v1/decks/{deck_id}              204  in=-  out=-
-GET    /api/v1/decks/{deck_id}              200  in=-  out=DeckPublic
-PATCH  /api/v1/decks/{deck_id}              200  in=DeckUpdate  out=DeckPublic
-GET    /api/v1/decks/{deck_id}/cards        200  in=-  out=list[CardPublic]
-POST   /api/v1/decks/{deck_id}/cards        201  in=CardCreate  out=CardPublic
-GET    /async                               200  in=-  out=Waited
-GET    /hash                                200  in=-  out=Digest
-GET    /hash-thread                         200  in=-  out=Digest
-GET    /health                              200  in=-  out=Health
-GET    /sync                                200  in=-  out=Waited
+$ grep -rnE 'if .*raise HTTPException\(422' app/api/
+(нічого)
+
+# вхідна і вихідна схема, коди відповідей і теги кожного маршруту (з docs/openapi.json)
+DELETE /api/v1/admin/cards/{card_id}        204  in=-  out=-  params=card_id:path,x-user-id:header  codes=204,422  tags=admin
+DELETE /api/v1/admin/decks/{deck_id}        204  in=-  out=-  params=deck_id:path,x-user-id:header  codes=204,422  tags=admin
+GET    /api/v1/cards/{card_id}              200  in=-  out=CardPublic  params=card_id:path,x-user-id:header  codes=200,422  tags=cards
+GET    /api/v1/decks                        200  in=-  out=list[DeckPublic]  params=q:query,limit:query,offset:query,x-user-id:header  codes=200,422  tags=decks
+POST   /api/v1/decks                        201  in=DeckCreate  out=DeckPublic  params=x-user-id:header  codes=201,422  tags=decks
+DELETE /api/v1/decks/{deck_id}              204  in=-  out=-  params=deck_id:path,x-user-id:header  codes=204,422  tags=decks
+GET    /api/v1/decks/{deck_id}              200  in=-  out=DeckPublic  params=deck_id:path,x-user-id:header  codes=200,422  tags=decks
+PATCH  /api/v1/decks/{deck_id}              200  in=DeckUpdate  out=DeckPublic  params=deck_id:path,x-user-id:header  codes=200,422  tags=decks
+GET    /api/v1/decks/{deck_id}/cards        200  in=-  out=list[CardPublic]  params=deck_id:path,limit:query,offset:query,x-user-id:header  codes=200,422  tags=cards
+POST   /api/v1/decks/{deck_id}/cards        201  in=CardCreate  out=CardPublic  params=deck_id:path,x-user-id:header  codes=201,422  tags=cards
+GET    /async                               200  in=-  out=Waited  params=-  codes=200  tags=system
+GET    /hash                                200  in=-  out=Digest  params=text:query  codes=200,422  tags=system
+GET    /hash-thread                         200  in=-  out=Digest  params=text:query  codes=200,422  tags=system
+GET    /health                              200  in=-  out=Health  params=-  codes=200  tags=system
+GET    /sync                                200  in=-  out=Waited  params=-  codes=200  tags=system
+
+# DeckUpdate в OpenAPI: які типи дозволено для кожного поля
+daily_goal ['integer', 'null']
+description ['string', 'null']
+new_per_day ['integer', 'null']
+title ['string', 'null']

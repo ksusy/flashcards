@@ -55,3 +55,7 @@ class DeckRepo:
         deck = self.rows.get(deck_id)
         if deck and owner_id in (None, deck.owner_id):
             del self.rows[deck_id]
+            # картки без колоди не мають сенсу: як ON DELETE CASCADE у БД (ЛР4)
+            cards = self.store.rows("cards")
+            for card_id in [c.id for c in cards.values() if c.deck_id == deck_id]:
+                del cards[card_id]

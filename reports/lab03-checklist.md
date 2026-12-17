@@ -54,5 +54,5 @@
 7. /decks/{id}/cards == /cards?deck_id (test_nested_list_equals_filter).
 8. scripts/contract_check.py: перший прогін 7 DIFF (422 для {id}), виправлено таблицю; зараз 16/16 ok (dfa816e).
 9. Рев'ю: 500 на created_after без зони → 422; ключ з іншим тілом → 409; видалення картки в архівній колоді
-   записано в контракт. ruff/mypy чисті (evidence/lint.txt), pytest 46 passed; чистий клон —
+   записано в контракт. ruff/mypy чисті (evidence/lint.txt), pytest 48 passed; чистий клон —
    evidence/clean_clone.txt. Звіт reports/lab03/report.md, explain — reports/lab03-explain.md.

@@ -1,9 +1,39 @@
-$ curl -i -X DELETE localhost:8000/api/v1/admin/cards/2 
+$ curl -s -i -X DELETE localhost:8001/api/v1/admin/cards/1
 HTTP/1.1 401 Unauthorized
+date: Thu, 17 Dec 2026 00:49:16 GMT
+server: uvicorn
+content-length: 98
+content-type: application/json
+x-process-time: 4.5
+
 {"detail":"потрібен заголовок X-User-Id відомого користувача"}
-$ curl -i -X DELETE localhost:8000/api/v1/admin/cards/2 -H "X-User-Id: 2"
+
+$ curl -s -i -X DELETE localhost:8001/api/v1/admin/cards/1 -H "X-User-Id: 2"
 HTTP/1.1 403 Forbidden
+date: Thu, 17 Dec 2026 00:49:17 GMT
+server: uvicorn
+content-length: 44
+content-type: application/json
+x-process-time: 0.8
+
 {"detail":"потрібна роль admin"}
-$ curl -i -X DELETE localhost:8000/api/v1/admin/cards/2 -H "X-User-Id: 1"
+
+$ curl -s -i -X DELETE localhost:8001/api/v1/admin/cards/1 -H "X-User-Id: 1"
 HTTP/1.1 204 No Content
+date: Thu, 17 Dec 2026 00:49:17 GMT
+server: uvicorn
+content-type: application/json
+x-process-time: 1.0
+
+
+
+$ curl -s -i localhost:8001/api/v1/cards/1 -H "X-User-Id: 2"
+HTTP/1.1 404 Not Found
+date: Thu, 17 Dec 2026 00:49:17 GMT
+server: uvicorn
+content-length: 47
+content-type: application/json
+x-process-time: 0.9
+
+{"detail":"картку не знайдено"}
 

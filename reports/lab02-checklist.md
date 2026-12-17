@@ -18,19 +18,19 @@
 
 ## Кроки
 - [x] 1. Каталоги app/core, app/api, app/schemas, app/services, app/repositories; config на BaseSettings з
-      обов'язковим полем; include_router з /api/v1; /health без префікса; в main.py немає @app.get
+      обов'язковим полем (значення з оточення, .env або .env.example); include_router з /api/v1; /health без префікса; в main.py немає @app.get
 - [x] 2. Схеми Deck: DeckBase/DeckCreate/DeckUpdate/DeckPublic; extra=forbid на вході, from_attributes на виході;
       межі на кожному полі; field_validator (нормалізація); model_validator(after); examples ≥2
 - [x] 3. Маршрути Deck: list (фільтр, limit/offset з межами), get, POST 201 + Location, PATCH exclude_unset, DELETE 204
-- [x] 4. deps.py: get_repo (yield/finally), current_user (401 без заголовка), Pagination; синоніми Annotated
-- [x] 5. Middleware X-Request-ID; lifespan з ресурсом; журнал порядку middleware → dep → handler → middleware
-- [x] 6. Card: схеми (Create, Public), ≥2 маршрути; захищений router з dependencies=[Depends(...)]
+- [x] 4. deps.py: get_decks/get_cards (yield/finally), current_user (401 без заголовка), pagination; синоніми Annotated
+- [x] 5. Проміжний обробник X-Process-Time; lifespan зі сховищем і сторожем; журнал порядку middleware → dep → handler → middleware
+- [x] 6. Card: схеми (Create, Public), ≥2 маршрути; захищений маршрутизатор з dependencies=[Depends(...)]
 - [x] 7. Тести ≥12 (httpx async, dependency_overrides), тест заборонених імпортів (зелений і червоний стан)
 - [x] 8. docs/openapi.json з minimum/maximum/maxLength; механічні перевірки
 - [x] 9. report.md, explain.md, чистий клон, PROGRESS.md
 
 ## Вимоги до звіту
-- [x] Титул, тема, варіант/предметна область, посилання на гілку lab-02 і запит на злиття
+- [x] Тема, варіант/предметна область, посилання на гілку lab-02 і запит на злиття #1 (титульну сторінку заповнюю в KSU Online)
 - [x] Перелік маршрутів: метод, шлях, код успіху, вхідна схема, вихідна схема
 - [x] Текст схем головної сутності з коментарем до кожної межі
 - [x] Текст deps.py і фрагмент обробника до/після з підрахунком обов'язків
@@ -43,13 +43,21 @@
   валідація в обробнику; Settings()/репозиторій у тілі обробника; request.body() у middleware; HTTPException у services
 
 ## Результати перевірок
-1. `grep "@app.get" app/main.py` — порожньо; без APP_NAME — `ValidationError ... Field required` (evidence/missing_env.txt).
+1. `grep '@app\.' app/main.py` — лише middleware; без значення app_name ніде (оточення, .env, .env.example) —
+   `ValidationError ... Field required`; з .env.example стартує (evidence/missing_env.txt).
 2. ValidationError з трьома порушеннями одразу (evidence/schema_errors.txt).
-3. POST 201 + Location, GET 200, DELETE 204 без тіла, `?limit=0` → 422 з `["query","limit"]` (evidence/*.txt).
+3. POST 201 + Location, GET 200, PATCH одного поля, DELETE 204 без тіла, `?limit=0` → 422 з `["query","limit"]`
+   (evidence/create_201.txt, patch_200.txt, delete_204_404.txt, bounds_422.txt; сирий curl -i з Content-Type).
 4. Без X-User-Id → 401; get_store викликається один раз на запит (evidence/order_log.txt).
 5. Порядок: middleware → get_store → current_user → handler → middleware → cleanup; lifespan start/stop по разу.
-6. /admin: 401 / 403 / 204; у /docs маршрути за тегами system, decks, cards, admin, заголовок x-user-id оголошено.
-7. pytest: 23 passed; тест шарів червоний на `from fastapi import HTTPException` у services (evidence/pytest.txt).
-8. docs/openapi.json: minimum 10, maximum 10, maxLength 9; механічні перевірки чисті (evidence/mechanical_checks.txt).
-9. ruff, mypy (strict, pydantic plugin) — без помилок. ponytail-review: PATCH з null → 500, виправлено на 422 + тест.
-10. Чистий клон: `uv sync`, `uv run uvicorn app.main:app --port 8001` → /health 200, POST /decks 201.
+6. /admin: 401 / 403 / 204 (evidence/admin_router.txt); у docs/openapi.json теги system, decks, cards, admin і
+   заголовок x-user-id у кожного маршруту /api/v1 (evidence/mechanical_checks.txt).
+7. pytest: 25 passed; тест шарів червоний на `from fastapi import HTTPException` у services (evidence/pytest.txt).
+8. docs/openapi.json збігається з живим /openapi.json; minimum 10, maximum 10, maxLength 9; механічні перевірки
+   чисті (evidence/mechanical_checks.txt).
+9. ruff, mypy (strict) — без помилок (evidence/checks.txt). Перегляд коду: PATCH з null → 500, виправлено на 422 + тест;
+   картки видаленої колоди лишались доступними, виправлено каскадом + тест.
+10. Чистий клон з GitHub: `uv sync`, `uv run uvicorn app.main:app --port 8001` → /health 200, POST /decks 201
+    (evidence/clean_clone.txt).
+11. Відомі обмеження ЛР2 (власник не перевіряється, коди відмов і null у OpenAPI, 204 з content-type) описано
+    в report.md, розділ 7.
