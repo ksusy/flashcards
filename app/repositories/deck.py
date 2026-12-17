@@ -32,3 +32,7 @@ class DeckRepo:
 
     def delete(self, deck_id: int) -> None:
         self.rows.pop(deck_id, None)
+        # картки без колоди не мають сенсу: як ON DELETE CASCADE у БД (ЛР4)
+        cards = self.store.rows("cards")
+        for card_id in [c.id for c in cards.values() if c.deck_id == deck_id]:
+            del cards[card_id]
