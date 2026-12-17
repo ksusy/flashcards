@@ -1,0 +1,50 @@
+# Свіжий протокол (порт 8009): заголовки профілю, 202, паралельні POST з одним ключем, стани задачі, чужа задача
+$ curl -s -o /dev/null -D - 'localhost:8009/api/v1/stats'   # перший запит після flushall і другий
+HTTP/1.1 200 OK
+x-process-time: 150.0
+x-elapsed-ms: 150.0
+x-sql-count: 2
+
+HTTP/1.1 200 OK
+x-process-time: 11.1
+x-elapsed-ms: 11.1
+x-sql-count: 1
+
+$ POST localhost:8009/api/v1/decks/681/generations  (чотири паралельні curl з одним Idempotency-Key 5f7714ab-71f2-4b65-a7dd-5b063ef0fa57)
+1: 202 0.241051s
+3: 202 0.242929s
+2: 202 0.274602s
+4: 202 0.256460s
+$ POST з одним ключем, повний заголовок відповіді (один запит)
+HTTP/1.1 202 Accepted
+location: /api/v1/jobs/5f7714ab-71f2-4b65-a7dd-5b063ef0fa57
+{"id":"5f7714ab-71f2-4b65-a7dd-5b063ef0fa57","deck_id":681,"state":"queued","attempts":0,"result":null,"error":null,"created_at":"2026-12-17T02:03:33.448330Z","finished_at":null}
+$ GET localhost:8009/api/v1/jobs/5f7714ab-71f2-4b65-a7dd-5b063ef0fa57
+{
+    "id": "5f7714ab-71f2-4b65-a7dd-5b063ef0fa57",
+    "deck_id": 681,
+    "state": "done",
+    "attempts": 1,
+    "result": {
+        "created": 3,
+        "card_ids": [
+            10001,
+            10002,
+            10003
+        ]
+    },
+    "error": null,
+    "created_at": "2026-12-17T02:03:33.448330Z",
+    "finished_at": "2026-12-17T02:03:34.340821Z"
+}
+$ GET чужою задачею (bob)
+404
+$ psql: select count(*) from jobs where id = '5f7714ab-71f2-4b65-a7dd-5b063ef0fa57'
+1
+$ psql: карток у колоді 681
+3
+$ той самий ключ, інше тіло -> 409
+409
+$ матеріал без пар -> failed
+202
+failed у матеріалі не знайдено пар «питання — відповідь»

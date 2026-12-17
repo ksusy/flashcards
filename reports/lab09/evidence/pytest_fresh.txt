@@ -1,0 +1,18 @@
+$ uv run pytest -q   # після всіх змін ЛР9, свіжий прогін
+........................................................................ [ 88%]
+...........................                                              [100%]
+243 passed in 17.20s
+tests/e2e/test_cache.py::test_stats_cached_then_invalidated_by_new_answer PASSED [  7%]
+tests/e2e/test_cache.py::test_stats_invalidated_by_deck_rename PASSED    [ 15%]
+tests/e2e/test_cache.py::test_stats_are_personal PASSED                  [ 23%]
+tests/db/test_job_run.py::test_rerun_of_done_job_creates_nothing PASSED  [ 30%]
+tests/db/test_job_run.py::test_transient_error_retries_then_fails PASSED [ 38%]
+tests/db/test_job_run.py::test_deck_deleted_during_generation PASSED     [ 46%]
+tests/db/test_job_run.py::test_parse_cards_takes_only_question_answer_lines PASSED [ 53%]
+tests/db/test_job_run.py::test_bad_material_fails_with_text PASSED       [ 61%]
+tests/e2e/test_cursor.py::test_bad_cursor_and_cursor_with_offset_are_422 PASSED [ 69%]
+tests/e2e/test_cursor.py::test_cursor_walk_returns_every_attempt_once PASSED [ 76%]
+tests/e2e/test_jobs.py::test_key_must_be_uuid PASSED                     [ 84%]
+tests/e2e/test_jobs.py::test_same_key_gives_one_job_and_one_message PASSED [ 92%]
+tests/e2e/test_jobs.py::test_generate_is_accepted_with_location PASSED   [100%]
+============================= 13 passed in 2.50s ==============================

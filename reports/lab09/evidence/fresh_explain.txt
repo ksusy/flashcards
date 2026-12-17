@@ -1,0 +1,40 @@
+# Свіжий EXPLAIN на новій базі (з індексом ix_attempts_card_answered, міграція b75f37dbd03d)
+$ EXPLAIN ANALYZE ... WHERE user_id=304 AND card_id=1 ORDER BY answered_at DESC, id DESC LIMIT 20
+                                                                      QUERY PLAN                                                                       
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.42..35.32 rows=6 width=243) (actual time=0.054..0.191 rows=20 loops=1)
+   ->  Index Scan Backward using ix_attempts_card_answered on attempts  (cost=0.42..35.32 rows=6 width=243) (actual time=0.053..0.186 rows=20 loops=1)
+         Index Cond: (card_id = 1)
+         Filter: (user_id = 304)
+ Planning Time: 0.928 ms
+ Execution Time: 0.226 ms
+(6 rows)
+
+$ БЕЗ індексу: BEGIN; DROP INDEX ix_attempts_card_answered; EXPLAIN ANALYZE ...; ROLLBACK;
+BEGIN
+DROP INDEX
+                                                                    QUERY PLAN                                                                     
+---------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2384.68..2384.70 rows=6 width=243) (actual time=12.111..12.123 rows=20 loops=1)
+   ->  Sort  (cost=2384.68..2384.70 rows=6 width=243) (actual time=12.106..12.114 rows=20 loops=1)
+         Sort Key: answered_at DESC, id DESC
+         Sort Method: quicksort  Memory: 26kB
+         ->  Bitmap Heap Scan on attempts  (cost=672.06..2384.60 rows=6 width=243) (actual time=3.076..12.008 rows=20 loops=1)
+               Recheck Cond: (user_id = 304)
+               Filter: (card_id = 1)
+               Rows Removed by Filter: 59980
+               Heap Blocks: exact=442
+               ->  Bitmap Index Scan on uq_attempts_user_key  (cost=0.00..672.06 rows=60236 width=0) (actual time=2.944..2.945 rows=60000 loops=1)
+                     Index Cond: (user_id = 304)
+ Planning Time: 0.935 ms
+ Execution Time: 12.214 ms
+(13 rows)
+
+ROLLBACK
+$ alembic current
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+6b12680ad4a6 (head)
+$ перша сторінка і курсор
+[23578, 52377] next_cursor= MjAyNi0xMi0xN1QwMToxNzozNi4zODk0OTErMDA6MDB8NTIzNzc= total= 60000
+[15369, 40752] next_cursor= MjAyNi0xMi0xN1QwMToxMjoyNi4wNDA2OTErMDA6MDB8NDA3NTI=
