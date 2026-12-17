@@ -1,0 +1,15 @@
+$ git clone -b lab-03 C:/Users/kseni/Desktop/flashcards cc3 && cd cc3
+$ git log -1 --format=%h
+0345c27
+$ ls -a | grep -c "^.env$"   # .env у клоні немає
+0
+$ uv sync
+(вивід uv sync скорочено до трьох останніх рядків)
+ + wsproto==1.3.2
+ + zope-event==6.2
+ + zope-interface==8.7
+$ uv run uvicorn app.main:app --port 8000   # окремий термінал
+$ curl -s localhost:8000/health
+{"status":"ok"}
+$ curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8000/api/v1/decks -H 'X-User-Id: 2' -H 'Content-Type: application/json' -d '{"title":"Перша"}'
+201
