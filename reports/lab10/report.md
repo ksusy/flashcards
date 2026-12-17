@@ -32,7 +32,7 @@ Docker/docker compose (профілі app і obs), uv, pytest, ruff, mypy, Rende
 | Крок 7: порожній DATABASE_URL падає за 0,5 с | застереження | падає з ValidationError, але 3034 мс: лише `import` pydantic у контейнері на цій машині 1253 мс (image.txt) |
 | Крок 7: повторна збірка <5 с із CACHED | так | image.txt: 2715 мс |
 | Крок 8: тег із хешем коміту, міграції окремим кроком, README, runbook | так | README, `docs/runbook.md`, compose (сервіс `migrate`), TAG=хеш |
-| Крок 8: публічна адреса, `/docs` за нею | **ні** | `render.yaml` готовий, образ перевірено локально; деплой потребує акаунта Render (розділ «Що лишається студентці») |
+| Крок 8: публічна адреса, `/docs` за нею | так | <https://flashcards-x8my.onrender.com>; `/docs` 200, `/readyz` 200 (db ok, redis ok), головний сценарій пройдено на ній (розділ «Публічне розгортання», `live_render.txt`) |
 | Крок 8: нова машина за README | так | newmachine.txt (86 с) |
 | Крок 8: один запит — три ланки (заголовок, журнал, панель) | так | ланцюг request_id + grafana-dashboard.png |
 | Крок 8: `git log --all --name-only` за .env/.sql/.dump — нічого | так | live.txt |
@@ -51,7 +51,7 @@ Docker/docker compose (профілі app і obs), uv, pytest, ruff, mypy, Rende
 ## Приймальний перелік
 | # | Пункт | Чим закрито |
 |---|-------|-------------|
-| 1 | Публічне посилання | Репозиторій https://github.com/ksusy/flashcards; деплой — `render.yaml` (Render, безкоштовно), адресу вписує власник після Apply. Локально /docs 200, головний сценарій наживо пройдено (live.txt: реєстрація → колода → картка → спроба) |
+| 1 | Публічне посилання | Репозиторій https://github.com/ksusy/flashcards; сервіс: <https://flashcards-x8my.onrender.com> (Render, безкоштовний план). `/docs` 200, головний сценарій пройдено на цій адресі: реєстрація → вхід → колода → картка → спроба → статистика (`live_render.txt`); локально те саме в `live.txt` |
 | 2 | «Нова машина» | newmachine.txt: clone → build → migrate → up за README, 86 с, без питань |
 | 3 | Чистий репозиторій | `.env.example` є; `git log --all --name-only` за .env/.sql/.dump — 0 (live.txt); без DATABASE_URL — ValidationError (image.txt) |
 | 4 | Образ | Dockerfile: `python:3.14.0-slim-trixie`, `uv sync` окремим шаром до коду, uid 10001, `--host 0.0.0.0`; .dockerignore; `ls -a /app` без .git/.env/tests (image.txt) |
@@ -134,17 +134,26 @@ Docker/docker compose (профілі app і obs), uv, pytest, ruff, mypy, Rende
 ## Висновок
 - «Нова машина»: шлях через образ пройшов без збоїв за 86 с. Раніше в ЛР10 ламалось: `make up` падав у чистому клоні,
   бо compose вимагає JWT_SECRET для всіх сервісів, — виправлено залежністю `up: .env`.
-- Публічна адреса: `render.yaml` (Render Blueprint, безкоштовні плани) готовий і перевірений локально тією самою
-  командою запуску в образі; сам деплой потребує акаунта Render власника репозиторію.
+- Публічна адреса: <https://flashcards-x8my.onrender.com> (Render Blueprint з `render.yaml`, безкоштовні плани). Перший запуск ламався на `sh -c "..."` у `dockerCommand` (код 127: Render не розбирає лапки); команду винесено в `start.sh`, після цього сервіс піднявся.
 - Підготовлена аварія (incident.txt): від `stop db` до останнього доказу 10,0 с — /livez 200, /readyz 503, запис
   `dependency_unavailable` рівня error, клієнт 503 з `incident-2` в `instance` і заголовку.
 
 
-## Що лишається студентці (публічне розгортання)
-Пункт 1 приймального переліку виконано лише локально, адреси немає, вигадувати її не можна. Потрібно: акаунт Render ->
-New -> Blueprint -> репозиторій `ksusy/flashcards`, гілка `lab-10` -> Apply (`render.yaml` створить вебсервіс із Dockerfile,
-PostgreSQL і Key Value, `JWT_SECRET` і `METRICS_TOKEN` Render згенерує сам). Після цього вписати адресу в цей звіт і
-перевірити `/docs`, `/readyz` та головний сценарій (як у live.txt).
+## Публічне розгортання
+Адреса: <https://flashcards-x8my.onrender.com>. Платформа Render, безкоштовні плани: вебсервіс з `Dockerfile`, PostgreSQL, Key Value (Redis); створено Blueprint-ом з
+`render.yaml` (гілка `lab-10`). `JWT_SECRET` і `METRICS_TOKEN` згенерував Render, у репозиторії їх немає. Міграції й робітник
+стартують у тому ж контейнері (`start.sh`): на безкоштовному плані немає pre-deploy й окремого робітника.
+
+Перевірено 17.12.2026 з публічного інтернету (сирий вивід: [live_render.txt](evidence/live_render.txt)):
+
+- `/livez` 200, `/readyz` 200 `{"status":"ok","checks":{"db":"ok","redis":"ok"}}`, `/docs` 200 (Swagger, 1.9.0);
+- `/metrics` без токена 404 (метрики відкриті лише з `METRICS_TOKEN`);
+- неіснуюча адреса: 404 `application/problem+json` із `x-request-id`; без токена `/api/v1/decks`: 401;
+- сценарій: реєстрація 201 → вхід 200 → колода 201 (`location: /api/v1/decks/1`) → картка 201 → спроба 201 → `/stats` 200;
+  порожня назва колоди: 422 у форматі Problem; токени й пароль у виводі замінено на `<токен>` і `<пароль>`.
+
+Обмеження безкоштовного плану: сервіс засинає після 15 хв без запитів (перший запит повільний), база живе 30 днів.
+Перед захистом відкрий адресу заздалегідь. Журнали сервісу й панель Render доступні лише власниці акаунта.
 
 ## Скріншоти
 Зроблено на власному стеку (`docker compose -p w10lab`, API :8110, Grafana :3001, Prometheus :9091, образ `flashcards:w10`).
@@ -196,3 +205,21 @@ Clone -> build -> migrate -> up за README, 86 с.
 ![Міграції downgrade/upgrade](screenshots/migrations.png)
 
 `alembic downgrade -1` і `upgrade head` проходять.
+
+### Публічний сервіс на Render
+
+**Swagger UI за публічною адресою: `/docs`, 200**
+
+![render docs](screenshots/render_docs.png)
+
+**`/readyz`: база й Redis доступні**
+
+![render readyz](screenshots/render_readyz.png)
+
+**`/livez`**
+
+![render livez](screenshots/render_livez.png)
+
+**Головний сценарій і помилки на публічній адресі (живий вивід)**
+
+![render scenario](screenshots/live_render.png)

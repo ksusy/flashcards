@@ -42,7 +42,7 @@
 ## Результати
 - pytest -q: 250 passed; ruff, mypy чисті.
 - Докази: reports/lab10/evidence/ (image, live, probes, stop, incident, newmachine, migrations).
-- Крок 8 частково: публічна адреса й знімок панелі — за автором (потрібен акаунт хостингу).
+- Крок 8: публічна адреса <https://flashcards-x8my.onrender.com> (Render), `/docs` і `/readyz` 200, сценарій пройдено (evidence/live_render.txt).
 - Знайдено й виправлено: пауза зупинки після закриття сокета (марна) → SIGTERM знімає готовність + lame duck; exit 137 → init.
 - Друга ітерація (після аудиту за методичкою): мітка `path`; /readyz паралельно; тіло 500 = 197 байтів; без тихого
   дефолту з .env.example; повернення /readyz після старту бази — 3,6 с; повторна збірка — 2715 мс; render.yaml.

@@ -37,6 +37,7 @@ make run
 і `docker compose --profile app up -d api worker` — API на :8080. Тег — хеш коміту: `TAG=$(git rev-parse --short HEAD)`.
 
 ## Публічне розгортання (безкоштовно, Render)
+Працює за адресою <https://flashcards-x8my.onrender.com> (документація — `/docs`).
 Render → New → Blueprint → цей репозиторій, гілка `lab-10`. [render.yaml](render.yaml) створює вебсервіс з
 Dockerfile, PostgreSQL і Key Value (Redis) на безкоштовних планах; `JWT_SECRET` і `METRICS_TOKEN` генерує Render.
 Міграції й робітник черги стартують у тому ж контейнері (окремий робітник на безкоштовному плані недоступний).
