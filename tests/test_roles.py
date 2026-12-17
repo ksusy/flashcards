@@ -20,7 +20,7 @@ async def test_moderator_reads_any_deck_but_cannot_change_it(client: AsyncClient
     # ширше читання не дає права змінювати: умова власника на записі лишається
     patch = await client.patch(f"{DECKS}/{deck_id}", json={"title": "x"}, headers=MOD)
     assert patch.status_code == 404
-    assert (await client.delete(f"{DECKS}/{deck_id}", headers=MOD)).status_code == 204
+    assert (await client.delete(f"{DECKS}/{deck_id}", headers=MOD)).status_code == 404
     assert (await client.get(f"{DECKS}/{deck_id}", headers=ANN)).status_code == 200
 
 
