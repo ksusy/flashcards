@@ -1277,7 +1277,7 @@
     }
   },
   "info": {
-    "description": "Сервіс карток для вивчення: колоди, картки, спроби відповісти й журнал навчання.\n\n**Почніть тут:** `POST /api/v1/auth/register`, потім `POST /api/v1/auth/token`\n(форма OAuth2: у полі `username` — пошта). Access-токен живе 15 хвилин і передається як\n`Authorization: Bearer <access_token>`; нову пару дає `POST /api/v1/auth/refresh`\n(refresh одноразовий: повтор скасовує всі токени цього входу).\n\n**Помилки** — завжди `application/problem+json` (RFC 9457). Клієнт розрізняє їх за полем\n`type`; каталог видів — `docs/errors.md`. `instance` і заголовок `X-Request-ID` —\nідентифікатор випадку для звернення в підтримку.\n\n**Чуже не видно:** чужий об'єкт дає 404, як неіснуючий; `DELETE` чужого — 204 без змін.\n",
+    "description": "Сервіс карток для вивчення: колоди, картки, спроби відповісти й журнал навчання.\n\n**Почніть тут:** `POST /api/v1/auth/register`, потім `POST /api/v1/auth/token`\n(форма OAuth2: у полі `username` — пошта). Access-токен живе 15 хвилин і передається як\n`Authorization: Bearer <access_token>`; нову пару дає `POST /api/v1/auth/refresh`\n(refresh одноразовий: повтор скасовує всі токени цього входу).\n\n**Помилки** — завжди `application/problem+json` (RFC 9457). Клієнт розрізняє їх за полем\n`type`; каталог видів — `docs/errors.md`. `instance` і заголовок `X-Request-ID` —\nідентифікатор випадку для звернення в підтримку.\n\n**Чуже не видно:** чужий об'єкт — 404, як неіснуючий, і на `DELETE` теж; повтор власного — 204.\n",
     "title": "Flashcards: User, Deck, Card, StudyAttempt",
     "version": "1.7.0"
   },

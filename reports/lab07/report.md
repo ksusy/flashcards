@@ -35,12 +35,12 @@
 | Крок 4. `summary`, `description` і анотація повернення на кожному маршруті; `status_code` там, де не 200 | так: аудит порожній | розд. 4, `spec_audit.txt` |
 | Крок 4. `limit` має `maximum: 100`; `?limit=1000` дає 422 з посиланням на межу | так | `steps_check.txt`, `error_codes.txt`, скріншот `swagger_decks_list_limit` |
 | Крок 5. Місця відмови зіставлено з `responses` зі схемою `Problem`; перелік «лише 200/201/422» порожній | так (13 `raise`; аудит ДО/ПІСЛЯ) | розд. 4, `spec_audit.txt` |
-| Крок 5. Кожен код із `responses` відтворено запитом, тіло має `type`, `title`, `status`, `detail` | так, із застереженням про 400 (див. нижче) | `error_codes.txt`, `body_400.txt` |
+| Крок 5. Кожен код із `responses` відтворено запитом, тіло має `type`, `title`, `status`, `detail` | так; опис 400 уточнено до битого UTF-8, хибний JSON — 422 (див. застереження) | `error_codes.txt`, `body_400.txt` |
 | Крок 6. Приклад на кожну схему входу (`json_schema_extra`), названі приклади, `Field(description=...)` | так: 9 схем, названі приклади на двох маршрутах | розд. 5, скріншоти `swagger_decks_v2_create`, `swagger_attempts_create`, `swagger_schema_DeckCreateV2` |
 | Крок 6. Тест валідності прикладів; `assert examples` падає на моделі без прикладу | так; навмисна поломка | розд. 5, `examples_break.txt` |
 | Крок 6. Приклади з документа в curl для трьох складних маршрутів дають 2xx | так: три приклади, 201 | розд. 5, `examples_curl.txt`, скріншот `swagger_register_example_201` |
 | Крок 7. Закомічений `spec.json` і тест дрейфу з текстом-інструкцією; тест не перезаписує еталон | так | розд. 6, `drift.txt` |
-| Крок 7. `pytest -q` не менше 18 passed | так: 127 passed | розд. 6, `checks_now.txt` |
+| Крок 7. `pytest -q` не менше 18 passed | так: 131 passed | розд. 6, `checks_now.txt` |
 | Крок 7. Прогін генератора запитів: токен, заповнена база, без жодного 500, частка 401 менша за 10 % | так: 0 за 5xx, 401 — 3.1 % | розд. 7, `schemathesis_2.txt` |
 | Крок 8. Клієнт зі `spec.json` у `gen/` (у `.gitignore`), без попереджень; модулі за тегами, функції за правилом | так | розд. 8, `client.txt`, `acceptance_run.txt` |
 | Крок 8. Жодна функція не має типу результату `Any` | так, крім шести DELETE з 204 без тіла | розд. 8 |
@@ -51,10 +51,17 @@
 
 **Чесні застереження.**
 
-- Опис 400 «тіло не розбирається» у `spec.json` на маршрутах із тілом відповідає лише випадку битого UTF-8
-  (400, тіло `type: about:blank`, `detail: There was an error parsing the body`). Синтаксично хибний JSON дає
-  422 `json_invalid` у форматі `Problem` ([body_400.txt](evidence/body_400.txt)). Тобто 400 у цій гілці описано
-  ширше, ніж він трапляється; у наступній роботі формулювання 400 у контракті звужено до порожнього PATCH.
+- Опис 400 у `spec.json` на маршрутах із тілом раніше звучав «тіло не розбирається», а це правда лише для
+  битого UTF-8 (400, `type: about:blank`, `detail: There was an error parsing the body`). Синтаксично хибний
+  JSON дає 422 `json_invalid` ([body_400.txt](evidence/body_400.txt)). Виправлено: опис 400 тепер «тіло не
+  декодується як UTF-8», у контракті окремо записано, що хибний JSON — 422, порожній PATCH — 400, а тест
+  `test_unparseable_body_codes_match_spec` перевіряє обидва коди. Лишати 400 на всіх маршрутах із тілом,
+  а не лише на PATCH, довелося тому, що битий UTF-8 справді дає 400 на кожному з них; прибрати його з
+  документа означало б залишити відповідь, якої немає в специфікації (schemathesis позначає її як ST103).
+  Тип `about:blank` для цієї відповіді — свідомо: її формує фреймворк до схеми, власний вид помилки каталог
+  ЛР6 для неї не має, а RFC 9457 допускає `about:blank` для відповідей без власної семантики.
+- Після злиття виправлення ЛР5 (`DELETE` чужого об'єкта — 404) описи `DELETE` у `spec.json`, `info.description`
+  і `docs/review.md` оновлено: чужий — 404, повтор власного — 204.
 - Публічна адреса в `servers` відсутня (ЛР10).
 - Два правила між полями (`new_per_day > daily_goal`, `\u0000` у пошті) схемою не виразити: лишено свідомо,
   описано в `description` (розд. 7).
@@ -107,7 +114,7 @@
 | 7 | Що означають `/sync`, `/async`, `/hash`, `/hash-thread` і чи їх можна кликати в бою? | прибрано з документа (`include_in_schema=False`) і закрито залежністю `require_role(Role.admin)` з ЛР5: аноніму 401, іншим ролям 403 |
 | 8 | Які значення має `sort` і за чим сортується за замовчуванням? | `description` параметра `sort` і операцій списку: за замовчуванням `created_at`, хвіст — `id` |
 | 9 | Що робить `Idempotency-Key` і що буде на повтор з іншим тілом? | `description` операції `attempts_create`, названі приклади, опис тегу `attempts` |
-| 10 | Чому `DELETE` чужої колоди дає 204, а `GET` — 404? | `info.description` («Чуже не видно») і `description` операцій `*_remove` |
+| 10 | Що дає `DELETE` чужої колоди й повтор власного `DELETE`? | `info.description` («Чуже не видно») і `description` операцій `*_remove` |
 | 11 | Що буде з картками, якщо колоду заархівувати? Чи можна їх видаляти? | `description` операцій `cards_create_in_deck`, `cards_update`, `cards_remove` (409 `deck-archived`; видаляти можна) |
 | 12 | Який приклад тіла можна просто скопіювати в curl? Згенеровані `"string"` і `0` не проходять перевірку. | приклади на кожній схемі тіла (`json_schema_extra`) і названі приклади; tests/test_examples.py |
 | 13 | Як оновлювати токен і що означає 401 після повторного refresh? | `description` операції `auth_refresh` і `info.description` |
@@ -220,7 +227,7 @@ FAILED tests/test_examples.py::test_model_examples_pass_own_schema[DeckUpdate]
 
 ```text
 $ uv run pytest -q
-127 passed in 16.91s
+131 passed in 16.71s
 
 $ uv run pytest -v tests/test_examples.py tests/test_spec_drift.py tests/test_openapi_compat.py tests/test_errors.py
 tests/test_examples.py::test_model_examples_pass_own_schema[Register] PASSED [  3%]
@@ -256,7 +263,7 @@ tests/test_errors.py::test_unstorable_input_is_422_not_500[lone-surrogate] PASSE
 tests/test_errors.py::test_unstorable_input_is_422_not_500[nan] PASSED   [ 93%]
 tests/test_errors.py::test_unstorable_input_is_422_not_500[nul-key] PASSED [ 96%]
 tests/test_errors.py::test_unix_time_is_not_a_date PASSED                [100%]
-============================= 33 passed in 2.71s ==============================
+============================= 35 passed in 2.67s ==============================
 ```
 
 [tests/test_spec_drift.py](../../tests/test_spec_drift.py) порівнює `app.openapi()` зі збереженим `spec.json`
@@ -427,9 +434,9 @@ $ uv run python scenario.py http://localhost:8000
 
 *Крок 7: `pytest -v` по тестах прикладів, дрейфу, сумісності й помилок.*
 
-![Перезапуск 17.12.2026: 127 passed, ruff, mypy, аудит документа порожній](screenshots/checks_now.png)
+![Перезапуск 17.12.2026: 131 passed, ruff, mypy, аудит документа порожній](screenshots/checks_now.png)
 
-*Перезапуск 17.12.2026: 127 passed, ruff, mypy, аудит документа порожній.*
+*Перезапуск 17.12.2026: 131 passed, ruff, mypy, аудит документа порожній.*
 
 ![Крок 7: прогін генератора запитів ДО виправлень](screenshots/schemathesis_1.png)
 

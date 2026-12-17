@@ -16,7 +16,7 @@
 | 7 | Що означають `/sync`, `/async`, `/hash`, `/hash-thread` і чи їх можна кликати в бою? | прибрано з документа (`include_in_schema=False`) і закрито залежністю `require_role(Role.admin)` з ЛР5: аноніму 401, іншим ролям 403 |
 | 8 | Які значення має `sort` і за чим сортується за замовчуванням? | `description` параметра `sort` і операцій списку: за замовчуванням `created_at`, хвіст — `id` |
 | 9 | Що робить `Idempotency-Key` і що буде на повтор з іншим тілом? | `description` операції `attempts_create`, названі приклади, опис тегу `attempts` |
-| 10 | Чому `DELETE` чужої колоди дає 204, а `GET` — 404? | `info.description` («Чуже не видно») і `description` операцій `*_remove` |
+| 10 | Що дає `DELETE` чужої колоди й повтор власного `DELETE`? | `info.description` («Чуже не видно») і `description` операцій `*_remove` |
 | 11 | Що буде з картками, якщо колоду заархівувати? Чи можна їх видаляти? | `description` операцій `cards_create_in_deck`, `cards_update`, `cards_remove` (409 `deck-archived`; видаляти можна) |
 | 12 | Який приклад тіла можна просто скопіювати в curl? Згенеровані `"string"` і `0` не проходять перевірку. | приклади на кожній схемі тіла (`json_schema_extra`) і названі приклади; tests/test_examples.py |
 | 13 | Як оновлювати токен і що означає 401 після повторного refresh? | `description` операції `auth_refresh` і `info.description` |
