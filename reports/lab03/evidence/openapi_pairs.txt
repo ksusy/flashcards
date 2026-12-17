@@ -1,0 +1,45 @@
+$ curl -s localhost:8003/openapi.json | python -c "import json,sys; d=json.load(sys.stdin); print(*(f'{m.upper():6} {p}' for p,o in d['paths'].items() for m in o), sep='\n')"
+GET    /health
+GET    /sync
+GET    /async
+GET    /hash
+GET    /hash-thread
+GET    /api/v1/decks
+POST   /api/v1/decks
+GET    /api/v1/decks/{deck_id}
+PATCH  /api/v1/decks/{deck_id}
+DELETE /api/v1/decks/{deck_id}
+POST   /api/v1/decks/{deck_id}/cards
+GET    /api/v1/decks/{deck_id}/cards
+GET    /api/v1/cards
+GET    /api/v1/cards/{card_id}
+PATCH  /api/v1/cards/{card_id}
+DELETE /api/v1/cards/{card_id}
+POST   /api/v1/attempts
+GET    /api/v1/attempts
+GET    /api/v1/attempts/{attempt_id}
+DELETE /api/v1/admin/cards/{card_id}
+DELETE /api/v1/admin/decks/{deck_id}
+
+$ curl -s localhost:8003/openapi.json | python (пари методу й шляху з оголошеними кодами, команда з кроку 8)
+DELETE /api/v1/admin/cards/{card_id}      204,401,403,422
+DELETE /api/v1/admin/decks/{deck_id}      204,401,403,422
+POST   /api/v1/attempts                   201,401,404,409,422
+GET    /api/v1/attempts                   200,401,422
+GET    /api/v1/attempts/{attempt_id}      200,401,404,422
+GET    /api/v1/cards                      200,401,422
+GET    /api/v1/cards/{card_id}            200,401,404,422
+PATCH  /api/v1/cards/{card_id}            200,400,401,404,409,422
+DELETE /api/v1/cards/{card_id}            204,401,422
+GET    /api/v1/decks                      200,401,422
+POST   /api/v1/decks                      201,401,409,422
+GET    /api/v1/decks/{deck_id}            200,401,404,422
+PATCH  /api/v1/decks/{deck_id}            200,400,401,404,409,422
+DELETE /api/v1/decks/{deck_id}            204,401,422
+POST   /api/v1/decks/{deck_id}/cards      201,401,404,409,422
+GET    /api/v1/decks/{deck_id}/cards      200,401,404,422
+GET    /async                             200
+GET    /hash                              200,422
+GET    /hash-thread                       200,422
+GET    /health                            200
+GET    /sync                              200

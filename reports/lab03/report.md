@@ -12,6 +12,65 @@
   ([evidence/clean_clone.txt](evidence/clean_clone.txt)): без `.env`, `/health` → 200, `POST /api/v1/decks` → 201.
 - Користувач до ЛР5 — заглушка: заголовок `X-User-Id` (1 — admin, 2 — ann, 3 — bob, засіяні при старті).
 
+## 0. Мета, умови й технології
+
+**Мета.** Спроєктувати API власної предметної області так, щоб його поведінка була передбачуваною без
+документації: ресурси-іменники, методи з перевіреними гарантіями (безпечний, ідемпотентний), обґрунтовані коди
+стану, колекції з фільтрами, сортуванням і сторінками. Таблицю «ресурс — метод — код стану» складено раніше за код
+і потім приведено у відповідність до реалізації.
+
+**Вхід і вихід.** На вході — каркас ЛР2: колоди й картки під `/api/v1`, голий масив у колекції, DELETE з 404 на
+повтор, без спроб. На виході — три ресурси (`decks`, `cards`, `attempts`) з 16 парами «метод + шлях», контракт
+`docs/api-contract.md`, перевірка «таблиця проти OpenAPI», 48 тестів. Сховище поки в пам'яті процесу (БД — ЛР4).
+
+**Технології.** Python 3.12+, FastAPI (маршрути, `responses=` для кодів у OpenAPI), Pydantic v2 (модель
+параметрів колекції, `extra="forbid"`, `Literal`, `AwareDatetime`), uvicorn, uv, pytest + httpx `AsyncClient`,
+ruff, mypy, curl і Swagger UI (`/docs`) для перевірок.
+
+**Умови методички і де вони виконані.**
+
+| Умова методички | Виконано | Доказ |
+|---|---|---|
+| Крок 1. Гілка роботи; список «метод + шлях» з openapi.json у `docs/contract-before.txt` | так; гілка названа `lab-03` за правилом репозиторію, не `lab-03-api-design` | розд. 1, [docs/contract-before.txt](../../docs/contract-before.txt), [openapi_pairs.txt](evidence/openapi_pairs.txt) |
+| Крок 2. Таблиця в `docs/api-contract.md`, не менше 12 рядків, 7 колонок, три ресурси | так: 16 рядків | розд. 2 |
+| Крок 2. Рядок для GET (елемент), GET (колекція), POST, PATCH/PUT, DELETE | так (PUT не використано: контракт його не вимагає, часткова зміна — PATCH) | розд. 2 |
+| Крок 2. Для кожного POST у колонці ідемпотентності прочерк і речення про повтор | так: три POST, у кожному в обґрунтуванні | розд. 2 |
+| Крок 2. Шляхи механічно: без дієслів, множина, малі літери з дефісом | так: 0 порушень | розд. 3.1, [mechanical_paths.txt](evidence/mechanical_paths.txt) |
+| Крок 3. `/<resource>/{id}`: GET, PATCH, DELETE; 404; DELETE 204 `-> None` | так для `decks`, `cards`; для `attempts` лише GET (подія журналу не змінюється й не видаляється) | розд. 2, 4, [curl_extra.txt](evidence/curl_extra.txt) |
+| Крок 3. DELETE: 204 без тіла й без `Content-Length`; 404 у єдиній формі | так | розд. 4, скріншот `swagger_delete_card_204` |
+| Крок 4. Тест ідемпотентності DELETE і повторного POST (`Idempotency-Key`) | так; `pytest tests/test_idempotency.py` — 4 passed (у методичці два тести, у мене ще два: без ключа й той самий ключ з іншим тілом) | розд. 5, [pytest_idempotency_collection.txt](evidence/pytest_idempotency_collection.txt) |
+| Крок 4. Унікальний індекс на колонку ключа | ні, застереження: сховище в пам'яті, ключ перевіряє сервіс; індекс у ЛР4 | розд. 6.2 |
+| Крок 5. Модель параметрів, ≥ 3 фільтри, `sort` через `Literal` + словник, `limit` зі стелею, `offset ge=0`, `id` у хвості, конверт | так: фільтри `q`, `archived`, `created_after`; сортувань 4 | розд. 4, 5, 6.1 |
+| Крок 5. `limit=0`, `limit=1000000`, `sort=id; drop table` → 422; `archived=false` звужує; сторінки стабільні | так | розд. 4, 5 |
+| Крок 6. Два 409: дубль природного ключа і операція, неможлива в стані об'єкта | так: дубль назви/front; архівна колода | розд. 4, [curl.txt](evidence/curl.txt) |
+| Крок 6. Унікальність індексом БД з `IntegrityError` і `rollback` | ні, застереження: БД ще немає, перевіряє сервіс до вставки; індекс і `IntegrityError` — ЛР4 | розд. 6.2 |
+| Крок 6. Єдине правило для чужого ресурсу в контракті | так: 404 | розд. 7 |
+| Крок 6. Немає трейсбеків; `grep "status_code=500\|HTTPException(500" app/` порожній | так | розд. 4, [no_500.txt](evidence/no_500.txt), [server_log_extra.txt](evidence/server_log_extra.txt) |
+| Крок 7. Один вкладений перелік; `/cards?deck_id=` дає той самий набір; `/cards/{id}` без батька | так | розд. 7, [curl_extra.txt](evidence/curl_extra.txt), скріншоти nested/filter |
+| Крок 7. Параметр шляху, не згаданий у тілі обробника, — зайвий рівень | так: жодного такого | розд. 3.1 |
+| Крок 7. `?expand=secret_field` → 422; вкладення не глибше двох рівнів | так: `expand` не реалізовано, невідомий параметр → 422; максимум один параметр шляху | розд. 4, 3.1 |
+| Крок 8. Вивід «метод + шлях + коди» з openapi.json зіставлено з таблицею | так: 16 з 16 | розд. 3, [contract_check.txt](evidence/contract_check.txt), [openapi_pairs.txt](evidence/openapi_pairs.txt) |
+| Крок 8. Нема шляхів з дієсловами; 201 у створювальних, 204 у DELETE, 409 де можливий конфлікт | так | розд. 3.1 |
+| Індивідуальне завдання. Три сутності: довідник, суб'єкт, подія; контракт ≥ 12 рядків | так: колода, користувач (заглушка `X-User-Id`, окремого `/users` немає), спроба | розд. 1, 2 |
+| Колекція головного ресурсу: 3 фільтри, ≥ 2 сортувань, стеля ліміту, конверт | так | розд. 4, 5 |
+| Створення з 201 і `Location` | так | розд. 4, curl_extra.txt |
+| Ідемпотентний DELETE, підтверджений тестом | так | розд. 5 |
+| Обґрунтування кодів по реченню на рядок таблиці | так | розд. 2 |
+| Вимоги до звіту: таблиця, вивід кроку 8, протокол curl, pytest, два обґрунтування, правило 404 з переліком обробників, посилання на гілку й коміт | так, див. вище; посилання на гілку й коміт у шапці | шапка, розд. 2-7 |
+
+**Питання вхідного контролю** (повніше — `reports/lab03-explain.md`, `reports/lab03-checklist.md`):
+
+1. Безпечний метод не змінює стан ресурсу (GET, HEAD, OPTIONS); ідемпотентний — повтор дає той самий кінцевий
+   стан. Обидві властивості має GET; лише ідемпотентність — PUT і DELETE.
+2. Повторний `DELETE /books/7` — 204: кінцевий стан той самий (книжки немає), код описує стан, а не те, чи
+   знайшовся рядок цього разу.
+3. Рік `"тисяча дев'ятсот"` — 422, FastAPI віддає його сам за схемою; перевірки в обробнику не потрібно.
+4. У 201 два елементи: заголовок `Location` і повний об'єкт у тілі. Без `Location` клієнт не знає канонічної
+   адреси створеного ресурсу.
+5. 422 — запит не пройшов схему (помилка форми); 409 — запит коректний, але суперечить поточному стану.
+6. У відповіді 204 заборонене тіло.
+7. `limit` зі стелею (`le=100`) і білий список `sort` (`Literal` + словник колонок).
+
 ## 1. Інвентаризація до роботи
 
 Маршрути до змін збережені в [docs/contract-before.txt](../../docs/contract-before.txt). Що в коді ЛР2
@@ -94,6 +153,17 @@ ok   POST   /api/v1/decks/{deck_id}/cards      spec=['201', '401', '404', '409',
 ```
 
 **Розбіжностей між таблицею та OpenAPI немає: 16 з 16 рядків `ok`.** Свідомо залишених розбіжностей немає.
+
+### 3.1 Механічні перевірки шляхів і вкладення (кроки 2, 7, 8)
+
+Скрипт [mechanical_paths.py](evidence/mechanical_paths.py) читає маршрути застосунку й перевіряє: кожен
+сегмент шляху (крім `{id}`) складається з малих літер, цифр і дефісів і не є дієсловом; колекції у множині;
+кожен параметр шляху згаданий у тілі обробника (інакше рівень вкладення зайвий). Результат
+([mechanical_paths.txt](evidence/mechanical_paths.txt)): сегменти-колекції `attempts`, `cards`, `decks`;
+порушень 0; жоден маршрут не має більше одного параметра шляху; «не використано» у кожного обробника `[]`.
+Команда з кроку 8 на живому сервері (порт 8003) дала ті самі пари й коди, що таблиця й
+`contract_check` ([openapi_pairs.txt](evidence/openapi_pairs.txt)): 201 у трьох POST, 204 у чотирьох DELETE,
+409 у POST колод, POST карток, PATCH колод і карток, POST спроб.
 
 ## 4. Протокол перевірок curl
 
@@ -325,6 +395,28 @@ x-process-time: 0.9
 "status_code=500\|HTTPException(500" app/` нічого не знаходить, а в журналі uvicorn під час протоколу вище
 `grep -c Traceback` дає 0.
 
+### 4.1 Додатковий протокол: канонічні адреси, вкладений перелік, 400/401/403
+
+Знято на свіжому сервері (порт 8003), сирий вивід: [curl_extra.txt](evidence/curl_extra.txt); журнал сервера:
+[server_log_extra.txt](evidence/server_log_extra.txt) (Traceback 0, відповідей 500 — 0).
+
+| Запит | Очікування | Результат |
+|---|---|---|
+| POST /decks, POST /decks/1/cards (двічі з різним front) | 201 + Location | 201, `location: /api/v1/decks/1`, `/api/v1/cards/1`, `/api/v1/cards/2` |
+| GET /decks/1/cards і GET /cards?deck_id=1 | однаковий набір | однакові `items`, `"total":2` |
+| GET /cards/2 (без знання колоди) | 200 | 200 |
+| GET /cards/999999 | 404 у єдиній формі | 404, `{"detail":"картку не знайдено"}` |
+| PATCH /cards/2 `{"back":...}` | 200 | 200, змінено лише `back` |
+| PATCH /decks/1 `{}` | 400 | 400, `{"detail":"порожнє тіло запиту"}` |
+| GET /decks без `X-User-Id` | 401 | 401 |
+| DELETE /admin/decks/1 від ann | 403 | 403, `{"detail":"потрібна роль admin"}` |
+| POST /attempts, GET /attempts/1, GET /attempts?correct=true | 201 + Location, 200, конверт | 201 `/api/v1/attempts/1`, 200, 200 `"total":1` |
+| GET /attempts/1 від bob | 404, як для відсутньої | 404 |
+| DELETE /decks/1 двічі, потім GET /decks/1 | 204, 204, 404 | 204 / 204 / 404; картка 2 теж 404 (каскад) |
+| DELETE /admin/cards/3 від admin | 204 | 204 |
+
+Нижче скріншот-доказ кожної групи цього протоколу (розділ «Скріншоти»).
+
 ## 5. Тести
 
 Межі параметрів колекції перевірені з обох боків: `limit` 0, 101 і 1 000 000 → 422, `limit=1` → 200,
@@ -373,6 +465,11 @@ tests/test_decks.py::test_patch_empty_object_is_400 PASSED               [ 58%]
 
 Попередження в підсумку — `StarletteDeprecationWarning` з імпорту `fastapi.testclient` (його використовують
 тести ЛР1 у `tests/test_system.py`), до коду ЛР3 не стосується.
+
+Окремо прогони з методики кроку 4 і межові тести колекції ([pytest_idempotency_collection.txt](evidence/pytest_idempotency_collection.txt)):
+`pytest -q tests/test_idempotency.py` — `4 passed`; `tests/test_collection.py tests/test_rules.py` — `19 passed`.
+Методичка очікує «2 passed»: там названо два тести, у репозиторії їх чотири (додано повтор без ключа й той самий
+ключ з іншим тілом).
 
 ## 6. Обґрунтування двох рішень
 
@@ -450,3 +547,125 @@ front картки в ЛР3 перевіряє сервіс перед вста�
   `Idempotency-Key`.
 - Передбачені ситуації не дають 500: під час рев'ю знайдено й виправлено 500 на `created_after` без
   часової зони (тепер 422, тест `naive-datetime`); `grep` і журнал сервера 500 не показують.
+
+## 9. Відомі відхилення від методички
+
+- Крок 6 методики вимагає унікальність індексом БД з перехопленням `IntegrityError` і `rollback`; так само крок 4
+  — унікальний індекс на ключ ідемпотентності. У ЛР3 бази даних немає (сховище в пам'яті), тому унікальність
+  перевіряє сервіс перед вставкою; перегонів усередині одного процесу немає. Індекси — ЛР4 (див. розд. 6.2).
+- `PUT` для замінювання ресурсу не реалізовано: методичка вимагає його лише «якщо контракт цього вимагає».
+- `expand` не реалізовано (методичка: «за потреби»); невідомий параметр дає 422.
+- Гілка названа `lab-03`, а не `lab-03-api-design`, за правилом репозиторію.
+
+## 10. Скріншоти
+
+Усі знімки в `screenshots/`. Swagger-знімки зроблено на сервері `uvicorn app.main:app --port 8003`; запити Swagger
+виконував сам. Swagger не відправляє запит, що порушує `minimum`/`maximum`, тому 422 на `limit` показано curl.
+
+**Контракт: усі маршрути в `/docs` (іменники, три ресурси)**
+
+![docs](screenshots/docs_overview.png)
+
+**Оголошені коди POST /attempts: 201, 401, 404, 409, 422 (крок 8, відповідність таблиці)**
+
+![codes attempts](screenshots/swagger_codes_post_attempts.png)
+
+**Оголошені коди PATCH /decks/{id}: 200, 400, 401, 404, 409, 422**
+
+![codes patch](screenshots/swagger_codes_patch_deck.png)
+
+**POST /decks: 201 і заголовок `location`**
+
+![post deck](screenshots/swagger_post_deck_201.png)
+
+**POST /decks з тією ж назвою в іншому регістрі: 409**
+
+![post deck 409](screenshots/swagger_post_deck_409.png)
+
+**POST /decks/{id}/cards: 201 і `location` на канонічну адресу картки**
+
+![post card](screenshots/swagger_post_card_201.png)
+
+**Той самий front у колоді: 409**
+
+![post card 409](screenshots/swagger_post_card_409.png)
+
+**Вкладений перелік GET /decks/{id}/cards**
+
+![nested](screenshots/swagger_nested_list_200.png)
+
+**GET /cards?deck_id=1: той самий набір (крок 7)**
+
+![filter](screenshots/swagger_cards_filter_200.png)
+
+**GET /cards/{id} без знання колоди; 404 на відсутню картку**
+
+![card 404](screenshots/swagger_card_404.png)
+
+**GET /decks?archived=false: фільтр і конверт `items/total/limit/offset`**
+
+![decks filter](screenshots/swagger_decks_filter_200.png)
+
+**POST /attempts з `Idempotency-Key: sw-1` двічі: той самий `id` 1**
+
+![attempt key](screenshots/swagger_attempt_key_repeat_201.png)
+
+**Після двох POST з ключем у журналі одна спроба (`total: 1`)**
+
+![attempts total](screenshots/swagger_attempts_total_1.png)
+
+**DELETE /cards/{id}: 204 без тіла й без `content-length` (виконано двічі, показано повтор)**
+
+![delete 204](screenshots/swagger_delete_card_204.png)
+
+**DELETE /admin/decks/{id} від звичайного користувача: 403**
+
+![admin 403](screenshots/swagger_admin_403.png)
+
+**Звірка таблиці з OpenAPI: 16 з 16 `ok`**
+
+![contract check](screenshots/contract_check.png)
+
+**Пари «метод + шлях» і коди з openapi.json (кроки 1 і 8)**
+
+![openapi pairs](screenshots/openapi_pairs.png)
+
+**Механічні перевірки шляхів і вкладення**
+
+![mechanical](screenshots/mechanical_paths.png)
+
+**Протокол curl, частини 1-3 (201, 409, ідемпотентність, 422, 404, 204)**
+
+![curl 1](screenshots/curl_p1.png)
+
+![curl 2](screenshots/curl_p2.png)
+
+![curl 3](screenshots/curl_p3.png)
+
+**Додатковий протокол curl, частини 1-3 (канонічні адреси, 400, 401, 403, каскад)**
+
+![curl extra 1](screenshots/curl_extra_p1.png)
+
+![curl extra 2](screenshots/curl_extra_p2.png)
+
+![curl extra 3](screenshots/curl_extra_p3.png)
+
+**pytest: повний прогін (48 passed)**
+
+![pytest](screenshots/pytest.png)
+
+**pytest: тести ідемпотентності й межі колекції**
+
+![pytest idempotency](screenshots/pytest_idempotency_collection.png)
+
+**ruff і mypy**
+
+![lint](screenshots/lint.png)
+
+**Жодного 500 і жодного Traceback**
+
+![no 500](screenshots/no_500.png)
+
+**Чистий клон: `uv sync` і запуск**
+
+![clean clone](screenshots/clean_clone.png)

@@ -1,0 +1,40 @@
+$ uv run python evidence/mechanical_paths.py  # механічні перевірки кроків 2 і 7 за маршрутами застосунку
+1. Сегменти шляхів (колекції): attempts, cards, decks
+   сегментів з дієсловом, верхнім регістром чи підкресленням: 0 []
+   колекції в множині: True
+
+2. Глибина вкладення (кількість параметрів шляху):
+   /api/v1/admin/cards/{card_id}      параметрів шляху: 1
+   /api/v1/admin/decks/{deck_id}      параметрів шляху: 1
+   /api/v1/attempts                   параметрів шляху: 0
+   /api/v1/attempts                   параметрів шляху: 0
+   /api/v1/attempts/{attempt_id}      параметрів шляху: 1
+   /api/v1/cards                      параметрів шляху: 0
+   /api/v1/cards/{card_id}            параметрів шляху: 1
+   /api/v1/cards/{card_id}            параметрів шляху: 1
+   /api/v1/cards/{card_id}            параметрів шляху: 1
+   /api/v1/decks                      параметрів шляху: 0
+   /api/v1/decks                      параметрів шляху: 0
+   /api/v1/decks/{deck_id}            параметрів шляху: 1
+   /api/v1/decks/{deck_id}            параметрів шляху: 1
+   /api/v1/decks/{deck_id}            параметрів шляху: 1
+   /api/v1/decks/{deck_id}/cards      параметрів шляху: 1
+   /api/v1/decks/{deck_id}/cards      параметрів шляху: 1
+
+3. Кожен параметр шляху згаданий у тілі обробника (інакше рівень вкладення зайвий):
+   DELETE /api/v1/admin/cards/{card_id}      remove_card        не використано: []
+   DELETE /api/v1/admin/decks/{deck_id}      remove_deck        не використано: []
+   GET    /api/v1/attempts                   list_attempts      не використано: []
+   POST   /api/v1/attempts                   create_attempt     не використано: []
+   GET    /api/v1/attempts/{attempt_id}      get_attempt        не використано: []
+   GET    /api/v1/cards                      list_cards         не використано: []
+   DELETE /api/v1/cards/{card_id}            delete_card        не використано: []
+   GET    /api/v1/cards/{card_id}            get_card           не використано: []
+   PATCH  /api/v1/cards/{card_id}            patch_card         не використано: []
+   GET    /api/v1/decks                      list_decks         не використано: []
+   POST   /api/v1/decks                      create_deck        не використано: []
+   DELETE /api/v1/decks/{deck_id}            delete_deck        не використано: []
+   GET    /api/v1/decks/{deck_id}            get_deck           не використано: []
+   PATCH  /api/v1/decks/{deck_id}            patch_deck         не використано: []
+   GET    /api/v1/decks/{deck_id}/cards      list_deck_cards    не використано: []
+   POST   /api/v1/decks/{deck_id}/cards      create_card        не використано: []

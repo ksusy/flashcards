@@ -1,0 +1,36 @@
+# журнал uvicorn (порт 8003) під час протоколу curl_extra.txt
+warning: `VIRTUAL_ENV=c:\Users\kseni\Desktop\flashcards\.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+INFO:     Started server process [38236]
+INFO:     Waiting for application startup.
+INFO:     lifespan: start
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8003 (Press CTRL+C to quit)
+INFO:     127.0.0.1:64474 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64482 - "POST /api/v1/decks HTTP/1.1" 201 Created
+INFO:     127.0.0.1:64484 - "POST /api/v1/decks/1/cards HTTP/1.1" 201 Created
+INFO:     127.0.0.1:64486 - "POST /api/v1/decks/1/cards HTTP/1.1" 201 Created
+INFO:     127.0.0.1:64488 - "GET /api/v1/decks/1/cards HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64490 - "GET /api/v1/cards?deck_id=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64492 - "GET /api/v1/cards/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64494 - "GET /api/v1/cards/999999 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64498 - "PATCH /api/v1/cards/2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64502 - "PATCH /api/v1/decks/1 HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:64504 - "GET /api/v1/decks HTTP/1.1" 401 Unauthorized
+INFO:     127.0.0.1:64506 - "DELETE /api/v1/admin/decks/1 HTTP/1.1" 403 Forbidden
+WARNING:  event loop blocked for 318 ms
+INFO:     127.0.0.1:64888 - "POST /api/v1/attempts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:64891 - "GET /api/v1/attempts/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64900 - "GET /api/v1/attempts?correct=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64902 - "GET /api/v1/attempts/1 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64904 - "DELETE /api/v1/decks/1 HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:64906 - "DELETE /api/v1/decks/1 HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:64909 - "GET /api/v1/decks/1 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64912 - "GET /api/v1/cards/2 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64914 - "POST /api/v1/decks HTTP/1.1" 201 Created
+INFO:     127.0.0.1:64916 - "POST /api/v1/decks/2/cards HTTP/1.1" 201 Created
+INFO:     127.0.0.1:64924 - "DELETE /api/v1/admin/cards/3 HTTP/1.1" 204 No Content
+
+$ grep -c Traceback <журнал вище>
+0
+$ grep -c " 500 " <журнал вище>
+0
