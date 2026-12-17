@@ -121,7 +121,9 @@ async def process_time(
     start, counter = time.perf_counter(), [0]
     sql_count.set(counter)
     response = await call_next(request)
-    response.headers["X-Process-Time"] = f"{(time.perf_counter() - start) * 1000:.1f}"
+    elapsed = f"{(time.perf_counter() - start) * 1000:.1f}"
+    response.headers["X-Process-Time"] = elapsed
+    response.headers["X-Elapsed-ms"] = elapsed  # назва з методички ЛР9; X-Process-Time лишено з ЛР1
     response.headers["X-SQL-Count"] = str(counter[0])  # профіль ЛР9: скільки звернень до бази
     return response
 
