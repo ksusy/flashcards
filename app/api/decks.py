@@ -41,7 +41,7 @@ async def patch_deck(deck_id: int, data: DeckUpdate, decks: Decks, user: Current
     return DeckPublic.model_validate(decks.update(deck, fields))
 
 
-@router.delete("/{deck_id}", status_code=204)
+@router.delete("/{deck_id}", status_code=204, response_class=Response)
 async def delete_deck(deck_id: int, decks: Decks, user: CurrentUser) -> None:
     # повтор теж 204: кінцевий стан той самий — колоди немає
     decks.delete(deck_id, user.id)

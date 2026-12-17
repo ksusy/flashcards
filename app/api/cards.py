@@ -56,6 +56,6 @@ async def patch_card(
     return CardPublic.model_validate(cards.update(card, deck, fields))
 
 
-@router.delete("/cards/{card_id}", status_code=204)
+@router.delete("/cards/{card_id}", status_code=204, response_class=Response)
 async def delete_card(card_id: int, cards: Cards, user: CurrentUser) -> None:
     cards.delete(card_id, user.id)
