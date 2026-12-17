@@ -8,6 +8,58 @@ StudyAttempt (подія, що пов'язує користувача й кар�
 
 Запуск (з README, дві команди): `uv sync`, потім `uv run uvicorn app.main:app --port 8000`.
 
+## 0. Мета, умови й технології
+
+**Мета.** Налаштувати середовище розробки й на власному вимірі побачити різницю між синхронним і асинхронним
+обробником: отримати числа, яким можна вірити (передбачення до вимірювання, три запуски, медіана й розкид, два
+годинники, канарка, закон Літтла).
+
+**Вхід.** Порожній проєкт. **Вихід.** Репозиторій із `pyproject.toml` і `uv.lock`, застосунок FastAPI з маршрутами
+`/health`, `/sync`, `/async`, `/hash` (і `/hash-thread` для кроку 7), middleware `X-Process-Time`, сторож циклу
+подій у `lifespan`, каталог `measurements/` із сирими звітами, цей звіт.
+
+**Технології.** Python 3.14.0, uv (+ `uv.lock`), FastAPI 0.168.1, uvicorn 0.58.0 (`--workers 4`), locust 2.48.0
+(замість hey, якого на машині немає), pytest, ruff, mypy, Git/GitHub.
+
+| Умова методички | Виконано | Доказ |
+|---|---|---|
+| Крок 1: pyproject.toml і uv.lock, версія FastAPI, залежності fastapi, uvicorn[standard], httpx | так | [steps.txt](evidence/steps.txt), `pyproject.toml`, скріншот steps |
+| Крок 2: гілка lab-01, `git status --short` порожньо, у `git ls-files` немає `.venv`, `.gitignore`, README: домен + дві команди | так | [steps.txt](evidence/steps.txt) (45 файлів, 0 з `.venv`), [README.md](../../README.md) |
+| Крок 3: `/health` дає `{"status":"ok"}`, `/async` ≈ 0.20 с, `/docs` містить маршрути | так (0.2156 с) | [steps.txt](evidence/steps.txt), скріншот docs |
+| Крок 4: `X-Process-Time` на `perf_counter`, ≈ 200 мс для `/sync` і `/async` при одному клієнті | так (202.1 і 208.1 мс) | [steps.txt](evidence/steps.txt), [single.txt](../../measurements/single.txt) |
+| Крок 5: `env.txt` до вимірювання | так | розд. 1, [env.txt](../../measurements/env.txt) |
+| Крок 6: 3 запуски `/sync` (60 с) і `/async` (30 с), однакові воркери, лише 200, без помилок | так, навантажувач locust замість hey | розд. 3, [summary.txt](../../measurements/summary.txt) |
+| Крок 6: різниця `/async` і `/sync` на порядок | так (228 проти 19.65 rps) | розд. 3 |
+| Крок 7: `/hash` ≈ 0.2 с, `X-CPU-Share` ≈ 1.00 | так (0.95–1.01) | розд. 5, [single.txt](../../measurements/single.txt) |
+| Крок 7: сторож у `lifespan`, рядки блокування під `/hash`, зникають після `to_thread` | так (126–262 рядки проти 1–5) | розд. 7, [watchdog.txt](../../measurements/watchdog.txt) |
+| Крок 7: `/health` під `/hash` відповідає секундами | так (p95 7.9 с) | [canary_hash.txt](../../measurements/canary_hash.txt) |
+| Крок 7: пропускна здатність `/hash-thread` = ядра / 0.2 с | застереження: 29.4 rps замість 80 (залізо: SMT, частота; код відповідає методичці) | розд. 7 |
+| Крок 8: передбачення до вимірювання з арифметикою | так | розд. 2 |
+| Крок 8: rps і p50/p95/p99, медіанний запуск, розкид | так | розд. 3 |
+| Крок 8: закон Літтла ≤ 50 | так | розд. 6 |
+| Крок 8: два годинники й канарка під `/sync` і `/async`, висновок про чергу | так, із застереженням: `X-Process-Time` під `/sync` теж секунди, а не ~205 мс (пояснено в розд. 5) | розд. 5 |
+| Крок 8: два абзаци пояснення | так | розд. 7 |
+| Крок 8: чистий клон, дві команди, `/health` 200 на 8001 | так, повторено при підготовці звіту | розд. 8, [clean_clone.txt](evidence/clean_clone.txt) |
+| Індивідуальне завдання: ≥ 3 сутності в README і `FastAPI(title=...)` | так | [README.md](../../README.md), скріншот docs |
+| Вимоги до звіту: репозиторій і гілка, умови, передбачення, числа, годинники, пояснення, `measurements/` | так | розд. 1–9 |
+| Типові помилки (`async def` для `/sync`, однакові воркери, ≥ 1000 запитів, `.gitignore`, підбір ітерацій, процентилі замість середнього) | враховано; `Avg` лише для перевірки закону Літтла; `/hash` дає 425–429 запитів за 30 с (менше тисячі, але p99 там не є основою висновків) | `app/main.py`, розд. 3 і 6 |
+| pytest, ruff, mypy | так (3 passed) | [checks.txt](evidence/checks.txt) |
+
+Відхилення, названі прямо: (1) locust замість hey (процентилі наближені, замість Error distribution лишається
+`fails=0` і `Status codes`); (2) `X-Process-Time` під `/sync` у секундах (розд. 5); (3) `/hash-thread` нижче «ядра / 0.2 с»
+(розд. 7); (4) перша й друга серії `/async` відхилені через розкид понад 20 % (розд. 4). Усі умови методички, що залежать
+від коду, виконано; правок коду не знадобилося.
+
+**Питання вхідного контролю (коротко).**
+
+1. `-c 50`: кількість одночасних клієнтів у замкненій схемі, не rps і не потоки сервера.
+2. `async def` потрібен, щоб обробник ішов у цикл подій і блокував його; з `def` FastAPI відніс би його в пул потоків, і `/sync` дав би близько 200 rps.
+3. `time.sleep` зупиняє потік разом із циклом подій; `await asyncio.sleep` віддає керування циклу.
+4. 4 воркери × 1 / 0.2 с = 20 rps.
+5. Решта 1.6 с: очікування в черзі до обробника.
+6. У 100 запитах p99 це один найгірший запит; потрібні сотні-тисячі запитів.
+7. `uv sync` ставить версії з `uv.lock` у `.venv` проєкту; глобальний `pip install` не відтворюється на чужій машині.
+
 ## 1. Умови досліду
 
 Файл [measurements/env.txt](../../measurements/env.txt), записаний до вимірювання:
@@ -149,7 +201,7 @@ X-Process-Time збирає `locustfile.py` з кожної відповіді, 
 ## 8. Перевірка з чистого клону
 
 `git clone -b lab-01 https://github.com/ksusy/flashcards.git clone01 && cd clone01 && uv sync && uv run uvicorn app.main:app --port 8001`,
-потім `curl localhost:8001/health` → `{"status":"ok"} 200`. У `git ls-files` 43 файли, жодного з `.venv`.
+потім `curl localhost:8001/health` → `{"status":"ok"} 200`. У `git ls-files` 43 файли на момент перевірки (45 після додавання звіту), жодного з `.venv`. Повторну перевірку з клону гілки `lab-01` записано в [clean_clone.txt](evidence/clean_clone.txt).
 
 ## 9. Сирі дані (каталог measurements)
 
@@ -159,3 +211,41 @@ X-Process-Time збирає `locustfile.py` з кожної відповіді, 
 - canary_sync, canary_async, canary_hash, canary_idle — маршрут-канарка
 - watchdog.txt (зведення), watchdog_raw.txt (усі рядки сторожа з журналу uvicorn), single.txt — одиничні запити curl
 - cpu_async_runs.txt — процеси з найбільшим CPU під час основної серії /async
+
+## 10. Скріншоти
+
+`/docs` знято з живого сервісу на порту 8001, решту з файлів у `measurements/` і `evidence/`.
+
+![/docs: заголовок із доменом і маршрути /health, /sync, /async, /hash, /hash-thread](screenshots/docs.png)
+
+![Кроки 1-4: Python, FastAPI, uv.lock, гілка lab-01, чистий git status, 45 файлів без .venv, /health, час /async, X-Process-Time, X-CPU-Share](screenshots/steps.png)
+
+![pytest (3 passed), ruff, mypy чисті](screenshots/checks.png)
+
+![Чистий клон: git clone, uv sync, запуск, /health 200](screenshots/clean_clone.png)
+
+![Умови досліду (env.txt)](screenshots/env.png)
+
+![Одиничні запити без навантаження: X-Process-Time ~201 мс /sync, ~206 /async, X-CPU-Share ~1.0 /hash](screenshots/single.png)
+
+![Зведення запусків: rps, p50/p95/p99, X-Process-Time, добуток для закону Літтла](screenshots/summary.png)
+
+![Сирий звіт locust /sync, медіанний запуск: 19.65 rps, лише код 200](screenshots/sync_3.png)
+
+![Сирий звіт locust /async, медіанний запуск: 228.20 rps, лише код 200](screenshots/async_2.png)
+
+![Сирий звіт locust /hash, медіанний запуск: 14.61 rps](screenshots/hash_1.png)
+
+![Сирий звіт locust /hash-thread, медіанний запуск: 29.38 rps](screenshots/hash_thread_2.png)
+
+![Канарка /health без навантаження](screenshots/canary_idle.png)
+
+![Канарка /health під /sync: сотні мілісекунд, страждає весь воркер](screenshots/canary_sync.png)
+
+![Канарка /health під /async: лишається швидкою, черги немає](screenshots/canary_async.png)
+
+![Канарка /health під /hash: p95 близько 7.9 с](screenshots/canary_hash.png)
+
+![Сторож циклу подій: багато рядків під /hash, мало під /hash-thread](screenshots/watchdog.png)
+
+![Процеси з найбільшим CPU під час основної серії /async](screenshots/cpu_async_runs.png)

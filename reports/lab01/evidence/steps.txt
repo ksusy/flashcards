@@ -1,0 +1,45 @@
+$ python --version  (у uv-середовищі)
+Python 3.14.0
+
+$ uv run python -c "import fastapi; print(fastapi.__version__)"
+0.168.1
+
+$ ls pyproject.toml uv.lock
+pyproject.toml
+uv.lock
+
+$ git branch --show-current
+lab-01
+$ git status --short   (порожньо = чисто)
+$ git ls-files | wc -l
+45
+$ git ls-files | grep -c ".venv"
+0
+
+$ cat .gitignore
+__pycache__/
+.venv/
+.pytest_cache/
+.idea/
+.env
+*.log
+docs/course/
+.mypy_cache/
+.ruff_cache/
+
+$ curl -s http://127.0.0.1:8001/health
+{"status":"ok"}
+$ curl -s -o /dev/null -w "%{time_total}\n" /async
+0.215613
+
+$ curl -s -D - -o /dev/null /sync | grep -i x-process-time
+x-process-time: 202.1
+$ ... /async
+x-process-time: 208.1
+$ ... /hash?text=card
+x-cpu-share: 0.90
+x-process-time: 384.2
+
+$ маршрути в /openapi.json
+Flashcards: User, Deck, Card, StudyAttempt
+['/health', '/sync', '/async', '/hash', '/hash-thread']
