@@ -1,0 +1,34 @@
+$ grep -rn "status_code=500\|HTTPException(500" app/
+(нічого не знайдено, код виходу 1)
+
+# журнал uvicorn під час протоколу curl.txt
+INFO:     Started server process [15428]
+INFO:     Waiting for application startup.
+INFO:     lifespan: start
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:64305 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64310 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64312 - "POST /api/v1/decks HTTP/1.1" 201 Created
+INFO:     127.0.0.1:64314 - "POST /api/v1/decks HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:64316 - "POST /api/v1/decks/1/cards HTTP/1.1" 201 Created
+INFO:     127.0.0.1:64318 - "POST /api/v1/decks/1/cards HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:64320 - "POST /api/v1/attempts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:64322 - "POST /api/v1/attempts HTTP/1.1" 201 Created
+INFO:     127.0.0.1:64324 - "POST /api/v1/attempts HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:64326 - "PATCH /api/v1/decks/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64328 - "POST /api/v1/attempts HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:64330 - "GET /api/v1/decks?limit=0 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:64332 - "GET /api/v1/decks?limit=1000000 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:64334 - "GET /api/v1/decks?sort=id%3B+drop+table HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:64336 - "GET /api/v1/decks?expand=secret_field HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:64338 - "GET /api/v1/decks?created_after=2026-01-01T00:00:00 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:64340 - "GET /api/v1/decks?created_after=2026-01-01T00:00:00%2B02:00&archived=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64342 - "GET /api/v1/decks?archived=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64344 - "GET /api/v1/decks/999999 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64346 - "GET /api/v1/decks/1 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:64348 - "DELETE /api/v1/cards/1 HTTP/1.1" 204 No Content
+INFO:     127.0.0.1:64350 - "DELETE /api/v1/cards/1 HTTP/1.1" 204 No Content
+
+$ grep -c Traceback <журнал вище>
+0

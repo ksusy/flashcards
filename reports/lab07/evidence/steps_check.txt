@@ -1,0 +1,16 @@
+$ uv run python -m scripts.dump_spec   # двічі
+$ git diff --stat spec.json   # порожньо = знімок стабільний
+(кінець виводу)
+$ grep -c operationId spec.json
+26
+$ python: operationId з подвійним підкресленням або фрагментом шляху
+операцій: 26 | з "__": [] | з "api_v": []
+перші: ['admin_remove_card', 'admin_remove_deck', 'attempts_create', 'attempts_list_all', 'attempts_read', 'auth_login']
+info.version: 1.7.0 | openapi: 3.1.0
+servers: [{'description': 'той самий хост, де відкрито документ', 'url': '/'}, {'description': 'локальний запуск (`make run`)', 'url': 'http://localhost:8000'}]
+теги по порядку: ['auth', 'decks_v2', 'cards', 'attempts', 'decks', 'admin']
+тег default серед операцій: False
+limit maximum: [100, 100, 100, 100, 100]
+/healthz у spec: False
+$ curl -i localhost:8007/healthz | head -1
+HTTP/1.1 200 OK

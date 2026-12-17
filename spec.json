@@ -190,6 +190,18 @@
             "title": "Back",
             "type": "string"
           },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
           "deck_id": {
             "title": "Deck Id",
             "type": "integer"
@@ -420,19 +432,6 @@
             "title": "Archived",
             "type": "boolean"
           },
-          "archived_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "коли заархівовано; null — активна",
-            "title": "Archived At"
-          },
           "card_slots": {
             "description": "скільки карток ще можна додати (ліміт колоди 500)",
             "title": "Card Slots",
@@ -612,19 +611,6 @@
             "description": "колода в архіві: картки й відповіді не змінюються",
             "title": "Archived",
             "type": "boolean"
-          },
-          "archived_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "коли заархівовано; null — активна",
-            "title": "Archived At"
           },
           "card_slots": {
             "description": "скільки карток ще можна додати (ліміт колоди 500)",
@@ -1318,7 +1304,7 @@
     }
   },
   "info": {
-    "description": "Сервіс карток для вивчення: колоди, картки, спроби відповісти й журнал навчання.\n\n**Почніть тут:** `POST /api/v1/auth/register`, потім `POST /api/v1/auth/token`\n(форма OAuth2: у полі `username` — пошта). Access-токен живе 15 хвилин і передається як\n`Authorization: Bearer <access_token>`; нову пару дає `POST /api/v1/auth/refresh`\n(refresh одноразовий: повтор скасовує всі токени цього входу).\n\n**Помилки** — завжди `application/problem+json` (RFC 9457). Клієнт розрізняє їх за полем\n`type`; каталог видів — `docs/errors.md`. `instance` і заголовок `X-Request-ID` —\nідентифікатор випадку для звернення в підтримку.\n\n**Чуже не видно:** чужий об'єкт дає 404, як неіснуючий; `DELETE` чужого — 204 без змін.\n",
+    "description": "Сервіс карток для вивчення: колоди, картки, спроби відповісти й журнал навчання.\n\n**Почніть тут:** `POST /api/v1/auth/register`, потім `POST /api/v1/auth/token`\n(форма OAuth2: у полі `username` — пошта). Access-токен живе 15 хвилин і передається як\n`Authorization: Bearer <access_token>`; нову пару дає `POST /api/v1/auth/refresh`\n(refresh одноразовий: повтор скасовує всі токени цього входу).\n\n**Помилки** — завжди `application/problem+json` (RFC 9457). Клієнт розрізняє їх за полем\n`type`; каталог видів — `docs/errors.md`. `instance` і заголовок `X-Request-ID` —\nідентифікатор випадку для звернення в підтримку.\n\n**Чуже не видно:** чужий об'єкт — 404, як неіснуючий, і на `DELETE` теж; повтор власного — 204.\n",
     "title": "Flashcards: User, Deck, Card, StudyAttempt",
     "version": "1.8.0"
   },
@@ -1626,6 +1612,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "тіло не декодується як UTF-8"
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -1766,6 +1762,16 @@
           "204": {
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "тіло не декодується як UTF-8"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -1845,6 +1851,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "тіло не декодується як UTF-8"
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -1897,6 +1913,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "тіло не декодується як UTF-8"
+          },
           "409": {
             "content": {
               "application/problem+json": {
@@ -1948,6 +1974,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "тіло не декодується як UTF-8"
           },
           "401": {
             "content": {
@@ -2075,7 +2111,7 @@
     },
     "/api/v1/cards/{card_id}": {
       "delete": {
-        "description": "Повертає місце в `card_slots` колоди. Дозволено й в архівній колоді. Повтор і чужа — 204.",
+        "description": "Повертає місце в `card_slots` колоди. Дозволено й в архівній колоді. Повтор — 204, чужа — 404.",
         "operationId": "cards_remove",
         "parameters": [
           {
@@ -2103,6 +2139,16 @@
               }
             },
             "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "not-found: об'єкта немає або він належить іншому користувачу"
           },
           "422": {
             "content": {
@@ -2561,6 +2607,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "тіло не декодується як UTF-8"
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -2616,7 +2672,7 @@
     "/api/v1/decks/{deck_id}": {
       "delete": {
         "deprecated": true,
-        "description": "Разом із картками й спробами. Повтор і чужа колода — теж 204, нічого не змінюючи.",
+        "description": "Разом із картками й спробами. Повтор — 204, нічого не змінюючи; чужа колода — 404.",
         "operationId": "decks_remove",
         "parameters": [
           {
@@ -2644,6 +2700,16 @@
               }
             },
             "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "not-found: об'єкта немає або він належить іншому користувачу"
           },
           "410": {
             "content": {
@@ -2999,6 +3065,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "тіло не декодується як UTF-8"
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -3250,6 +3326,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "тіло не декодується як UTF-8"
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -3294,7 +3380,7 @@
     },
     "/api/v2/decks/{deck_id}": {
       "delete": {
-        "description": "Разом із картками й спробами. Повтор і чужа колода — теж 204, нічого не змінюючи.",
+        "description": "Разом із картками й спробами. Повтор — 204, нічого не змінюючи; чужа колода — 404.",
         "operationId": "decks_v2_remove",
         "parameters": [
           {
@@ -3322,6 +3408,16 @@
               }
             },
             "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "not-found: об'єкта немає або він належить іншому користувачу"
           },
           "422": {
             "content": {

@@ -1,29 +1,43 @@
-$ T=<access-токен petro>; for u in /api/v1/decks/abc /api/v1/nowhere /boom; do curl -s -o /dev/null -w "%{http_code} %{content_type}" -H "Authorization: Bearer $T" localhost:8000$u; done
-/api/v1/decks/abc 422 application/problem+json
-/api/v1/nowhere 404 application/problem+json
-/boom 500 application/problem+json
+# сервер: uv run uvicorn scripts.boom_app:app --port 8000 --log-config logging.json > srv8000.log 2>&1 (свіжий запуск; база — l6db на :5441)
+# srv8000.log — stdout і stderr цього сервера; час у журналі місцевий (UTC+1), заголовок date — GMT
+$ T=$(curl -s -d 'username=petro@example.com&password=secret-123' localhost:8000/api/v1/auth/token | python -c "import json,sys; print(json.load(sys.stdin)['access_token'])")
+
+$ for u in /api/v1/decks/abc /api/v1/nowhere /boom; do curl -s -o /dev/null -w "GET $u %{http_code} %{content_type}\n" -H "Authorization: Bearer $T" localhost:8000$u; done
+GET /api/v1/decks/abc 422 application/problem+json
+GET /api/v1/nowhere 404 application/problem+json
+GET /boom 500 application/problem+json
+
+$ curl -si localhost:8000/api/v1/decks/999999 -H "Authorization: Bearer $T" | grep -i x-request-id   # id згенеровано
+x-request-id: c8dc9f63e8a1
+
+$ curl -si -H 'X-Request-ID: probe-42' localhost:8000/api/v1/decks/999999 -H "Authorization: Bearer $T" | grep -iE 'x-request-id|instance'
+x-request-id: probe-42
+{"type":"https://flashcards.example/problems/not-found","title":"Ресурс не знайдено","status":404,"detail":"колоду не знайдено","instance":"urn:flashcards:case:probe-42"}
+
+$ grep -n probe-42 srv8000.log
+333:2026-12-17 02:04:11,177 INFO:     rid=probe-42 v1_decks_call user=4 agent=curl/8.12.1 /api/v1/decks/999999
+334:2026-12-17 02:04:11,181 INFO:     rid=probe-42 127.0.0.1:60100 - "GET /api/v1/decks/999999 HTTP/1.1" 404 Not Found
 
 $ curl -si -H 'X-Request-ID: boom-7' localhost:8000/boom
 HTTP/1.1 500 Internal Server Error
-date: Wed, 16 Dec 2026 15:48:01 GMT
+date: Thu, 17 Dec 2026 01:04:11 GMT
 server: uvicorn
 x-request-id: boom-7
 content-length: 233
 content-type: application/problem+json
 
 {"type":"https://flashcards.example/problems/internal","title":"Внутрішня помилка","status":500,"detail":"Випадок boom-7: повідомте його підтримці","instance":"urn:flashcards:case:boom-7"}
+$ grep -n -A4 'rid=boom-7 необроблений' srv8000.log   # початок трасування з тим самим id
+335:2026-12-17 02:04:11,655 ERROR:    rid=boom-7 необроблений виняток rid=boom-7
+336-  + Exception Group Traceback (most recent call last):
+337-  |   File "C:\Users\kseni\AppData\Local\Temp\claude\s\069075539526\scratchpad\w6\.venv\Lib\site-packages\starlette\_utils.py", line 104, in create_collapsing_task_group
+338-  |     async with anyio.create_task_group() as tg:
+339-  |                ~~~~~~~~~~~~~~~~~~~~~~~^^
 
-$ grep -n -A12 "rid=boom-7 необроблений" журнал-сервера   # трасування в журналі з тим самим id
-358:2026-12-16 16:48:01,553 ERROR:    rid=boom-7 необроблений виняток rid=boom-7
-359-  + Exception Group Traceback (most recent call last):
-360-  |   File "C:\Users\kseni\Desktop\flashcards\.venv\Lib\site-packages\starlette\_utils.py", line 104, in create_collapsing_task_group
-361-  |     async with anyio.create_task_group() as tg:
-362-  |                ~~~~~~~~~~~~~~~~~~~~~~~^^
-363-  |   File "C:\Users\kseni\Desktop\flashcards\.venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 871, in __aexit__
-364-  |     raise BaseExceptionGroup(
-365-  |         "unhandled errors in a TaskGroup", self._exceptions
-366-  |     ) from None
-367-  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
-368-  +-+---------------- 1 ----------------
-369-    | Traceback (most recent call last):
-370-    |   File "C:\Users\kseni\Desktop\flashcards\.venv\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+$ grep -n 'rid=boom-7' srv8000.log | grep -v необроблений   # інші записи з цим id
+478:2026-12-17 02:04:11,670 INFO:     rid=boom-7 127.0.0.1:60102 - "GET /boom HTTP/1.1" 500 Internal Server Error
+479:2026-12-17 02:04:11,671 ERROR:    rid=boom-7 Exception in ASGI application
+
+$ curl -s -H 'X-Request-ID: boom-8' localhost:8000/boom | grep -c -E 'Traceback|ZeroDivision|site-packages'   # у тілі подробиць немає
+0
+

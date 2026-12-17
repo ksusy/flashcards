@@ -52,8 +52,8 @@ async def test_bob_cannot_change_ann_object(
 @pytest.mark.parametrize("url", ["/decks/{deck}", "/cards/{card}"])
 async def test_bob_cannot_delete_ann_object(client: AsyncClient, url: str) -> None:
     ids = await ann_objects(client)
-    assert (await client.delete(API + url.format(**ids), headers=BOB)).status_code == 204
-    # 204 як на повтор, але рядок на місці: умова власника стоїть у самому DELETE
+    assert (await client.delete(API + url.format(**ids), headers=BOB)).status_code == 404
+    # 404 як для читання й зміни, рядок на місці: умова власника стоїть у самому DELETE
     assert (await client.get(API + url.format(**ids), headers=ANN)).status_code == 200
 
 

@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -63,6 +64,7 @@ class CardPublic(BaseModel):
     deck_id: int
     front: str
     back: str
+    created_at: datetime | None = None  # сумісна зміна v1 (ЛР6): нове необов'язкове поле
 
 
 class CardQuery(PageQuery):

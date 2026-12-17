@@ -6,13 +6,24 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.api.deck_docs import DECK_CREATE, DECK_DELETE, DECK_UPDATE, LIST_DECKS
-from app.api.deps import CurrentUser, Decks, PathId, ReadScope, codes, current_user, or_404
+from app.api.deps import (
+    CurrentUser,
+    Decks,
+    PathId,
+    ReadScope,
+    codes,
+    current_user,
+    foreign_404,
+    or_404,
+)
 from app.core.config import settings
 from app.core.errors import EmptyUpdate, Gone
 from app.schemas.common import Page
 from app.schemas.deck import DeckCreate, DeckListItem, DeckPublic, DeckQuery, DeckUpdate
 
 log = logging.getLogger("uvicorn.error")
+# інструкція переходу з v1 на v2 — розділ контракту в репозиторії
+DOCS = "https://github.com/ksusy/flashcards/blob/lab-06/docs/api-contract.md#версія-2-колод-лр6"
 
 
 async def sunset(request: Request, response: Response, user: CurrentUser) -> None:
@@ -21,7 +32,7 @@ async def sunset(request: Request, response: Response, user: CurrentUser) -> Non
     if datetime.now(UTC) >= settings.v1_decks_sunset:
         date = settings.v1_decks_sunset.date()
         raise Gone(
-            f"/api/v1/decks вимкнено {date}; перейдіть на v2", successor=successor, docs="/docs"
+            f"/api/v1/decks вимкнено {date}; перейдіть на v2", successor=successor, docs=DOCS
         )
     response.headers["Deprecation"] = "true"
     response.headers["Sunset"] = format_datetime(settings.v1_decks_sunset, usegmt=True)
@@ -91,8 +102,14 @@ async def update(deck_id: PathId, data: DeckUpdate, decks: Decks, user: CurrentU
 
 
 @router.delete(
-    "/{deck_id}", status_code=204, summary="Видалити колоду (v1)", description=DECK_DELETE
+    "/{deck_id}",
+    status_code=204,
+    response_class=Response,
+    responses=codes(404),
+    summary="Видалити колоду (v1)",
+    description=DECK_DELETE,
 )
 async def remove(deck_id: PathId, decks: Decks, user: CurrentUser) -> None:
     # повтор теж 204: кінцевий стан той самий — колоди немає
     await decks.delete(deck_id, user.id)
+    foreign_404(await decks.get(deck_id, None), "колоду")

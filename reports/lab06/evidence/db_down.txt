@@ -1,29 +1,35 @@
-$ docker compose stop db
-$ curl -si -H 'X-Request-ID: db-down-1' -d 'username=petro@example.com&password=secret-123' localhost:8000/api/v1/auth/token
+# той самий запуск сервера, що й у crash.txt
+$ docker stop l6db
+l6db
+
+$ curl -si -w '(time_total %{time_total}s)\n' -H 'X-Request-ID: db-down-1' -d 'username=petro@example.com&password=secret-123' localhost:8000/api/v1/auth/token
 HTTP/1.1 503 Service Unavailable
-date: Wed, 16 Dec 2026 15:48:09 GMT
+date: Thu, 17 Dec 2026 01:04:13 GMT
 server: uvicorn
 retry-after: 5
 x-request-id: db-down-1
 content-length: 266
 content-type: application/problem+json
 
-{"type":"https://flashcards.example/problems/unavailable","title":"Сервіс тимчасово недоступний","status":503,"detail":"база даних недоступна, повторіть пізніше","instance":"urn:flashcards:case:db-down-1"}
-(time_total 0.265981s)
+{"type":"https://flashcards.example/problems/unavailable","title":"Сервіс тимчасово недоступний","status":503,"detail":"база даних недоступна, повторіть пізніше","instance":"urn:flashcards:case:db-down-1"}(time_total 0.276916s)
 
-$ curl -si localhost:8000/healthz
+$ curl -si -H 'X-Request-ID: db-down-2' localhost:8000/healthz
 HTTP/1.1 503 Service Unavailable
-date: Wed, 16 Dec 2026 15:48:10 GMT
+date: Thu, 17 Dec 2026 01:04:13 GMT
 server: uvicorn
 retry-after: 5
-x-request-id: 60e20347b894
-content-length: 247
+x-request-id: db-down-2
+content-length: 244
 content-type: application/problem+json
-x-process-time: 14.3
+x-process-time: 2013.7
 
-{"type":"https://flashcards.example/problems/unavailable","title":"Сервіс тимчасово недоступний","status":503,"detail":"немає з'єднання з базою даних","instance":"urn:flashcards:case:60e20347b894"}
+{"type":"https://flashcards.example/problems/unavailable","title":"Сервіс тимчасово недоступний","status":503,"detail":"немає з'єднання з базою даних","instance":"urn:flashcards:case:db-down-2"}
+$ grep -E 'rid=db-down-(1|2) ' srv8000.log | grep -v '^ '
+2026-12-17 02:04:13,663 WARNING:  rid=db-down-1 база недоступна rid=db-down-1: ConnectionError('unexpected connection_lost() call')
+2026-12-17 02:04:13,663 INFO:     rid=db-down-1 127.0.0.1:60107 - "POST /api/v1/auth/token HTTP/1.1" 503 Service Unavailable
+2026-12-17 02:04:13,664 ERROR:    rid=db-down-1 Exception in ASGI application
+2026-12-17 02:04:16,086 INFO:     rid=db-down-2 127.0.0.1:60110 - "GET /healthz HTTP/1.1" 503 Service Unavailable
 
-$ grep db-down-1 журнал-сервера
-2026-12-16 16:48:10,813 WARNING:  rid=db-down-1 база недоступна rid=db-down-1: ConnectionError('unexpected connection_lost() call')
-2026-12-16 16:48:10,814 INFO:     rid=db-down-1 127.0.0.1:61129 - "POST /api/v1/auth/token HTTP/1.1" 503 Service Unavailable
-2026-12-16 16:48:10,814 ERROR:    rid=db-down-1 Exception in ASGI application
+$ docker start l6db
+l6db
+

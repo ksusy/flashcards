@@ -3,7 +3,16 @@ from typing import Annotated
 from fastapi import APIRouter, Body, Depends, Query, Response
 
 from app.api.deck_docs import DECK_CREATE, DECK_DELETE, DECK_UPDATE, LIST_DECKS
-from app.api.deps import CurrentUser, Decks, PathId, ReadScope, codes, current_user, or_404
+from app.api.deps import (
+    CurrentUser,
+    Decks,
+    PathId,
+    ReadScope,
+    codes,
+    current_user,
+    foreign_404,
+    or_404,
+)
 from app.core.errors import EmptyUpdate
 from app.schemas.common import Page
 from app.schemas.deck import DeckCreateV2, DeckListItemV2, DeckQuery, DeckUpdateV2, DeckV2
@@ -76,6 +85,14 @@ async def update(deck_id: PathId, data: DeckUpdateV2, decks: Decks, user: Curren
     return DeckV2.of(await decks.update(deck, fields))
 
 
-@router.delete("/{deck_id}", status_code=204, summary="Видалити колоду", description=DECK_DELETE)
+@router.delete(
+    "/{deck_id}",
+    status_code=204,
+    response_class=Response,
+    responses=codes(404),
+    summary="Видалити колоду",
+    description=DECK_DELETE,
+)
 async def remove(deck_id: PathId, decks: Decks, user: CurrentUser) -> None:
     await decks.delete(deck_id, user.id)
+    foreign_404(await decks.get(deck_id, None), "колоду")

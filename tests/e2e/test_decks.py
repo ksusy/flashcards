@@ -28,8 +28,7 @@ async def test_create_returns_201_location_and_public_fields(client: AsyncClient
     assert r.status_code == 201
     body = r.json()
     assert r.headers["location"] == f"/api/v1/decks/{body['id']}"
-    # ЛР6: точний збіг набору полів забороняв будь-яке нове поле; тепер — «усі обіцяні є»
-    assert PUBLIC <= set(body)
+    assert set(body) == PUBLIC  # жодних внутрішніх полів
     assert body["owner_id"] == IDS["ann@example.com"]
 
 
@@ -92,7 +91,7 @@ async def test_delete_is_204_without_body(client: AsyncClient) -> None:
     deck = await create(client)
     r = await client.delete(f"/api/v1/decks/{deck['id']}", headers=ANN)
     assert r.status_code == 204
-    assert r.content == b""
+    assert r.content == b"" and "content-type" not in r.headers
     assert (await client.get(f"/api/v1/decks/{deck['id']}", headers=ANN)).status_code == 404
 
 
@@ -109,7 +108,7 @@ async def test_list_filters_by_q(client: AsyncClient) -> None:
     assert [d["title"] for d in r.json()["items"]] == ["Німецька"]
 
 
-async def test_no_user_header_is_401(client: AsyncClient) -> None:
+async def test_no_token_is_401(client: AsyncClient) -> None:
     assert (await client.get("/api/v1/decks")).status_code == 401
 
 

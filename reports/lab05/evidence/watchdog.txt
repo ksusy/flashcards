@@ -1,0 +1,9 @@
+# сервер: uv run uvicorn app.main:app --port 8000 > srv8000.log 2>&1 (сторож циклу подій з ЛР1 увімкнено в lifespan, поріг 100 мс)
+$ uv run python -m scripts.login_timing   # 40 входів з невірним паролем: Argon2 у asyncio.to_thread
+timing@example.com     медіана  129.3 мс  min  126.5  max  142.0
+nobody@example.com     медіана  129.9 мс  min  125.5  max  144.7
+різних тіл відповіді: 1  ({"detail":"невірна пошта або пароль"})
+$ grep -c "event loop blocked" srv8000.log
+0
+$ grep -c "POST /api/v1/auth/token" srv8000.log   # усі входи цього запуску сервера, разом з mask.txt
+42
