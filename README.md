@@ -13,6 +13,9 @@ uv sync
 make run
 ```
 
+Тести: `make test` (підніме базу, накотить міграції, запустить `pytest --cov`). Схема з порожньої бази однією командою: `make migrate`
+(`alembic upgrade head`).
+
 Документація: http://localhost:8000/docs. Панель (Grafana): http://localhost:3000 після `docker compose --profile obs up -d`.
 
 ## Змінні середовища (`.env`, зразок — `.env.example`)

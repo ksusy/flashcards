@@ -1,0 +1,14 @@
+1. Публічне посилання: https://flashcards-x8my.onrender.com
+   /docs: 200 | /openapi.json: 200 | версія API: 1.9.0
+   /readyz: 200 {"status":"ok","checks":{"db":"ok","redis":"ok"}}
+2. Ресурси й методи (з live openapi):
+   auth ['GET', 'POST', 'POST', 'POST', 'POST']
+   decks ['DELETE', 'DELETE', 'GET', 'GET', 'GET', 'GET', 'GET', 'PATCH', 'PATCH', 'POST', 'POST', 'POST', 'POST']
+   cards ['DELETE', 'GET', 'GET', 'GET', 'PATCH']
+   attempts ['GET', 'GET', 'POST']
+   jobs ['GET']
+   admin ['DELETE', 'DELETE']
+   stats ['GET']
+4. Закритих маршрутів (security у специфікації): 26; без токена не 401: жодного
+5. Єдиний формат помилки: 401 application/problem+json {"type":"https://flashcards.example/problems/unauthorized","title":"Потрібна автентифікація","status":401,"detail":"Not authenticated","instance":"urn:flashcard
+6. OpenAPI: операцій 30 | входжень examples/example: 40 | опис у info.description: True
