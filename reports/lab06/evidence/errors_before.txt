@@ -1,26 +1,69 @@
-# ДО ЛР6 (гілка lab-05): обхід хибними запитами
-GET /api/v1/decks/abc (схема) -> 422 application/json
-    {"detail":[{"type":"int_parsing","loc":["path","deck_id"],"msg":"Input should be a valid integer, unable to parse string as an integer","inp
-GET /api/v1/nowhere (шлях) -> 404 application/json
-    {"detail":"Not Found"}
-DELETE /health (метод) -> 405 application/json
-    {"detail":"Method Not Allowed"}
-GET /api/v1/decks без токена -> 401 application/json
-    {"detail":"Not authenticated"}
-DELETE /api/v1/admin/decks/1 (роль) -> 403 application/json
-    {"detail":"недостатньо прав"}
-GET /api/v1/decks/999999 (немає) -> 404 application/json
-    {"detail":"колоду не знайдено"}
-POST /api/v1/decks дубль (правило) -> 409 application/json
-    {"detail":"колода з такою назвою вже є"}
-PATCH /api/v1/decks/{id} {} (порожнє) -> 400 application/json
-    {"detail":"порожнє тіло запиту"}
-POST /api/v1/decks тіло-рядок -> 422 application/json
-    {"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","input
-# база зупинена: docker compose stop db
-    {"detail":"недійсний або прострочений access-токен"}
-    401 application/json 0.213174s
-    Internal Server Error
-    500 text/plain; charset=utf-8 4.511172s
-    {"status":"degraded","db":"down"}
-    503 application/json
+# ДО ЛР6: код гілки lab-05 (коміт e228b39, після злиття виправлень lab-04), сервер uv run uvicorn app.main:app --port 8000
+# база — тимчасовий контейнер PostgreSQL 17 l6db на :5441 (DATABASE_URL=postgresql+asyncpg://app:app@localhost:5441/flashcards), міграції lab-05
+# підготовка: акаунт petro і access-токен у $T
+$ curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"petro@example.com","password":"secret-123"}'
+201
+
+$ T=$(curl -s -d 'username=petro@example.com&password=secret-123' localhost:8000/api/v1/auth/token | python -c "import json,sys; print(json.load(sys.stdin)['access_token'])")
+
+$ D=$(curl -s -X POST localhost:8000/api/v1/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"title":"Обхід before"}' | python -c "import json,sys; print(json.load(sys.stdin)['id'])"); echo $D
+1
+
+# хибні запити
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' localhost:8000/api/v1/decks/abc -H "Authorization: Bearer $T"   # схема
+{"detail":[{"type":"int_parsing","loc":["path","deck_id"],"msg":"Input should be a valid integer, unable to parse string as an integer","input":"abc"}]}
+-> 422 application/json
+
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' localhost:8000/api/v1/nowhere   # шлях
+{"detail":"Not Found"}
+-> 404 application/json
+
+$ curl -si -X DELETE localhost:8000/health | grep -iE '^HTTP|^allow|^content-type|^\{'   # метод
+HTTP/1.1 405 Method Not Allowed
+allow: GET
+content-type: application/json
+{"detail":"Method Not Allowed"}
+
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' localhost:8000/api/v1/decks   # без токена
+{"detail":"Not authenticated"}
+-> 401 application/json
+
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' -X DELETE localhost:8000/api/v1/admin/decks/1 -H "Authorization: Bearer $T"   # роль
+{"detail":"недостатньо прав"}
+-> 403 application/json
+
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' localhost:8000/api/v1/decks/999999 -H "Authorization: Bearer $T"   # немає
+{"detail":"колоду не знайдено"}
+-> 404 application/json
+
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' -X POST localhost:8000/api/v1/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"title":"обхід before"}'   # дубль назви (правило)
+{"detail":"колода з такою назвою вже є"}
+-> 409 application/json
+
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' -X PATCH localhost:8000/api/v1/decks/$D -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{}'   # порожній PATCH
+{"detail":"порожнє тіло запиту"}
+-> 400 application/json
+
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' -X POST localhost:8000/api/v1/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '"рядок"'   # тіло-рядок
+{"detail":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","input":"рядок"}]}
+-> 422 application/json
+
+# недоступна база
+$ docker stop l6db
+l6db
+
+$ curl -s -w '\n-> %{http_code} %{content_type} %{time_total}s\n' -d 'username=petro@example.com&password=secret-123' localhost:8000/api/v1/auth/token   # вхід
+Internal Server Error
+-> 500 text/plain; charset=utf-8 0.278873s
+
+$ curl -s -w '\n-> %{http_code} %{content_type} %{time_total}s\n' localhost:8000/api/v1/decks -H "Authorization: Bearer $T"   # колекція з чинним токеном
+Internal Server Error
+-> 500 text/plain; charset=utf-8 0.251552s
+
+$ curl -s -w '\n-> %{http_code} %{content_type} %{time_total}s\n' localhost:8000/healthz
+{"status":"degraded","db":"down"}
+-> 503 application/json 2.209997s
+
+$ docker start l6db
+l6db
+

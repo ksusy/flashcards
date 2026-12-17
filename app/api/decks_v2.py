@@ -47,6 +47,6 @@ async def patch_deck(
     return DeckV2.of(await decks.update(deck, fields))
 
 
-@router.delete("/{deck_id}", status_code=204)
+@router.delete("/{deck_id}", status_code=204, response_class=Response)
 async def delete_deck(deck_id: PathId, decks: Decks, user: CurrentUser) -> None:
     await decks.delete(deck_id, user.id)

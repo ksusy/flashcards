@@ -1,8 +1,9 @@
-$ uv run pytest -q
-.....................................                                    [100%]
-109 passed in 14.62s
+$ uv run pytest -q -p no:warnings   # -p no:warnings: без попередження httpx/starlette про застарілий TestClient
+........................................................................ [ 65%]
+......................................                                   [100%]
+110 passed in 13.75s
 
-$ uv run pytest -v tests/test_problem.py tests/test_errors.py tests/test_openapi_compat.py tests/test_compat_v1.py tests/test_versions.py
+$ uv run pytest -v -p no:warnings tests/test_problem.py tests/test_errors.py tests/test_openapi_compat.py tests/test_compat_v1.py tests/test_versions.py | grep -E "::|passed|failed"
 tests/test_problem.py::test_problem_has_five_fields_and_extras_on_top PASSED [  4%]
 tests/test_problem.py::test_problem_media_type_and_case_header PASSED    [  8%]
 tests/test_errors.py::test_request_id_kept_or_generated PASSED           [ 13%]
@@ -26,4 +27,4 @@ tests/test_versions.py::test_v1_announces_sunset PASSED                  [ 86%]
 tests/test_versions.py::test_v2_shape_and_shared_service PASSED          [ 91%]
 tests/test_versions.py::test_after_sunset_v1_is_410_and_v2_works PASSED  [ 95%]
 tests/test_versions.py::test_v1_decks_marked_deprecated_in_openapi PASSED [100%]
-============================= 23 passed in 2.50s ==============================
+============================= 23 passed in 1.90s ==============================

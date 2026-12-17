@@ -41,7 +41,7 @@ async def test_after_sunset_v1_is_410_and_v2_works(
     r = await client.get(f"{V1}/5", headers=ANN)
     assert r.status_code == 410 and r.headers["content-type"] == "application/problem+json"
     assert r.json()["successor"] == "/api/v2/decks/5"
-    assert r.json()["docs"] == "/docs"
+    assert r.json()["docs"].endswith("/docs/api-contract.md#версія-2-колод-лр6")
     assert (await client.get(V2, headers=ANN)).status_code == 200
 
 

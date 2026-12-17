@@ -12,6 +12,8 @@ from app.schemas.common import Page
 from app.schemas.deck import DeckCreate, DeckListItem, DeckPublic, DeckQuery, DeckUpdate
 
 log = logging.getLogger("uvicorn.error")
+# інструкція переходу з v1 на v2 — розділ контракту в репозиторії
+DOCS = "https://github.com/ksusy/flashcards/blob/lab-06/docs/api-contract.md#версія-2-колод-лр6"
 
 
 async def sunset(request: Request, response: Response, user: CurrentUser) -> None:
@@ -20,7 +22,7 @@ async def sunset(request: Request, response: Response, user: CurrentUser) -> Non
     if datetime.now(UTC) >= settings.v1_decks_sunset:
         date = settings.v1_decks_sunset.date()
         raise Gone(
-            f"/api/v1/decks вимкнено {date}; перейдіть на v2", successor=successor, docs="/docs"
+            f"/api/v1/decks вимкнено {date}; перейдіть на v2", successor=successor, docs=DOCS
         )
     response.headers["Deprecation"] = "true"
     response.headers["Sunset"] = format_datetime(settings.v1_decks_sunset, usegmt=True)

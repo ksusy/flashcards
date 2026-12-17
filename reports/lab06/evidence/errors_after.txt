@@ -1,19 +1,69 @@
-# ПІСЛЯ: той самий обхід хибними запитами
-GET /api/v1/decks/abc (схема) -> 422 application/problem+json
-    {"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 1","insta
-GET /api/v1/nowhere (шлях) -> 404 application/problem+json
-    {"type":"https://flashcards.example/problems/not-found","title":"Ресурс не знайдено","status":404,"detail":"Not Found","instance":"urn:flash
-DELETE /health (метод) -> 405 application/problem+json
-    {"type":"https://flashcards.example/problems/method-not-allowed","title":"Метод не підтримується","status":405,"detail":"Method Not Allowed"
-GET /api/v1/decks без токена -> 401 application/problem+json
-    {"type":"https://flashcards.example/problems/unauthorized","title":"Потрібна автентифікація","status":401,"detail":"Not authenticated","inst
-DELETE /api/v1/admin/decks/1 (роль) -> 403 application/problem+json
-    {"type":"https://flashcards.example/problems/forbidden","title":"Недостатньо прав","status":403,"detail":"дія потребує ролі admin","instance
-GET /api/v1/decks/999999 (немає) -> 404 application/problem+json
-    {"type":"https://flashcards.example/problems/not-found","title":"Ресурс не знайдено","status":404,"detail":"колоду не знайдено","instance":"
-POST /api/v1/decks дубль (правило) -> 409 application/problem+json
-    {"type":"https://flashcards.example/problems/duplicate","title":"Такий об'єкт уже існує","status":409,"detail":"колода з такою назвою вже є"
-PATCH /api/v1/decks/{id} {} (порожнє) -> 400 application/problem+json
-    {"type":"https://flashcards.example/problems/empty-update","title":"Порожня зміна","status":400,"detail":"PATCH без жодного поля нічого не з
-POST /api/v1/decks тіло-рядок -> 422 application/problem+json
-    {"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 1","insta
+# ПІСЛЯ: гілка lab-06, сервер uv run uvicorn scripts.boom_app:app --port 8000 --log-config logging.json > srv8000.log 2>&1
+# (boom_app = app.main плюс тимчасовий /boom), база — той самий тимчасовий контейнер l6db на :5441
+# підготовка: акаунт petro і access-токен у $T
+$ curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"petro@example.com","password":"secret-123"}'
+409
+
+$ T=$(curl -s -d 'username=petro@example.com&password=secret-123' localhost:8000/api/v1/auth/token | python -c "import json,sys; print(json.load(sys.stdin)['access_token'])")
+
+$ D=$(curl -s -X POST localhost:8000/api/v1/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"title":"Обхід after"}' | python -c "import json,sys; print(json.load(sys.stdin)['id'])"); echo $D
+3
+
+# хибні запити
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' localhost:8000/api/v1/decks/abc -H "Authorization: Bearer $T"   # схема
+{"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 1","instance":"urn:flashcards:case:8c50eef33752","errors":[{"type":"int_parsing","loc":["path","deck_id"],"msg":"Input should be a valid integer, unable to parse string as an integer","input":"abc"}]}
+-> 422 application/problem+json
+
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' localhost:8000/api/v1/nowhere   # шлях
+{"type":"https://flashcards.example/problems/not-found","title":"Ресурс не знайдено","status":404,"detail":"Not Found","instance":"urn:flashcards:case:dd4e75972438"}
+-> 404 application/problem+json
+
+$ curl -si -X DELETE localhost:8000/health | grep -iE '^HTTP|^allow|^content-type|^\{'   # метод
+HTTP/1.1 405 Method Not Allowed
+content-type: application/problem+json
+allow: GET
+{"type":"https://flashcards.example/problems/method-not-allowed","title":"Метод не підтримується","status":405,"detail":"Method Not Allowed","instance":"urn:flashcards:case:d99efeccd828"}
+
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' localhost:8000/api/v1/decks   # без токена
+{"type":"https://flashcards.example/problems/unauthorized","title":"Потрібна автентифікація","status":401,"detail":"Not authenticated","instance":"urn:flashcards:case:26eb51ed72e8"}
+-> 401 application/problem+json
+
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' -X DELETE localhost:8000/api/v1/admin/decks/1 -H "Authorization: Bearer $T"   # роль
+{"type":"https://flashcards.example/problems/forbidden","title":"Недостатньо прав","status":403,"detail":"дія потребує ролі admin","instance":"urn:flashcards:case:391bb04fea0f","required_role":"admin"}
+-> 403 application/problem+json
+
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' localhost:8000/api/v1/decks/999999 -H "Authorization: Bearer $T"   # немає
+{"type":"https://flashcards.example/problems/not-found","title":"Ресурс не знайдено","status":404,"detail":"колоду не знайдено","instance":"urn:flashcards:case:f0e70f299a14"}
+-> 404 application/problem+json
+
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' -X POST localhost:8000/api/v1/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"title":"обхід after"}'   # дубль назви (правило)
+{"type":"https://flashcards.example/problems/duplicate","title":"Такий об'єкт уже існує","status":409,"detail":"колода з такою назвою вже є","instance":"urn:flashcards:case:17f547f951d9","field":"title"}
+-> 409 application/problem+json
+
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' -X PATCH localhost:8000/api/v1/decks/$D -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{}'   # порожній PATCH
+{"type":"https://flashcards.example/problems/empty-update","title":"Порожня зміна","status":400,"detail":"PATCH без жодного поля нічого не змінює","instance":"urn:flashcards:case:eda6083adb77"}
+-> 400 application/problem+json
+
+$ curl -s -w '\n-> %{http_code} %{content_type}\n' -X POST localhost:8000/api/v1/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '"рядок"'   # тіло-рядок
+{"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 1","instance":"urn:flashcards:case:b88cc32fb4ad","errors":[{"type":"model_attributes_type","loc":["body"],"msg":"Input should be a valid dictionary or object to extract fields from","input":"рядок"}]}
+-> 422 application/problem+json
+
+# недоступна база
+$ docker stop l6db
+l6db
+
+$ curl -s -w '\n-> %{http_code} %{content_type} %{time_total}s\n' -d 'username=petro@example.com&password=secret-123' localhost:8000/api/v1/auth/token   # вхід
+{"type":"https://flashcards.example/problems/unavailable","title":"Сервіс тимчасово недоступний","status":503,"detail":"база даних недоступна, повторіть пізніше","instance":"urn:flashcards:case:23d385c78bb0"}
+-> 503 application/problem+json 0.675049s
+
+$ curl -s -w '\n-> %{http_code} %{content_type} %{time_total}s\n' localhost:8000/api/v1/decks -H "Authorization: Bearer $T"   # колекція з чинним токеном
+{"type":"https://flashcards.example/problems/unavailable","title":"Сервіс тимчасово недоступний","status":503,"detail":"база даних недоступна, повторіть пізніше","instance":"urn:flashcards:case:2853323ca0c1"}
+-> 503 application/problem+json 3.341495s
+
+$ curl -s -w '\n-> %{http_code} %{content_type} %{time_total}s\n' localhost:8000/healthz
+{"type":"https://flashcards.example/problems/unavailable","title":"Сервіс тимчасово недоступний","status":503,"detail":"немає з'єднання з базою даних","instance":"urn:flashcards:case:9f81b49b3a5a"}
+-> 503 application/problem+json 2.231272s
+
+$ docker start l6db
+l6db
+

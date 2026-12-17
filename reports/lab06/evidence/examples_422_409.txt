@@ -1,79 +1,46 @@
-$ curl -si -X POST localhost:8000/api/v1/decks -H 'Authorization: Bearer $T' -H 'Content-Type: application/json' -d '{"title":"","daily_goal":0}'
+# сервер і база — як у errors_after.txt
+# підготовка: access-токен petro у $T, колода «Архів 1» в архіві ($A), колода «Архів 2» для дубля
+$ T=$(curl -s -d 'username=petro@example.com&password=secret-123' localhost:8000/api/v1/auth/token | python -c "import json,sys; print(json.load(sys.stdin)['access_token'])")
+
+$ A=$(curl -s -X POST localhost:8000/api/v1/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"title":"Архів 1"}' | python -c "import json,sys; print(json.load(sys.stdin)['id'])"); echo $A
+5
+
+$ curl -s -o /dev/null -w '%{http_code}\n' -X PATCH localhost:8000/api/v1/decks/$A -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"archived":true}'
+200
+
+$ curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8000/api/v1/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"title":"Архів 2"}'
+201
+
+# 422: схема
+$ curl -si -X POST localhost:8000/api/v1/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"title":"","daily_goal":0}'
 HTTP/1.1 422 Unprocessable Content
-date: Wed, 16 Dec 2026 15:48:47 GMT
+date: Thu, 17 Dec 2026 01:03:25 GMT
 server: uvicorn
-x-request-id: f23cd3767659
+x-request-id: 5844ea286296
 content-length: 492
 content-type: application/problem+json
-x-process-time: 14.1
+x-process-time: 12.4
 
-{
-    "type": "https://flashcards.example/problems/validation",
-    "title": "Запит не пройшов перевірку",
-    "status": 422,
-    "detail": "хибних полів: 2",
-    "instance": "urn:flashcards:case:f23cd3767659",
-    "errors": [
-        {
-            "type": "string_too_short",
-            "loc": [
-                "body",
-                "title"
-            ],
-            "msg": "String should have at least 1 character",
-            "input": "",
-            "ctx": {
-                "min_length": 1
-            }
-        },
-        {
-            "type": "greater_than_equal",
-            "loc": [
-                "body",
-                "daily_goal"
-            ],
-            "msg": "Input should be greater than or equal to 1",
-            "input": 0,
-            "ctx": {
-                "ge": 1
-            }
-        }
-    ]
-}
-
-$ curl -si -X POST localhost:8000/api/v1/decks/253/cards -H 'Authorization: Bearer $T' -H 'Content-Type: application/json' -d '{"front":"q","back":"a"}'   # колода 253 в архіві
+{"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 2","instance":"urn:flashcards:case:5844ea286296","errors":[{"type":"string_too_short","loc":["body","title"],"msg":"String should have at least 1 character","input":"","ctx":{"min_length":1}},{"type":"greater_than_equal","loc":["body","daily_goal"],"msg":"Input should be greater than or equal to 1","input":0,"ctx":{"ge":1}}]}
+# 409: картка в архівну колоду
+$ curl -si -X POST localhost:8000/api/v1/decks/$A/cards -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"front":"q","back":"a"}'
 HTTP/1.1 409 Conflict
-date: Wed, 16 Dec 2026 15:48:48 GMT
+date: Thu, 17 Dec 2026 01:03:25 GMT
 server: uvicorn
-x-request-id: 245d40f561cd
-content-length: 278
+x-request-id: 1c0f4fce6efa
+content-length: 274
 content-type: application/problem+json
-x-process-time: 17.6
+x-process-time: 14.3
 
-{
-    "type": "https://flashcards.example/problems/deck-archived",
-    "title": "Колода в архіві",
-    "status": 409,
-    "detail": "колода 253 в архіві: картки й відповіді не змінюються",
-    "instance": "urn:flashcards:case:245d40f561cd",
-    "deck_id": 253
-}
-
-$ curl -si -X POST localhost:8000/api/v1/decks -H 'Authorization: Bearer $T' -H 'Content-Type: application/json' -d '{"title":"архів 2"}'   # дубль назви без огляду на регістр
+{"type":"https://flashcards.example/problems/deck-archived","title":"Колода в архіві","status":409,"detail":"колода 5 в архіві: картки й відповіді не змінюються","instance":"urn:flashcards:case:1c0f4fce6efa","deck_id":5}
+# 409: дубль назви без огляду на регістр
+$ curl -si -X POST localhost:8000/api/v1/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"title":"архів 2"}'
 HTTP/1.1 409 Conflict
-date: Wed, 16 Dec 2026 15:48:49 GMT
+date: Thu, 17 Dec 2026 01:03:25 GMT
 server: uvicorn
-x-request-id: f900d22da325
+x-request-id: e33a3d27260c
 content-length: 243
 content-type: application/problem+json
-x-process-time: 16.0
+x-process-time: 13.8
 
-{
-    "type": "https://flashcards.example/problems/duplicate",
-    "title": "Такий об'єкт уже існує",
-    "status": 409,
-    "detail": "колода з такою назвою вже є",
-    "instance": "urn:flashcards:case:f900d22da325",
-    "field": "title"
-}
-
+{"type":"https://flashcards.example/problems/duplicate","title":"Такий об'єкт уже існує","status":409,"detail":"колода з такою назвою вже є","instance":"urn:flashcards:case:e33a3d27260c","field":"title"}
