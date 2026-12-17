@@ -1,6 +1,6 @@
 # Звіт до ЛР1. Середовище розробки, перший асинхронний сервіс і вимірювання
 
-Гілка: `lab-01`. Репозиторій: _посилання додається після створення GitHub-репозиторію_.
+Репозиторій: https://github.com/ksusy/flashcards. Гілка: [lab-01](https://github.com/ksusy/flashcards/tree/lab-01).
 
 Предметна область (на весь курс): сервіс карток для вивчення. Сутності: User (учасник), Deck і Card (довідник),
 StudyAttempt (подія, що пов'язує користувача й картку в часі). Поля перелічено в [README.md](../../README.md),
@@ -148,7 +148,7 @@ X-Process-Time збирає `locustfile.py` з кожної відповіді, 
 
 ## 8. Перевірка з чистого клону
 
-`git clone -b lab-01 <репозиторій> clone01 && cd clone01 && uv sync && uv run uvicorn app.main:app --port 8001`,
+`git clone -b lab-01 https://github.com/ksusy/flashcards.git clone01 && cd clone01 && uv sync && uv run uvicorn app.main:app --port 8001`,
 потім `curl localhost:8001/health` → `{"status":"ok"} 200`. У `git ls-files` 43 файли, жодного з `.venv`.
 
 ## 9. Сирі дані (каталог measurements)
