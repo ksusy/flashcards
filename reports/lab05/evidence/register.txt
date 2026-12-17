@@ -1,0 +1,21 @@
+$ curl -si -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"petro@example.com","password":"secret-123"}'
+HTTP/1.1 201 Created
+date: Thu, 17 Dec 2026 00:53:32 GMT
+server: uvicorn
+content-length: 93
+content-type: application/json
+location: /api/v1/auth/me
+x-process-time: 187.0
+
+{"id":7,"email":"petro@example.com","role":"user","created_at":"2026-12-17T00:53:33.293854Z"}
+$ curl -s -w ' %{http_code}\n' -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"PETRO@example.com","password":"other-pass-1"}'   # та сама пошта в іншому регістрі
+{"detail":"акаунт з такою поштою вже є"} 409
+$ curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"maria@example.com","password":"secret-123"}'   # другий акаунт з тим самим паролем
+201
+$ docker exec flashcards-db-1 psql -U app -d flashcards_l5 -c "select email, pw_hash from users order by id"   # сіль усередині рядка: однаковий пароль — різні хеші
+       email       |                                              pw_hash                                              
+-------------------+---------------------------------------------------------------------------------------------------
+ petro@example.com | $argon2id$v=19$m=47104,t=2,p=1$wpJe9slrdvG2D1ab00w3aw$L6zT4Ewld0s41v+SdjYGT9RzO5dS4heGYYHd9RZ5Uiw
+ maria@example.com | $argon2id$v=19$m=47104,t=2,p=1$Z/fW9S9skwOHbGrp+5YjgQ$KAvDq6d32tYyprfLuzMgfTn3O3KMyTIIxJEU4H9QNiY
+(2 rows)
+

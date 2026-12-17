@@ -27,9 +27,10 @@ async def main() -> None:
                 ms, body = await timed(c, email)
                 times[email].append(ms)
                 bodies.add(body)
-    for email, ms in times.items():
-        median = statistics.median(ms)
-        print(f"{email:22} медіана {median:6.1f} мс  min {min(ms):6.1f}  max {max(ms):6.1f}")
+    for email, samples in times.items():
+        median = statistics.median(samples)
+        low, high = min(samples), max(samples)
+        print(f"{email:22} медіана {median:6.1f} мс  min {low:6.1f}  max {high:6.1f}")
     print(f"різних тіл відповіді: {len(bodies)}  ({bodies.pop().decode()})")
 
 

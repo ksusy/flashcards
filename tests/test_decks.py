@@ -108,7 +108,7 @@ async def test_list_filters_by_q(client: AsyncClient) -> None:
     assert [d["title"] for d in r.json()["items"]] == ["Німецька"]
 
 
-async def test_no_user_header_is_401(client: AsyncClient) -> None:
+async def test_no_token_is_401(client: AsyncClient) -> None:
     assert (await client.get("/api/v1/decks")).status_code == 401
 
 

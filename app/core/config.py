@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     db_echo: bool = False  # SQL у журнал лише для розробки й вимірювань
     # секрет підпису JWT: у .env.example лише ім'я, значення генерує make (32 випадкові байти)
     jwt_secret: SecretStr = Field(min_length=32)
-    # Argon2id: ~124 мс на перевірку на машині вимірювання (scripts/argon2_calibrate.py)
+    # Argon2id: ~120 мс на перевірку на машині вимірювання (scripts/argon2_calibrate.py)
     argon2_memory_cost: int = 47104  # KiB
     argon2_time_cost: int = 2
 

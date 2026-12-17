@@ -1,0 +1,26 @@
+$ uv run python -m scripts.contract_check
+ok   DELETE /api/v1/admin/cards/{card_id}      spec=['204', '401', '403', '422'] table=['204', '401', '403', '422']
+ok   DELETE /api/v1/admin/decks/{deck_id}      spec=['204', '401', '403', '422'] table=['204', '401', '403', '422']
+ok   GET    /api/v1/attempts                   spec=['200', '401', '422'] table=['200', '401', '422']
+ok   POST   /api/v1/attempts                   spec=['201', '401', '404', '409', '422'] table=['201', '401', '404', '409', '422']
+ok   GET    /api/v1/attempts/{attempt_id}      spec=['200', '401', '404', '422'] table=['200', '401', '404', '422']
+ok   POST   /api/v1/auth/logout                spec=['204', '422'] table=['204', '422']
+ok   GET    /api/v1/auth/me                    spec=['200', '401'] table=['200', '401']
+ok   POST   /api/v1/auth/refresh               spec=['200', '401', '422'] table=['200', '401', '422']
+ok   POST   /api/v1/auth/register              spec=['201', '409', '422'] table=['201', '409', '422']
+ok   POST   /api/v1/auth/token                 spec=['200', '401', '422'] table=['200', '401', '422']
+ok   GET    /api/v1/cards                      spec=['200', '401', '422'] table=['200', '401', '422']
+ok   DELETE /api/v1/cards/{card_id}            spec=['204', '401', '422'] table=['204', '401', '422']
+ok   GET    /api/v1/cards/{card_id}            spec=['200', '401', '404', '422'] table=['200', '401', '404', '422']
+ok   PATCH  /api/v1/cards/{card_id}            spec=['200', '400', '401', '404', '409', '422'] table=['200', '400', '401', '404', '409', '422']
+ok   GET    /api/v1/decks                      spec=['200', '401', '422'] table=['200', '401', '422']
+ok   POST   /api/v1/decks                      spec=['201', '401', '409', '422'] table=['201', '401', '409', '422']
+ok   DELETE /api/v1/decks/{deck_id}            spec=['204', '401', '422'] table=['204', '401', '422']
+ok   GET    /api/v1/decks/{deck_id}            spec=['200', '401', '404', '422'] table=['200', '401', '404', '422']
+ok   PATCH  /api/v1/decks/{deck_id}            spec=['200', '400', '401', '404', '409', '422'] table=['200', '400', '401', '404', '409', '422']
+ok   GET    /api/v1/decks/{deck_id}/cards      spec=['200', '401', '404', '422'] table=['200', '401', '404', '422']
+ok   POST   /api/v1/decks/{deck_id}/cards      spec=['201', '401', '404', '409', '422'] table=['201', '401', '404', '409', '422']
+$ uv run python -m scripts.contract_check | grep -c '^ok'
+21
+$ uv run python -m scripts.contract_check | grep -c '^DIFF'
+0
