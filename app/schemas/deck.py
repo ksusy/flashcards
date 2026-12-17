@@ -3,7 +3,7 @@ from typing import Annotated, Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-# назва вміщується в один рядок списку колод на телефоні
+# назва — коротка мітка колоди; понад 100 символів означає, що в назву вставили опис
 Title = Annotated[str, Field(min_length=1, max_length=100, examples=["Іспанська A1"])]
 # опис — абзац, не стаття
 Description = Annotated[str, Field(max_length=500, examples=["Дієслова теперішнього часу"])]

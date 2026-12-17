@@ -1,82 +1,20 @@
-$ curl -i -X POST localhost:8000/api/v1/decks -H "X-User-Id: 2" -d '{"title":"   ","daily_goal":0,"new_per_day":101,"owner_id":1}'
+$ curl -s -i -X POST localhost:8001/api/v1/decks -H "X-User-Id: 2" -H "Content-Type: application/json" -d '{"title":"   ","daily_goal":0,"new_per_day":101,"owner_id":1}'
 HTTP/1.1 422 Unprocessable Content
-date: Wed, 16 Dec 2026 14:15:43 GMT
+date: Thu, 17 Dec 2026 00:49:12 GMT
 server: uvicorn
 content-length: 516
 content-type: application/json
-x-process-time: 3.3
+x-process-time: 1.7
 
-{
-    "detail": [
-        {
-            "type": "string_too_short",
-            "loc": [
-                "body",
-                "title"
-            ],
-            "msg": "String should have at least 1 character",
-            "input": "",
-            "ctx": {
-                "min_length": 1
-            }
-        },
-        {
-            "type": "greater_than_equal",
-            "loc": [
-                "body",
-                "daily_goal"
-            ],
-            "msg": "Input should be greater than or equal to 1",
-            "input": 0,
-            "ctx": {
-                "ge": 1
-            }
-        },
-        {
-            "type": "less_than_equal",
-            "loc": [
-                "body",
-                "new_per_day"
-            ],
-            "msg": "Input should be less than or equal to 100",
-            "input": 101,
-            "ctx": {
-                "le": 100
-            }
-        },
-        {
-            "type": "extra_forbidden",
-            "loc": [
-                "body",
-                "owner_id"
-            ],
-            "msg": "Extra inputs are not permitted",
-            "input": 1
-        }
-    ]
-}
+{"detail":[{"type":"string_too_short","loc":["body","title"],"msg":"String should have at least 1 character","input":"","ctx":{"min_length":1}},{"type":"greater_than_equal","loc":["body","daily_goal"],"msg":"Input should be greater than or equal to 1","input":0,"ctx":{"ge":1}},{"type":"less_than_equal","loc":["body","new_per_day"],"msg":"Input should be less than or equal to 100","input":101,"ctx":{"le":100}},{"type":"extra_forbidden","loc":["body","owner_id"],"msg":"Extra inputs are not permitted","input":1}]}
 
-$ curl -i "localhost:8000/api/v1/decks?limit=0" -H "X-User-Id: 2"
+$ curl -s -i "localhost:8001/api/v1/decks?limit=0" -H "X-User-Id: 2"
 HTTP/1.1 422 Unprocessable Content
-date: Wed, 16 Dec 2026 14:15:44 GMT
+date: Thu, 17 Dec 2026 00:49:12 GMT
 server: uvicorn
 content-length: 144
 content-type: application/json
-x-process-time: 2.4
+x-process-time: 1.6
 
-{
-    "detail": [
-        {
-            "type": "greater_than_equal",
-            "loc": [
-                "query",
-                "limit"
-            ],
-            "msg": "Input should be greater than or equal to 1",
-            "input": "0",
-            "ctx": {
-                "ge": 1
-            }
-        }
-    ]
-}
+{"detail":[{"type":"greater_than_equal","loc":["query","limit"],"msg":"Input should be greater than or equal to 1","input":"0","ctx":{"ge":1}}]}
+
