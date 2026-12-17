@@ -24,7 +24,7 @@
 числа про швидкодію й база на кілька сотень рядків. На виході — наповнення 110 тис. спроб, профіль у
 заголовках відповіді, індекс у моделі й міграції, курсорна пагінація журналу спроб, кеш статистики з TTL і
 знеціненням, генерація карток у черзі (202, `/jobs/{id}`, окремий робітник, ключ ідемпотентності), 210 тестів
-на гілці ЛР9 (після злиття з ЛР8 — 243, [pytest_fresh.txt](evidence/pytest_fresh.txt)).
+на гілці ЛР9 (після злиття з ЛР8 — 252, [pytest_fresh.txt](evidence/pytest_fresh.txt)).
 
 **Технології.** Python 3.12, FastAPI (проміжні обробники, `BackgroundTasks`), SQLAlchemy 2.x (подія
 `before_cursor_execute`), Alembic (міграції індексу й `jobs`), PostgreSQL 17 (`EXPLAIN ANALYZE`,
@@ -53,7 +53,7 @@ ruff, mypy, uv, Docker Compose, Swagger UI.
 | Крок 8: `Idempotency-Key` = первинний ключ `jobs`, унікальність у БД | так: чотири паралельні POST дали один рядок і 3 картки | розд. 8, `fresh_protocol.txt` |
 | Крок 8: перша дія задачі — перевірка стану; повтор не дублює (тест) | так | розд. 8, 9 |
 | Крок 8: повтори з паузами, `failed` з текстом | так | розд. 8 |
-| Крок 8: «`pytest -q` … 21 passed» | у методичці приклад числа; у проєкті 210 (гілка ЛР9) / 243 (з усіма злиттями), усі зелені | розд. 9, `pytest_fresh.txt` |
+| Крок 8: «`pytest -q` … 21 passed» | у методичці приклад числа; у проєкті 210 (гілка ЛР9) / 252 (з усіма злиттями), усі зелені | розд. 9, `pytest_fresh.txt` |
 | Індивідуальне завдання: індекс, кеш, курсор, черга + 3 нові тести | так: 13 тестів ЛР9 | розд. 5–9 |
 | Вимоги до звіту: усі 7 пунктів | так | розд. 2, 4, 5, 6, 7, 8, 9, 10 |
 
@@ -496,7 +496,7 @@ tests/db/test_job_run.py::test_deck_deleted_during_generation PASSED
   інше тіло з тим самим ключем — 409; чужа задача — 404; матеріал без пар — `failed` з текстом.
 - Абсолютні мс у `fresh_run.txt` вищі, ніж у розд. 4–7, бо машина була навантажена іншими процесами
   (p95 `offset=0` 46 мс проти 23 мс раніше); порівнювати слід пари з одного прогону.
-- `pytest -q`: 243 passed (210 тестів ЛР9 + тести, що прийшли зі злиттям гілок).
+- `pytest -q`: 252 passed (210 тестів ЛР9 + тести, що прийшли зі злиттям гілок).
 
 ## Скріншоти
 
@@ -519,7 +519,7 @@ tests/db/test_job_run.py::test_deck_deleted_during_generation PASSED
 | ![свіжий протокол](screenshots/fresh_protocol.png) | заголовки `X-Elapsed-ms`/`X-SQL-Count`, паралельні POST з одним ключем, 404, 409, `failed` |
 | ![свіжий прогін](screenshots/fresh_run.png) | bench на чистій базі, лічильники Redis, `idx_scan` |
 | ![pytest до змін](screenshots/pytest_after.png) | 210 passed після змін ЛР9 |
-| ![pytest свіжий](screenshots/pytest_fresh.png) | 243 passed і 13 тестів ЛР9 за іменами |
+| ![pytest свіжий](screenshots/pytest_fresh.png) | 252 passed і 13 тестів ЛР9 за іменами |
 | ![swagger](screenshots/swagger_docs.png) | `/docs`: усі маршрути, зокрема generations, jobs, stats |
 | ![stats](screenshots/swagger_stats.png) | `/stats`: 200, `x-sql-count: 1`, `x-elapsed-ms` |
 | ![attempts](screenshots/swagger_attempts_first.png) | журнал спроб: параметр `cursor`, `next_cursor`, `limit` 1..100 |
