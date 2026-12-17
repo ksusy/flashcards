@@ -1,0 +1,42 @@
+$ curl -s -i -X POST localhost:8001/api/v1/decks/1/cards -H "X-User-Id: 2" -H "Content-Type: application/json" -d '{"front":"  to run ","back":"бігти"}'
+HTTP/1.1 201 Created
+date: Thu, 17 Dec 2026 00:49:15 GMT
+server: uvicorn
+content-length: 57
+content-type: application/json
+location: /api/v1/cards/1
+x-process-time: 9.9
+
+{"id":1,"deck_id":1,"front":"to run","back":"бігти"}
+
+$ curl -s -i -X POST localhost:8001/api/v1/decks/1/cards -H "X-User-Id: 2" -H "Content-Type: application/json" -d '{"front":"to eat","back":"їсти"}'
+HTTP/1.1 201 Created
+date: Thu, 17 Dec 2026 00:49:16 GMT
+server: uvicorn
+content-length: 55
+content-type: application/json
+location: /api/v1/cards/2
+x-process-time: 1.6
+
+{"id":2,"deck_id":1,"front":"to eat","back":"їсти"}
+
+$ curl -s -i "localhost:8001/api/v1/decks/1/cards?limit=10" -H "X-User-Id: 2"
+HTTP/1.1 200 OK
+date: Thu, 17 Dec 2026 00:49:16 GMT
+server: uvicorn
+content-length: 115
+content-type: application/json
+x-process-time: 1.5
+
+[{"id":1,"deck_id":1,"front":"to run","back":"бігти"},{"id":2,"deck_id":1,"front":"to eat","back":"їсти"}]
+
+$ curl -s -i localhost:8001/api/v1/cards/1 -H "X-User-Id: 2"
+HTTP/1.1 200 OK
+date: Thu, 17 Dec 2026 00:49:16 GMT
+server: uvicorn
+content-length: 57
+content-type: application/json
+x-process-time: 1.3
+
+{"id":1,"deck_id":1,"front":"to run","back":"бігти"}
+

@@ -1,17 +1,34 @@
-$ uv run pytest -q
-.......................                                                  [100%]
-23 passed in 1.24s
+$ uv run pytest -q -p no:warnings
+.........................                                                [100%]
+25 passed in 1.26s
 
-$ uv run pytest -q tests/test_layers.py   # коректний код
+$ uv run pytest -q -p no:warnings tests/test_layers.py   # коректний код
+...                                                                      [100%]
 3 passed in 0.04s
 
-# навмисне порушення: дописано "from fastapi import HTTPException" у app/services/deck.py
-$ uv run pytest -q tests/test_layers.py
+# навмисне порушення: у кінець app/services/deck.py дописано "from fastapi import HTTPException"
+$ uv run pytest -q -p no:warnings tests/test_layers.py
+.F.                                                                      [100%]
+================================== FAILURES ===================================
+______________________ test_layer_imports[app/services] _______________________
+
+layer = 'app/services'
+
+    @pytest.mark.parametrize("layer", FORBIDDEN)
+    def test_layer_imports(layer: str) -> None:
+>       assert violations(layer, FORBIDDEN[layer]) == []
 E       AssertionError: assert ['app\\servic...TTPException'] == []
+E         
 E         Left contains one more item: 'app\\services\\deck.py: from fastapi import HTTPException'
-tests\test_layers.py:25: AssertionError
-FAILED tests/test_layers.py::test_layer_imports[app/services] - AssertionErro...
-1 failed, 2 passed in 0.28s
+E         Use -v to get more diff
 
-# порушення прибрано
+tests\test_layers.py:25: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_layers.py::test_layer_imports[app/services] - AssertionErro...
+1 failed, 2 passed in 0.29s
+
+# порушення прибрано: git checkout app/services/deck.py
+$ uv run pytest -q -p no:warnings tests/test_layers.py
+...                                                                      [100%]
 3 passed in 0.04s
+

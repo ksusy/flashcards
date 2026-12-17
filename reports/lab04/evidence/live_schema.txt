@@ -1,0 +1,83 @@
+# Живий прогін для знімків: свій контейнер БД (порт 5454), сервіс на :8004
+$ docker compose exec db psql -U app -d flashcards -c "select 1"
+ ?column? 
+----------
+        1
+(1 row)
+
+$ curl -i localhost:8004/healthz
+HTTP/1.1 200 OK
+date: Thu, 17 Dec 2026 01:31:01 GMT
+server: uvicorn
+content-length: 25
+content-type: application/json
+x-process-time: 8.6
+
+{"status":"ok","db":"ok"}
+
+$ uv run alembic current; uv run alembic heads
+cb661891c844 (head)
+cb661891c844 (head)
+$ psql -c "\dt"
+            List of relations
+ Schema |      Name       | Type  | Owner 
+--------+-----------------+-------+-------
+ public | alembic_version | table | app
+ public | attempts        | table | app
+ public | cards           | table | app
+ public | decks           | table | app
+ public | users           | table | app
+(5 rows)
+
+$ psql -c "\d decks"
+                                       Table "public.decks"
+   Column    |           Type           | Collation | Nullable |              Default              
+-------------+--------------------------+-----------+----------+-----------------------------------
+ id          | integer                  |           | not null | nextval('decks_id_seq'::regclass)
+ owner_id    | integer                  |           | not null | 
+ title       | character varying(100)   |           | not null | 
+ description | character varying(500)   |           | not null | ''::character varying
+ daily_goal  | integer                  |           | not null | 
+ new_per_day | integer                  |           | not null | 
+ settings    | jsonb                    |           | not null | '{}'::jsonb
+ archived_at | timestamp with time zone |           |          | 
+ created_at  | timestamp with time zone |           | not null | now()
+ card_slots  | integer                  |           | not null | 500
+Indexes:
+    "pk_decks" PRIMARY KEY, btree (id)
+    "uq_decks_owner_title" UNIQUE, btree (owner_id, lower(title::text))
+Check constraints:
+    "ck_decks_card_slots_nonneg" CHECK (card_slots >= 0)
+    "ck_decks_new_within_goal" CHECK (new_per_day <= daily_goal)
+Foreign-key constraints:
+    "fk_decks_owner_id" FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+Referenced by:
+    TABLE "cards" CONSTRAINT "fk_cards_deck_id" FOREIGN KEY (deck_id) REFERENCES decks(id) ON DELETE CASCADE
+
+$ psql -c "\d attempts"
+                                         Table "public.attempts"
+     Column      |           Type           | Collation | Nullable |               Default                
+-----------------+--------------------------+-----------+----------+--------------------------------------
+ id              | integer                  |           | not null | nextval('attempts_id_seq'::regclass)
+ user_id         | integer                  |           | not null | 
+ card_id         | integer                  |           | not null | 
+ correct         | boolean                  |           | not null | 
+ response_ms     | integer                  |           | not null | 
+ idempotency_key | character varying(100)   |           |          | 
+ answered_at     | timestamp with time zone |           | not null | now()
+Indexes:
+    "pk_attempts" PRIMARY KEY, btree (id)
+    "ix_attempts_user_answered" btree (user_id, answered_at, id)
+    "uq_attempts_user_key" UNIQUE CONSTRAINT, btree (user_id, idempotency_key)
+Check constraints:
+    "ck_attempts_response_ms_nonneg" CHECK (response_ms >= 0)
+Foreign-key constraints:
+    "fk_attempts_card_id" FOREIGN KEY (card_id) REFERENCES cards(id) ON DELETE CASCADE
+    "fk_attempts_user_id" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+
+$ psql -c "select count(*) from decks/cards/attempts"
+ decks | cards | attempts 
+-------+-------+----------
+   120 |  3600 |    36000
+(1 row)
+

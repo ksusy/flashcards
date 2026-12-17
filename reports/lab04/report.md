@@ -1,6 +1,6 @@
 # Звіт до ЛР4. Моделі даних, міграції Alembic і межі транзакції
 
-- Дисципліна: ОК 24. Технології серверного програмування та API
+- Дисципліна: Технології серверного програмування та API
 - Робота: лабораторна робота 4. Моделі даних, міграції Alembic і межі транзакції
 - Предметна область: сервіс карток для вивчення — User, Deck, Card, StudyAttempt.
 - Репозиторій: https://github.com/ksusy/flashcards. Гілка: [lab-04](https://github.com/ksusy/flashcards/tree/lab-04). Зміни роботи:
@@ -13,6 +13,56 @@
 - Цілі Makefile: `make migrate` (upgrade head), `make reset` (downgrade base + upgrade head), `make seed`,
   `make run`, `make test`. Файли: [.env.example](../../.env.example), [docker-compose.yml](../../docker-compose.yml),
   [Makefile](../../Makefile).
+
+## 0. Мета, умови й технології
+
+**Мета.** Перевести сервіс на справжню базу даних так, щоб схему можна було відтворити однією командою:
+моделі SQLAlchemy 2.x, ланцюг міграцій Alembic, шар доступу до даних і одна межа транзакції.
+
+**Що було на вході й на виході.** На вході — маршрути з роздільними схемами Pydantic, фільтрами й
+пагінацією над сховищем у пам'яті (ЛР3). На виході — застосунок зі станом: PostgreSQL у docker, чотири
+таблиці, дві ланки міграцій, репозиторії, `get_session` як єдине місце транзакції, виміряні N+1 і гонка.
+
+**Технології.** Python 3.12, FastAPI, SQLAlchemy 2.x (async, `asyncpg`), Alembic (`-t async`), PostgreSQL 17
+у docker compose, pydantic-settings, uv, make, pytest + httpx, ruff, mypy, psql, curl, Swagger UI.
+
+**Умови методички й де вони виконані.**
+
+| Умова методички | Виконано | Доказ |
+|---|---|---|
+| Крок 1: служба PostgreSQL із томом, `.env.example`, рушій один на процес з `pool_size=10`, `max_overflow=5`, `pool_pre_ping` | так | розд. 3; [live_schema.txt](evidence/live_schema.txt) |
+| Крок 1: `select 1` у psql і `/healthz` 200 про з'єднання | так | розд. 3; скріншоти `db_up`, `live_schema` |
+| Крок 2: `app/models/`, `\| None` лише зі змістом, іменовані CheckConstraint і складений індекс, `back_populates`, `lazy="raise"` | так | розд. 4 |
+| Крок 2: `mypy app/` чистий, у метаданих таблиці множиною (методичка: три; у мене чотири, бо `users` теж таблиця) | так, з відхиленням у кількості | розд. 4; `lint.txt` |
+| Крок 3: `expire_on_commit=False`, `get_session` з вкладеними менеджерами, жодного `commit()` в обробниках | так | розд. 3; `grep_api.txt` |
+| Крок 3: 409 після `add()` не лишає рядка (тест + живий запит) | так | розд. 3; `live_rollback.txt` |
+| Крок 4: `alembic init -t async`, `target_metadata`, URL із налаштувань, імпорт усіх моделей; чернетка без `drop_table` у `upgrade()` | так | розд. 5; `migration1_draft.py.txt` |
+| Крок 4: `alembic current` = `alembic heads`, голова одна | так | розд. 5; `live_schema.txt` |
+| Крок 5: чиста база: upgrade, downgrade base, upgrade, `\dt`; цілі `make migrate` і `make reset` | так | розд. 5; `clean_db.txt`, `make.txt` |
+| Крок 6: друга міграція на базі з рядками: nullable, `op.execute`, NOT NULL; індекс; EXPLAIN ANALYZE до й після | так | розд. 6, 7; `live_explain.txt` |
+| Крок 7: `app/repositories/`, у `app/api/` немає `select(`; тест репозиторію без TestClient; `--durations` | так, з застереженням: різниця в часі менша, ніж у методичці | розд. 11 |
+| Крок 8: `scripts/seed.py` ≥ 2000 рядків; N+1: лог до й після, `selectinload` або `func.count`; тест на кількість запитів | так (36 000 спроб; агрегат `count`) | розд. 8; `n_plus_one.txt` |
+| Крок 8: гонка: без блокування обидва успішні, після виправлення 201 і 409, CHECK не спрацював | так | розд. 9; `live_race.txt` |
+| Індивідуальне завдання: три сутності, JSONB-колонка, фільтри лише по колонках | так, з відхиленням: дати завершення в спроби немає, її роль виконує `decks.archived_at` | розд. 1, 4 |
+| Індивідуальне завдання: ≥ 2 міграції, друга додає обов'язкову колонку до таблиці з рядками | так | розд. 6 |
+| Типові помилки: `create_all` і `upgrade` у lifespan не використано | так | розд. 3, 5 (схема лише через Alembic) |
+| Вимоги до звіту: гілка, окремі коміти, `.env.example`, `docker-compose.yml`, `make migrate`, `make reset` | так | шапка, розд. 2 |
+| Вимоги до звіту: лістинги моделей, речення на кожну необов'язкову колонку | так | розд. 4 |
+| Вимоги до звіту: протокол чистої бази (upgrade, heads, `\dt`) | так | розд. 5 |
+| Вимоги до звіту: друга міграція й пояснення порядку трьох кроків | так | розд. 6 |
+| Вимоги до звіту: N+1 до й після з кількістю запитів, часом і обґрунтуванням стратегії | так | розд. 8 |
+| Вимоги до звіту: EXPLAIN ANALYZE до й після з часом | так | розд. 7 |
+| Вимоги до звіту: опис експерименту з гонкою | так | розд. 9 |
+
+**Питання вхідного контролю** (короткі відповіді; повніше — `reports/lab04-explain.md`):
+
+1. `Mapped[str]` — `VARCHAR NOT NULL`, `Mapped[str | None]` — `VARCHAR NULL`; обов'язковість задає наявність `| None` в анотації.
+2. `flush()` надсилає SQL у відкриту транзакцію, `commit()` її фіксує. Відразу після `add(obj)` `obj.id` — `None`.
+3. З'єднань не більше 10 (плюс `max_overflow`); сесій можна створити скільки завгодно: сесія бере з'єднання лише на час запиту.
+4. Після `commit()` без цього параметра атрибути протерміновані, а їх читання під час серіалізації дає лінивий запит поза async-контекстом: `MissingGreenlet`.
+5. `alembic upgrade head` накочує всі ланки до голови; номер поточної ланки лежить у таблиці `alembic_version`.
+6. Перейменування колонки (autogenerate робить drop + add, дані зникають; правити на `alter_column(new_column_name=...)`) і нова NOT NULL колонка в таблиці з рядками (додати nullable, заповнити `op.execute`, посилити). Ще: зміна типу без `USING`.
+7. `lazy="select"`: 1 + 50 = 51 запит; `selectinload`: 2.
 
 ## 1. Відображення індивідуального завдання
 
@@ -842,3 +892,144 @@ tests/test_rules.py::test_id_beyond_integer_is_422[header] PASSED        [ 94%]
 - Друга міграція заповнює нову обов'язкову колонку правильними значеннями, а не значенням за замовчуванням.
 - Індекс під найчастіший запит: 9,457 → 0,275 мс; N+1: 53 → 3 запити, 105,95 → 20,65 мс; гонка: дві
   картки на одне місце → 201 + 409.
+
+## Скріншоти
+
+Усі знімки — з реальних запусків: термінальні — це вміст файлів `evidence/`, знімки Swagger зроблено на сервісі :8004 з власним контейнером PostgreSQL (порт 5454).
+
+1. Swagger UI /docs: усі маршрути сервісу на :8004 з базою
+
+![Swagger UI /docs: усі маршрути сервісу на :8004 з базою](screenshots/swagger_docs.png)
+
+2. GET /healthz: 200, з'єднання з базою встановлене (крок 1)
+
+![GET /healthz: 200, з'єднання з базою встановлене (крок 1)](screenshots/swagger_healthz_200.png)
+
+3. select 1 у psql, /healthz, alembic current = heads (одна голова), \dt, \d decks і \d attempts з іменованими CHECK, індексами й FK (кроки 1, 2, 4, 5)
+
+![select 1 у psql, /healthz, alembic current = heads (одна голова), \dt, \d decks і \d attempts з іменованими CHECK, індексами й FK (кроки 1, 2, 4, 5)](screenshots/live_schema.png)
+
+4. Лістинг моделей User і Deck: `| None`, іменовані обмеження, lazy="raise" (крок 2)
+
+![Лістинг моделей User і Deck: `| None`, іменовані обмеження, lazy="raise" (крок 2)](screenshots/models_user_deck.png)
+
+5. Лістинг моделей Card і Attempt (крок 2)
+
+![Лістинг моделей Card і Attempt (крок 2)](screenshots/models_card_attempt.png)
+
+6. ruff і mypy без помилок (крок 2)
+
+![ruff і mypy без помилок (крок 2)](screenshots/lint.png)
+
+7. У app/api/ немає select( і commit() (кроки 3, 7)
+
+![У app/api/ немає select( і commit() (кроки 3, 7)](screenshots/grep_api.png)
+
+8. POST /decks зі Swagger: 201, транзакція завершилась COMMIT до відповіді (крок 3)
+
+![POST /decks зі Swagger: 201, транзакція завершилась COMMIT до відповіді (крок 3)](screenshots/swagger_post_deck_201.png)
+
+9. POST /decks/{id}/cards: 201 (крок 3)
+
+![POST /decks/{id}/cards: 201 (крок 3)](screenshots/swagger_post_card_201.png)
+
+10. Повтор тієї ж картки: 409, відкат після INSERT (крок 3)
+
+![Повтор тієї ж картки: 409, відкат після INSERT (крок 3)](screenshots/swagger_post_card_409.png)
+
+11. Те саме з curl і psql: кількість карток і card_slots до й після 409 однакові (крок 3)
+
+![Те саме з curl і psql: кількість карток і card_slots до й після 409 однакові (крок 3)](screenshots/live_rollback.png)
+
+12. select 1, /healthz 200 і 503 при зупиненій базі (крок 1)
+
+![select 1, /healthz 200 і 503 при зупиненій базі (крок 1)](screenshots/db_up.png)
+
+13. Чернетка першої міграції: create_table для всіх таблиць (крок 4)
+
+![Чернетка першої міграції: create_table для всіх таблиць (крок 4)](screenshots/migration1_draft.png)
+
+14. Перша ланка: вперед, назад, знову вперед (крок 4)
+
+![Перша ланка: вперед, назад, знову вперед (крок 4)](screenshots/migration1.png)
+
+15. Чиста база: upgrade head, heads, downgrade base, upgrade, alembic check, \dt, запуск застосунку (крок 5)
+
+![Чиста база: upgrade head, heads, downgrade base, upgrade, alembic check, \dt, запуск застосунку (крок 5)](screenshots/clean_db.png)
+
+16. make migrate, make reset, make seed (крок 5)
+
+![make migrate, make reset, make seed (крок 5)](screenshots/make.png)
+
+17. Чистий клон гілки: uv sync, make run, /healthz і POST (запуск з нуля)
+
+![Чистий клон гілки: uv sync, make run, /healthz і POST (запуск з нуля)](screenshots/clean_clone.png)
+
+18. Чернетка другої міграції від autogenerate (крок 6)
+
+![Чернетка другої міграції від autogenerate (крок 6)](screenshots/migration2_draft.png)
+
+19. Виправлена міграція: nullable, UPDATE через op.execute, NOT NULL, CHECK, індекс (крок 6)
+
+![Виправлена міграція: nullable, UPDATE через op.execute, NOT NULL, CHECK, індекс (крок 6)](screenshots/migration2_fixed.png)
+
+20. Накочування на базі з 120 колодами без помилки contains null values (крок 6)
+
+![Накочування на базі з 120 колодами без помилки contains null values (крок 6)](screenshots/migration2.png)
+
+21. Seed: 120 колод, 3600 карток, 36 000 спроб (крок 8)
+
+![Seed: 120 колод, 3600 карток, 36 000 спроб (крок 8)](screenshots/seed.png)
+
+22. EXPLAIN ANALYZE до індексу: Seq Scan, 9,457 мс (крок 6)
+
+![EXPLAIN ANALYZE до індексу: Seq Scan, 9,457 мс (крок 6)](screenshots/explain_before.png)
+
+23. EXPLAIN ANALYZE після індексу: Index Scan Backward, 0,275 мс (крок 6)
+
+![EXPLAIN ANALYZE після індексу: Index Scan Backward, 0,275 мс (крок 6)](screenshots/explain_after.png)
+
+24. Повторне вимірювання на новій базі: індекс прибрано в транзакції з ROLLBACK (19,182 мс), з індексом (0,095 мс) (крок 6)
+
+![Повторне вимірювання на новій базі: індекс прибрано в транзакції з ROLLBACK (19,182 мс), з індексом (0,095 мс) (крок 6)](screenshots/live_explain.png)
+
+25. EXPLAIN ANALYZE count(*) для total: Seq Scan свідомо (крок 6)
+
+![EXPLAIN ANALYZE count(*) для total: Seq Scan свідомо (крок 6)](screenshots/explain_count.png)
+
+26. N+1: лог SQL і час до й після, 53 і 3 запити (крок 8)
+
+![N+1: лог SQL і час до й після, 53 і 3 запити (крок 8)](screenshots/n_plus_one.png)
+
+27. Розрахунок медіан X-Process-Time (крок 8)
+
+![Розрахунок медіан X-Process-Time (крок 8)](screenshots/medians.png)
+
+28. GET /decks?limit=5 з cards_count після виправлення N+1 (крок 8)
+
+![GET /decks?limit=5 з cards_count після виправлення N+1 (крок 8)](screenshots/swagger_list_decks_200.png)
+
+29. Гонка: до виправлення 18 з 20 пар [201, 201], після 20 з 20 [201, 409] (крок 8)
+
+![Гонка: до виправлення 18 з 20 пар [201, 201], після 20 з 20 [201, 409] (крок 8)](screenshots/race.png)
+
+30. Гонка на новому прогоні, :8004: 20 з 20 пар [201, 409], card_slots 0 (крок 8)
+
+![Гонка на новому прогоні, :8004: 20 з 20 пар [201, 409], card_slots 0 (крок 8)](screenshots/live_race.png)
+
+31. Повний pytest (56 тестів на момент зйомки, крок 3, 7, 8)
+
+![Повний pytest (56 тестів на момент зйомки, крок 3, 7, 8)](screenshots/pytest.png)
+
+32. Свіжий прогін: ruff, mypy, pytest (58 пройшли; у робочій копії є ще два тести з виправлень ЛР3, яких немає в evidence/pytest.txt), --durations=5, grep
+
+![Свіжий прогін: ruff, mypy, pytest (58 пройшли; у робочій копії є ще два тести з виправлень ЛР3, яких немає в evidence/pytest.txt), --durations=5, grep](screenshots/live_checks.png)
+
+33. Тривалість тесту репозиторію проти наскрізних (крок 7)
+
+![Тривалість тесту репозиторію проти наскрізних (крок 7)](screenshots/durations.png)
+
+34. Рев'ю: id поза межею integer і ідемпотентність (розд. 10)
+
+![Рев'ю: id поза межею integer і ідемпотентність (розд. 10)](screenshots/review.png)
+

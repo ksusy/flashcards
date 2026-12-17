@@ -1,0 +1,70 @@
+$ curl -s -i -X PATCH localhost:8001/api/v1/decks/1 -H "X-User-Id: 2" -H "Content-Type: application/json" -d '{}'
+HTTP/1.1 400 Bad Request
+date: Thu, 17 Dec 2026 00:49:13 GMT
+server: uvicorn
+content-length: 49
+content-type: application/json
+x-process-time: 2.2
+
+{"detail":"порожнє тіло запиту"}
+
+$ curl -s -i -X PATCH localhost:8001/api/v1/decks/1 -H "X-User-Id: 2" -H "Content-Type: application/json" -d '{"title":null}'
+HTTP/1.1 422 Unprocessable Content
+date: Thu, 17 Dec 2026 00:49:13 GMT
+server: uvicorn
+content-length: 194
+content-type: application/json
+x-process-time: 1.6
+
+{"detail":[{"type":"value_error","loc":["body","title"],"msg":"Value error, null не дозволено: поле можна лише не надсилати","input":null,"ctx":{"error":{}}}]}
+
+$ curl -s -i -X PATCH localhost:8001/api/v1/decks/1 -H "X-User-Id: 2" -H "Content-Type: application/json" -d '{"daily_goal":3}'
+HTTP/1.1 409 Conflict
+date: Thu, 17 Dec 2026 00:49:13 GMT
+server: uvicorn
+content-length: 74
+content-type: application/json
+x-process-time: 1.6
+
+{"detail":"new_per_day не може перевищувати daily_goal"}
+
+$ curl -s -i -X POST localhost:8001/api/v1/decks -H "X-User-Id: 2" -H "Content-Type: application/json" -d '{"title":"іспанська a1"}'
+HTTP/1.1 409 Conflict
+date: Thu, 17 Dec 2026 00:49:13 GMT
+server: uvicorn
+content-length: 62
+content-type: application/json
+x-process-time: 1.5
+
+{"detail":"колода з такою назвою вже є"}
+
+$ curl -s -i localhost:8001/api/v1/decks -H "X-User-Id: abc"
+HTTP/1.1 422 Unprocessable Content
+date: Thu, 17 Dec 2026 00:49:15 GMT
+server: uvicorn
+content-length: 156
+content-type: application/json
+x-process-time: 1.2
+
+{"detail":[{"type":"int_parsing","loc":["header","x-user-id"],"msg":"Input should be a valid integer, unable to parse string as an integer","input":"abc"}]}
+
+$ curl -s -i localhost:8001/api/v1/decks -H "X-User-Id: 99"
+HTTP/1.1 401 Unauthorized
+date: Thu, 17 Dec 2026 00:49:15 GMT
+server: uvicorn
+content-length: 98
+content-type: application/json
+x-process-time: 0.9
+
+{"detail":"потрібен заголовок X-User-Id відомого користувача"}
+
+$ curl -s -i localhost:8001/api/v1/decks
+HTTP/1.1 401 Unauthorized
+date: Thu, 17 Dec 2026 00:49:15 GMT
+server: uvicorn
+content-length: 98
+content-type: application/json
+x-process-time: 0.8
+
+{"detail":"потрібен заголовок X-User-Id відомого користувача"}
+

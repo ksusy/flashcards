@@ -1,0 +1,26 @@
+# Живий EXPLAIN на власній базі (порт 5454): "до" — індекс прибрано в транзакції з ROLLBACK, "після" — індекс на місці
+$ psql -c "BEGIN; DROP INDEX ix_attempts_user_answered; ANALYZE attempts; EXPLAIN ANALYZE ...; ROLLBACK;"   # до індексу
+                                                        QUERY PLAN                                                        
+--------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=1512.38..1512.43 rows=20 width=243) (actual time=19.120..19.129 rows=20 loops=1)
+   ->  Sort  (cost=1512.38..1587.30 rows=29966 width=243) (actual time=19.117..19.122 rows=20 loops=1)
+         Sort Key: answered_at DESC, id DESC
+         Sort Method: top-N heapsort  Memory: 27kB
+         ->  Seq Scan on attempts  (cost=0.00..715.00 rows=29966 width=243) (actual time=0.014..9.932 rows=30000 loops=1)
+               Filter: (user_id = 2)
+               Rows Removed by Filter: 6000
+ Planning Time: 0.505 ms
+ Execution Time: 19.182 ms
+(9 rows)
+
+
+$ psql -c "EXPLAIN ANALYZE ..."   # після індексу
+                                                                         QUERY PLAN                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.29..1.66 rows=20 width=243) (actual time=0.024..0.062 rows=20 loops=1)
+   ->  Index Scan Backward using ix_attempts_user_answered on attempts  (cost=0.29..2055.86 rows=30011 width=243) (actual time=0.023..0.057 rows=20 loops=1)
+         Index Cond: (user_id = 2)
+ Planning Time: 0.393 ms
+ Execution Time: 0.095 ms
+(5 rows)
+

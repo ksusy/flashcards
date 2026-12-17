@@ -1,0 +1,35 @@
+# 409 після INSERT не лишає рядка: кількість карток і card_slots до й після
+створено колоду id=121
+$ curl -i -X POST /api/v1/decks/121/cards -d {"front":"run","back":"бігти"}
+HTTP/1.1 201 Created
+date: Thu, 17 Dec 2026 01:31:08 GMT
+server: uvicorn
+content-length: 59
+content-type: application/json
+location: /api/v1/cards/3601
+x-process-time: 39.0
+
+{"id":3601,"deck_id":121,"front":"run","back":"бігти"}
+
+# стан ДО повторного POST
+ cards | card_slots 
+-------+------------
+     1 |        499
+(1 row)
+
+$ curl -i -X POST ... той самий front "run" (унікальний uq_cards_deck_front)
+HTTP/1.1 409 Conflict
+date: Thu, 17 Dec 2026 01:31:09 GMT
+server: uvicorn
+content-length: 82
+content-type: application/json
+x-process-time: 22.0
+
+{"detail":"у колоді вже є картка з таким питанням"}
+
+# стан ПІСЛЯ 409: card_slots не зменшився, рядка немає
+ cards | card_slots 
+-------+------------
+     1 |        499
+(1 row)
+
