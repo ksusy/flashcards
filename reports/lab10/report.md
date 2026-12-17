@@ -65,7 +65,7 @@ Docker/docker compose (профілі app і obs), uv, pytest, ruff, mypy, Rende
 | 9 | Метрики | 4 сигнали, мітка `path` — шаблон, /metrics без токена 404, Prometheus target `up` |
 | 10 | Перевірки стану | probes.txt, stop.txt |
 | 11 | Схема й контракт | migrations.txt: downgrade -1 і upgrade head проходять; дієслово `/generate` замінено на `/generations`; тест дрейфу spec.json |
-| 12 | Надійність | `pytest -q`: 251 passed (checks.txt, повторний прогін; ruff і mypy чисті); вхід за токеном, чужий об'єкт 404 (тести з ЛР6); runbook: 3 записи й аварія |
+| 12 | Надійність | `pytest -q`: 260 passed (checks.txt, повторний прогін; ruff і mypy чисті); вхід за токеном, чужий об'єкт 404 (тести з ЛР6); runbook: 3 записи й аварія |
 
 ## Три записи журналу
 Подія предметної області:
@@ -183,7 +183,7 @@ JSON-журнал, ланцюг X-Request-ID (чужий `gw-1` збережен
 
 ![ruff, mypy, pytest](screenshots/checks.png)
 
-Лінтери чисті, 251 тест пройдено.
+Лінтери чисті, 260 тестів пройдено.
 
 ![Перевірки стану при зупиненій базі](screenshots/probes.png)
 
