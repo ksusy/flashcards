@@ -3,9 +3,11 @@
 - Дисципліна: ОК 24. Технології серверного програмування та API
 - Робота: лабораторна робота 9. Профіль, індекс, курсорна пагінація, кеш і довга операція в черзі
 - Предметна область: сервіс карток для вивчення — User, Deck, Card, StudyAttempt.
-- Гілка: `lab-09` (у методичці — `lab-09-perf`). Запит на злиття: _після публікації репозиторію_.
+- Репозиторій: <https://github.com/ksusy/flashcards>. Гілка: [lab-09](https://github.com/ksusy/flashcards/tree/lab-09)
+  (у методичці — `lab-09-perf`; назва за правилом репозиторію — за номером роботи).
 - Запуск: `uv sync`, `make run` (PostgreSQL і Redis у docker, міграції, робітник черги фоном, сервіс).
-  Робітник окремо: `make worker` = `uv run dramatiq app.worker --processes 1 --threads 2`.
+  Робітник окремо: `make worker` = `uv run dramatiq app.worker --processes 1 --threads 2`, або в контейнері:
+  `docker compose --profile worker up -d --build worker`.
 - Машина вимірювань та сама, що в ЛР1 (Ryzen 7 5825U, Windows 11), сервер — один процес uvicorn,
   PostgreSQL 17 і Redis 7 у Docker Desktop.
 
@@ -125,7 +127,8 @@ $ psql -c "select width_bucket(n, array[1,10,100,1000,10000]) bucket, count(*) u
   ([app/core/db.py](../../app/core/db.py)). Лічильник лежить у `ContextVar`, а не в глобальній змінній:
   три паралельні запити дали `x-sql-count: 3` кожен. Значення — список `[0]`, а не число: `call_next`
   виконує застосунок в окремій задачі, і змінений там `int` не повернувся б у проміжний обробник.
-- Час — `X-Process-Time` (мс) з ЛР1, той самий проміжний обробник; окремий `X-Elapsed-ms` дублював би його.
+- Час у мілісекундах: заголовки `X-Elapsed-ms` (його називає методичка) і `X-Process-Time` (з ЛР1) ставить той самий
+  проміжний обробник з одним значенням (у старих виводах нижче час читається з `X-Process-Time`, це те саме число).
 - [scripts/bench.py](../../scripts/bench.py): вхід, прогрівний запит, 200 послідовних запитів, p50, p95,
   середнє й набір значень `X-SQL-Count`.
 
