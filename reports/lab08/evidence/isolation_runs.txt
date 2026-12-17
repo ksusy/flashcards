@@ -1,0 +1,54 @@
+﻿$ uv run pytest -q tests/e2e/test_isolation.py -k first
+.                                                                        [100%]
+1 passed, 1 deselected in 0.45s
+$ uv run pytest -q tests/e2e/test_isolation.py -k second
+.                                                                        [100%]
+1 passed, 1 deselected in 0.45s
+$ uv run pytest -v tests/e2e/test_isolation.py -p randomly --randomly-seed=1
+
+tests/e2e/test_isolation.py::test_second_deck_is_alone_too PASSED        [ 50%]
+tests/e2e/test_isolation.py::test_first_deck_is_alone PASSED             [100%]
+============================== 2 passed in 0.74s ==============================
+$ uv run pytest -v tests/e2e/test_isolation.py -p randomly --randomly-seed=2
+tests/e2e/test_isolation.py::test_second_deck_is_alone_too PASSED        [ 50%]
+tests/e2e/test_isolation.py::test_first_deck_is_alone PASSED             [100%]
+============================== 2 passed in 0.59s ==============================
+$ uv run pytest -v tests/e2e/test_isolation.py -p randomly --randomly-seed=3
+tests/e2e/test_isolation.py::test_second_deck_is_alone_too PASSED        [ 50%]
+tests/e2e/test_isolation.py::test_first_deck_is_alone PASSED             [100%]
+============================== 2 passed in 0.53s ==============================
+$ uv run pytest -v -p no:randomly (зворотний порядок)
+tests/e2e/test_isolation.py::test_second_deck_is_alone_too PASSED        [ 50%]
+tests/e2e/test_isolation.py::test_first_deck_is_alone PASSED             [100%]
+============================== 2 passed in 0.55s ==============================
+$ psql: select count(*) from decks (flashcards_test) після прогонів
+ count 
+-------
+     0
+(1 row)
+
+$ psql -l (бази)
+ flashcards           | app   | UTF8     | libc            | en_US.utf8 | en_US.utf8 |        |           | 
+ flashcards_migr_test | app   | UTF8     | libc            | en_US.utf8 | en_US.utf8 |        |           | 
+ flashcards_test      | app   | UTF8     | libc            | en_US.utf8 | en_US.utf8 |        |           | 
+
+
+2 passed in 0.48s
+$ uv run pytest -v tests/e2e/test_isolation.py -p randomly --randomly-seed=4
+tests/e2e/test_isolation.py::test_second_deck_is_alone_too PASSED        [ 50%]
+tests/e2e/test_isolation.py::test_first_deck_is_alone PASSED             [100%]
+============================== 2 passed in 0.71s ==============================
+$ uv run pytest -v tests/e2e/test_isolation.py -p randomly --randomly-seed=5
+tests/e2e/test_isolation.py::test_second_deck_is_alone_too PASSED        [ 50%]
+tests/e2e/test_isolation.py::test_first_deck_is_alone PASSED             [100%]
+============================== 2 passed in 0.50s ==============================
+$ uv run pytest -v tests/e2e/test_isolation.py -p randomly --randomly-seed=6
+tests/e2e/test_isolation.py::test_second_deck_is_alone_too PASSED        [ 50%]
+tests/e2e/test_isolation.py::test_first_deck_is_alone PASSED             [100%]
+============================== 2 passed in 0.57s ==============================
+$ uv run pytest -v tests/e2e/test_isolation.py -p randomly --randomly-seed=7
+tests/e2e/test_isolation.py::test_first_deck_is_alone PASSED             [ 50%]
+tests/e2e/test_isolation.py::test_second_deck_is_alone_too PASSED        [100%]
+============================== 2 passed in 1.33s ==============================
+
+

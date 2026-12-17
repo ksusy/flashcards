@@ -1,0 +1,38 @@
+﻿$ uv run pytest -v -p no:randomly tests/e2e/test_dictionary.py tests/e2e/test_errors.py
+============================= test session starts =============================
+platform win32 -- Python 3.14.0, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\kseni\AppData\Local\Temp\claude\s\069075539526\scratchpad\w8\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+hypothesis profile 'default'
+rootdir: C:\Users\kseni\AppData\Local\Temp\claude\s\069075539526\scratchpad\w8
+configfile: pyproject.toml
+plugins: anyio-4.16.0, hypothesis-6.177.0, locust-2.48.0, asyncio-1.5.0, cov-7.1.0, respx-0.23.1, schemathesis-4.36.2
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+collecting ... collected 25 items
+
+tests/e2e/test_dictionary.py::test_definition_from_dictionary PASSED     [  4%]
+tests/e2e/test_dictionary.py::test_dictionary_timeout_is_503 PASSED      [  8%]
+tests/e2e/test_dictionary.py::test_real_client_hits_documented_url_and_times_out_as_503 PASSED [ 12%]
+tests/e2e/test_dictionary.py::test_free_dictionary_parses_answer_and_unknown_word PASSED [ 16%]
+tests/e2e/test_dictionary.py::test_unexpected_dictionary_answer_is_503 PASSED [ 20%]
+tests/e2e/test_errors.py::test_request_id_kept_or_generated PASSED       [ 24%]
+tests/e2e/test_errors.py::test_every_error_is_problem_json[GET-/api/v1/decks/abc-headers0-None-422-validation] PASSED [ 28%]
+tests/e2e/test_errors.py::test_every_error_is_problem_json[GET-/api/v1/nowhere-headers1-None-404-not-found] PASSED [ 32%]
+tests/e2e/test_errors.py::test_every_error_is_problem_json[DELETE-/health-headers2-None-405-method-not-allowed] PASSED [ 36%]
+tests/e2e/test_errors.py::test_every_error_is_problem_json[GET-/api/v1/decks-headers3-None-401-unauthorized] PASSED [ 40%]
+tests/e2e/test_errors.py::test_every_error_is_problem_json[DELETE-/api/v1/admin/decks/1-headers4-None-403-forbidden] PASSED [ 44%]
+tests/e2e/test_errors.py::test_every_error_is_problem_json[GET-/api/v1/decks/999999-headers5-None-404-not-found] PASSED [ 48%]
+tests/e2e/test_errors.py::test_every_error_is_problem_json[PATCH-/api/v1/decks/1-headers6-body6-400-empty-update] PASSED [ 52%]
+tests/e2e/test_errors.py::test_validation_lists_bad_fields PASSED        [ 56%]
+tests/e2e/test_errors.py::test_broken_json_body_is_422_problem PASSED    [ 60%]
+tests/e2e/test_errors.py::test_rule_409_carries_own_fields PASSED        [ 64%]
+tests/e2e/test_errors.py::test_crash_is_500_without_traceback PASSED     [ 68%]
+tests/e2e/test_errors.py::test_db_down_is_503_with_retry_after PASSED    [ 72%]
+tests/e2e/test_errors.py::test_file_error_in_code_stays_500 PASSED       [ 76%]
+tests/e2e/test_errors.py::test_lab1_routes_only_for_admin PASSED         [ 80%]
+tests/e2e/test_errors.py::test_unstorable_input_is_422_not_500[nul] PASSED [ 84%]
+tests/e2e/test_errors.py::test_unstorable_input_is_422_not_500[lone-surrogate] PASSED [ 88%]
+tests/e2e/test_errors.py::test_unstorable_input_is_422_not_500[nan] PASSED [ 92%]
+tests/e2e/test_errors.py::test_unstorable_input_is_422_not_500[nul-key] PASSED [ 96%]
+tests/e2e/test_errors.py::test_unix_time_is_not_a_date PASSED            [100%]
+
+============================= 25 passed in 1.58s ==============================

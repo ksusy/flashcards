@@ -1,0 +1,4 @@
+﻿$ uv run ruff check .
+All checks passed!
+$ uv run mypy app tests
+Success: no issues found in 79 source files

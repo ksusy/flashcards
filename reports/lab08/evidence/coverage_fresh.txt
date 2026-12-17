@@ -1,0 +1,61 @@
+﻿$ uv run pytest -q --cov=app --cov-branch --cov-report=term-missing
+........................................................................ [ 31%]
+........................................................................ [ 62%]
+........................................................................ [ 94%]
+.............                                                            [100%]
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.14.0-final-0 _______________
+
+Name                           Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------
+app\__init__.py                    0      0      0      0   100%
+app\api\__init__.py                0      0      0      0   100%
+app\api\admin.py                  10      1      0      0    90%   22
+app\api\attempts.py               20      0      0      0   100%
+app\api\auth.py                   32      0      4      0   100%
+app\api\cards.py                  39      1      2      1    95%   90
+app\api\deck_docs.py               4      0      0      0   100%
+app\api\decks.py                  46      0      4      0   100%
+app\api\decks_v2.py               32      1      2      1    94%   74
+app\api\deps.py                   56      0      6      0   100%
+app\api\system.py                 46      3      2      0    90%   47-49
+app\clients\__init__.py            0      0      0      0   100%
+app\clients\dictionary.py         20      0      2      0   100%
+app\core\__init__.py               0      0      0      0   100%
+app\core\config.py                14      0      0      0   100%
+app\core\db.py                    24      6      0      0    75%   49-54
+app\core\errors.py                35      0      0      0   100%
+app\core\logs.py                   7      2      0      0    71%   11-12
+app\core\security.py              36      0      0      0   100%
+app\docs.py                        4      0      0      0   100%
+app\errors.py                     25      0      0      0   100%
+app\main.py                      115     16     24      1    86%   39-45, 50-55, 185-187
+app\models\__init__.py             7      0      0      0   100%
+app\models\attempt.py             12      0      0      0   100%
+app\models\base.py                 9      0      0      0   100%
+app\models\card.py                15      0      0      0   100%
+app\models\deck.py                25      0      0      0   100%
+app\models\token.py               13      0      0      0   100%
+app\models\user.py                21      0      0      0   100%
+app\repositories\__init__.py       0      0      0      0   100%
+app\repositories\attempt.py       29      0      4      0   100%
+app\repositories\card.py          39      0      6      0   100%
+app\repositories\common.py        17      1      2      1    89%   34
+app\repositories\deck.py          42      0     10      0   100%
+app\repositories\token.py         23      0      0      0   100%
+app\repositories\user.py          18      0      0      0   100%
+app\schemas\__init__.py            0      0      0      0   100%
+app\schemas\attempt.py            14      0      0      0   100%
+app\schemas\auth.py               16      0      0      0   100%
+app\schemas\card.py               25      1      2      1    93%   55
+app\schemas\common.py             23      2      2      0    92%   16-17
+app\schemas\deck.py              113      0      6      0   100%
+app\services\__init__.py           0      0      0      0   100%
+app\services\attempt.py           22      0      4      0   100%
+app\services\auth.py              41      1     10      2    94%   55, 60->exit
+app\services\card.py              26      0      4      0   100%
+app\services\deck.py              23      0      0      0   100%
+--------------------------------------------------------------------------
+TOTAL                           1138     35     96      7    96%
+Required test coverage of 95.0% reached. Total coverage: 96.27%
+229 passed in 15.87s

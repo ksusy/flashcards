@@ -1,0 +1,32 @@
+﻿$ uv run pytest -v -p no:randomly tests/e2e/test_bounds.py
+============================= test session starts =============================
+collecting ... collected 26 items
+
+tests/e2e/test_bounds.py::test_daily_goal_bounds[нижче] PASSED           [  3%]
+tests/e2e/test_bounds.py::test_daily_goal_bounds[мінімум] PASSED         [  7%]
+tests/e2e/test_bounds.py::test_daily_goal_bounds[максимум] PASSED        [ 11%]
+tests/e2e/test_bounds.py::test_daily_goal_bounds[вище] PASSED            [ 15%]
+tests/e2e/test_bounds.py::test_new_per_day_bounds[нижче] PASSED          [ 19%]
+tests/e2e/test_bounds.py::test_new_per_day_bounds[мінімум] PASSED        [ 23%]
+tests/e2e/test_bounds.py::test_new_per_day_bounds[максимум] PASSED       [ 26%]
+tests/e2e/test_bounds.py::test_new_per_day_bounds[вище] PASSED           [ 30%]
+tests/e2e/test_bounds.py::test_title_length_bounds[нижче] PASSED         [ 34%]
+tests/e2e/test_bounds.py::test_title_length_bounds[мінімум] PASSED       [ 38%]
+tests/e2e/test_bounds.py::test_title_length_bounds[максимум] PASSED      [ 42%]
+tests/e2e/test_bounds.py::test_title_length_bounds[вище] PASSED          [ 46%]
+tests/e2e/test_bounds.py::test_new_per_day_up_to_goal[дорівнює цілі] PASSED [ 50%]
+tests/e2e/test_bounds.py::test_new_per_day_up_to_goal[більше за ціль] PASSED [ 53%]
+tests/e2e/test_bounds.py::test_card_front_bounds[нижче] PASSED           [ 57%]
+tests/e2e/test_bounds.py::test_card_front_bounds[мінімум] PASSED         [ 61%]
+tests/e2e/test_bounds.py::test_card_front_bounds[максимум] PASSED        [ 65%]
+tests/e2e/test_bounds.py::test_card_front_bounds[вище] PASSED            [ 69%]
+tests/e2e/test_bounds.py::test_response_ms_bounds[нижче] PASSED          [ 73%]
+tests/e2e/test_bounds.py::test_response_ms_bounds[мінімум] PASSED        [ 76%]
+tests/e2e/test_bounds.py::test_response_ms_bounds[максимум] PASSED       [ 80%]
+tests/e2e/test_bounds.py::test_response_ms_bounds[вище] PASSED           [ 84%]
+tests/e2e/test_bounds.py::test_password_length_bounds[нижче] PASSED      [ 88%]
+tests/e2e/test_bounds.py::test_password_length_bounds[мінімум] PASSED    [ 92%]
+tests/e2e/test_bounds.py::test_password_length_bounds[максимум] PASSED   [ 96%]
+tests/e2e/test_bounds.py::test_password_length_bounds[вище] PASSED       [100%]
+
+============================= 26 passed in 1.27s ==============================

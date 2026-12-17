@@ -1,0 +1,77 @@
+﻿## 1. межа: правило new_per_day <= daily_goal стало строгим
+app/schemas/deck.py: `and new_per_day > daily_goal` -> `and new_per_day >= daily_goal`
+$ uv run pytest -q
+FAILED tests/e2e/test_bounds.py::test_new_per_day_up_to_goal[дорівнює цілі]
+повідомлення:
+  tests\e2e\test_bounds.py:46: assert 422 == 201
+1 failed, 228 passed in 14.44s
+
+## 2. умова власника: owner_is більше не додає where
+app/repositories/common.py: `return [] if owner_id is None else [column == owner_id]` -> `return []`
+$ uv run pytest -q
+FAILED tests/db/test_repositories.py::test_deck_page_sees_only_owner_and_sorts
+FAILED tests/e2e/test_access.py::test_access[DELETE-/api/v1/cards/{card}-None-204-204-204-працівник]
+FAILED tests/e2e/test_access.py::test_access[DELETE-/api/v1/cards/{card}-None-204-204-204-сторонній]
+FAILED tests/e2e/test_access.py::test_access[DELETE-/api/v1/decks/{deck}-None-204-204-204-працівник]
+FAILED tests/e2e/test_access.py::test_access[DELETE-/api/v1/decks/{deck}-None-204-204-204-сторонній]
+FAILED tests/e2e/test_access.py::test_access[DELETE-/api/v2/decks/{deck}-None-204-204-204-працівник]
+FAILED tests/e2e/test_access.py::test_access[DELETE-/api/v2/decks/{deck}-None-204-204-204-сторонній]
+FAILED tests/e2e/test_access.py::test_access[GET-/api/v1/attempts/{attempt}-None-200-404-200-сторонній]
+FAILED tests/e2e/test_access.py::test_access[GET-/api/v1/cards/{card}-None-200-404-200-сторонній]
+FAILED tests/e2e/test_access.py::test_access[GET-/api/v1/cards/{card}/definition-None-200-404-200-сторонній]
+FAILED tests/e2e/test_access.py::test_access[GET-/api/v1/decks/{deck}-None-200-404-200-сторонній]
+FAILED tests/e2e/test_access.py::test_access[GET-/api/v1/decks/{deck}/cards-None-200-404-200-сторонній]
+FAILED tests/e2e/test_access.py::test_access[GET-/api/v2/decks/{deck}-None-200-404-200-сторонній]
+FAILED tests/e2e/test_access.py::test_access[PATCH-/api/v1/cards/{card}-body9-200-404-404-працівник]
+FAILED tests/e2e/test_access.py::test_access[PATCH-/api/v1/cards/{card}-body9-200-404-404-сторонній]
+FAILED tests/e2e/test_access.py::test_access[PATCH-/api/v1/decks/{deck}-body2-200-404-404-працівник]
+FAILED tests/e2e/test_access.py::test_access[PATCH-/api/v1/decks/{deck}-body2-200-404-404-сторонній]
+FAILED tests/e2e/test_access.py::test_access[PATCH-/api/v2/decks/{deck}-body3-200-404-404-працівник]
+FAILED tests/e2e/test_access.py::test_access[PATCH-/api/v2/decks/{deck}-body3-200-404-404-сторонній]
+FAILED tests/e2e/test_access.py::test_access[POST-/api/v1/decks/{deck}/cards-body7-201-404-404-працівник]
+FAILED tests/e2e/test_access.py::test_access[POST-/api/v1/decks/{deck}/cards-body7-201-404-404-сторонній]
+FAILED tests/e2e/test_collection.py::test_collection_shows_only_own - assert ...
+FAILED tests/e2e/test_cross.py::test_bob_cannot_change_ann_object[PATCH-/cards/{card}-body1]
+FAILED tests/e2e/test_cross.py::test_bob_cannot_change_ann_object[PATCH-/decks/{deck}-body0]
+FAILED tests/e2e/test_cross.py::test_bob_cannot_change_ann_object[POST-/attempts-body3]
+FAILED tests/e2e/test_cross.py::test_bob_cannot_change_ann_object[POST-/decks/{deck}/cards-body2]
+FAILED tests/e2e/test_cross.py::test_bob_cannot_delete_ann_object[/cards/{card}]
+FAILED tests/e2e/test_cross.py::test_bob_cannot_delete_ann_object[/decks/{deck}]
+FAILED tests/e2e/test_cross.py::test_bob_cannot_read_ann_object[/attempts/{attempt}]
+FAILED tests/e2e/test_cross.py::test_bob_cannot_read_ann_object[/cards/{card}]
+FAILED tests/e2e/test_cross.py::test_bob_cannot_read_ann_object[/decks/{deck}/cards]
+FAILED tests/e2e/test_cross.py::test_bob_cannot_read_ann_object[/decks/{deck}]
+FAILED tests/e2e/test_cross.py::test_collections_are_disjoint_and_complete[attempts]
+FAILED tests/e2e/test_cross.py::test_collections_are_disjoint_and_complete[cards]
+FAILED tests/e2e/test_cross.py::test_collections_are_disjoint_and_complete[decks]
+FAILED tests/e2e/test_roles.py::test_moderator_reads_any_deck_but_cannot_change_it
+повідомлення:
+  tests\db\test_repositories.py:16: assert 3 == 2
+  tests\e2e\test_access.py:76: AssertionError: працівник PATCH /api/v1/cards/{card}: 200
+  tests\e2e\test_access.py:76: AssertionError: працівник PATCH /api/v1/decks/{deck}: 200
+  tests\e2e\test_access.py:76: AssertionError: працівник PATCH /api/v2/decks/{deck}: 200
+  tests\e2e\test_access.py:76: AssertionError: працівник POST /api/v1/decks/{deck}/cards: 201
+  tests\e2e\test_access.py:76: AssertionError: сторонній GET /api/v1/attempts/{attempt}: 200
+36 failed, 193 passed in 13.94s
+
+## 3. commit: get_session без session.begin() (немає COMMIT)
+app/core/db.py: `async with SessionFactory() as session, session.begin():` -> `async with SessionFactory() as session:`
+$ uv run pytest -q
+FAILED tests/db/test_transaction_boundary.py::test_created_deck_is_committed_before_response
+повідомлення:
+  tests\db\test_transaction_boundary.py:34: assert 0 == 1
+1 failed, 228 passed in 13.64s
+
+## 4. схема відповіді: POST /decks/{id}/cards без -> CardPublic, повертає ORM-об'єкт
+app/api/cards.py: `) -> CardPublic: card = await cards.create(` -> `): # type: ignore[no-untyped-def] card = await cards.create(`
+app/api/cards.py: `return CardPublic.model_validate(card)` -> `return card`
+$ uv run pytest -q
+FAILED tests/e2e/test_cards.py::test_card_in_deck_and_canonical_url - Asserti...
+FAILED tests/e2e/test_critical.py::test_add_card_takes_slot_and_is_readable
+FAILED tests/unit/test_spec_drift.py::test_openapi_not_changed_silently - Ass...
+повідомлення:
+  tests\e2e\test_cards.py:14: AssertionError: assert {'id': 1, 'de...ack': 'бігти'} == {'deck_id': 1... 'id': 1, ...}
+  tests\e2e\test_critical.py:31: AssertionError: assert {'back', 'cre...'front', 'id'} == {'back', 'dec...'front', 'id'}
+  tests\unit\test_spec_drift.py:12: AssertionError: Контракт API змінився, а spec.json — ні. Перевір, чи зміна сумісна (tests/test_openapi_compat.py), онови еталон: `uv run python -m scripts.dump_spec`, підн
+3 failed, 226 passed in 14.31s
+
