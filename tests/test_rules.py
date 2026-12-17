@@ -65,15 +65,15 @@ async def test_foreign_objects_are_404(client: AsyncClient) -> None:
 
 async def test_conflict_after_insert_rolls_back(client: AsyncClient, session: AsyncSession) -> None:
     deck_id, _ = await deck_with_card(client)
-    count = text("select count(*) from cards")
+    state = text("select count(*), (select card_slots from decks where id = :id) from cards")
     async with session.begin():
-        before = await session.scalar(count)
-    # INSERT уже надіслано (flush), унікальний індекс відмовив — увесь запит відкочено
+        before = (await session.execute(state, {"id": deck_id})).one()
+    # take_slot уже зменшив card_slots, потім INSERT упав на унікальному індексі — відкочено обидва
     dup = {"front": "run", "back": "інше"}
     r = await client.post(f"/api/v1/decks/{deck_id}/cards", json=dup, headers=ANN)
     assert r.status_code == 409
     async with session.begin():
-        assert await session.scalar(count) == before
+        assert (await session.execute(state, {"id": deck_id})).one() == before
 
 
 BIG = 2**31  # перший id за межею PostgreSQL integer
