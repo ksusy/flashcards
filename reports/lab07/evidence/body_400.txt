@@ -1,0 +1,5 @@
+# запуск 17.12.2026; перевірка 400 на битий UTF-8 (приклад із розд. 7) і на «не JSON»
+$ curl ... --data-binary @bad.bin   # {"front":"\xff","back":"a"}
+400 type about:blank, detail: There was an error parsing the body
+$ curl ... -d 'not json'
+422 json_invalid

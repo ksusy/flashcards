@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 
 from app.api.deps import Cards, Decks, PathId, codes, require_role
 from app.models import Role
@@ -15,6 +15,7 @@ router = APIRouter(
 @router.delete(
     "/cards/{card_id}",
     status_code=204,
+    response_class=Response,
     summary="Вилучити будь-яку картку",
     description="Без умови власника; повтор — 204. Повертає місце в `card_slots` колоди.",
 )
@@ -25,6 +26,7 @@ async def remove_card(card_id: PathId, cards: Cards) -> None:
 @router.delete(
     "/decks/{deck_id}",
     status_code=204,
+    response_class=Response,
     summary="Вилучити будь-яку колоду",
     description="Без умови власника, разом із картками й спробами; повтор — 204.",
 )

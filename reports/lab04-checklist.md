@@ -3,8 +3,9 @@
 Відображення індивідуального завдання на предметну область (власна, з ЛР1):
 - каталожна позиція з лічильником — **колода** (`decks.card_slots`: скільки карток ще можна додати);
 - особа — **користувач** (`users`);
-- подія — **спроба** (`attempts`: хто, яку картку, коли, з яким результатом); дата з необов'язковим
-  значенням — `cards.due_at` (коли картку показати знову; NULL — картка ще не вивчалась).
+- подія — **спроба** (`attempts`: хто, яку картку, коли, з яким результатом; дата події `answered_at`);
+  необов'язкова дата завершення — `decks.archived_at` (NULL — колода активна). Відхилення: спроба миттєва,
+  дати завершення в неї немає за змістом (звіт, розділ 1).
 - JSONB для довільних налаштувань — `decks.settings`; усі фільтри API — окремі колонки.
 
 ## Питання вхідного контролю
@@ -53,13 +54,16 @@
 2. app/models: 4 таблиці, `| None` лише в archived_at і idempotency_key; CHECK, складений індекс, lazy="raise"; mypy чистий.
 3. get_session (expire_on_commit=False, scope="function"); grep select(/commit() в app/api — порожньо;
    test_conflict_after_insert_rolls_back.
-4. Alembic async, env.py з Base.metadata і URL з налаштувань; перша чернетка: 4 create_table, 0 drop_table.
+4. Alembic async, env.py з Base.metadata і URL з налаштувань; перша чернетка: в upgrade() 4 create_table і жодного
+   drop_table (drop_table лише в downgrade()).
 5. Чистий контейнер: upgrade head, heads — одна голова, downgrade base, upgrade head, \dt — 4 таблиці + alembic_version;
-   make migrate / make reset (clean_db.txt, make.txt). Чистий клон: uv sync + make run → 200/201.
+   alembic check без змін; make migrate / make reset (clean_db.txt, make.txt). Чистий клон: uv sync + make run →
+   200/201 (clean_clone.txt).
 6. card_slots: nullable → UPDATE → NOT NULL на 120 колодах (усі 470); NOT NULL одним кроком → contains null values;
-   EXPLAIN: Seq Scan 9.457 ms → Index Scan Backward 0.275 ms.
-7. Репозиторії на сесії; тест репозиторію 0.05 s, наскрізні 0.01–0.15 s (durations.txt).
-8. seed: 120 колод, 3600 карток, 36000 спроб. N+1: 53 → 3 SELECT, 105.9 → 20.6 ms, тест ≤ 3 запитів.
+   EXPLAIN: Seq Scan 9,457 мс → Index Scan Backward 0,275 мс; count(*) для total лишається Seq Scan (explain_count.txt).
+7. Репозиторії на сесії; grep select(/commit() в app/api — порожньо (grep_api.txt); тест репозиторію 0,05 с проти
+   0,11 с подібного наскрізного, медіана наскрізних 0,03 с (durations.txt, medians.txt).
+8. seed: 120 колод, 3600 карток, 36000 спроб. N+1: 53 → 3 SELECT, медіана 105,95 → 20,65 мс, тест ≤ 3 запитів.
    Гонка: 18/20 [201, 201] → 20/20 [201, 409], card_slots 0; тест двох сесій.
 9. Рев'ю: id понад integer → 422 (було 500); паралельний повтор з ключем → та сама спроба (було 409 у 9/10).
-   ruff/mypy чисті, pytest 55 passed. Звіт reports/lab04/report.md, explain — reports/lab04-explain.md.
+   Тест відкоту перевіряє й card_slots. ruff/mypy чисті (lint.txt), pytest 56 passed. Звіт reports/lab04/report.md, explain — reports/lab04-explain.md.

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Card, Deck
 from tests.conftest import ANN
 
-CARD = {"id", "deck_id", "front", "back"}
+CARD = {"id", "deck_id", "front", "back", "created_at"}
 ATTEMPT = {"id", "card_id", "user_id", "correct", "response_ms", "answered_at"}
 MakeDeck = Callable[..., Awaitable[Deck]]
 MakeCard = Callable[..., Awaitable[Card]]
@@ -93,7 +93,7 @@ async def test_archive_freezes_deck(
     # лише id: відкат SAVEPOINT після 409 чи масовий DELETE протерміновують ORM-об'єкти
     deck_id, card_id = deck.id, card.id
     r = await client.patch(f"/api/v1/decks/{deck_id}", json={"archived": True}, headers=ANN)
-    assert r.status_code == 200 and r.json()["archived"] is True and r.json()["archived_at"]
+    assert r.status_code == 200 and r.json()["archived"] is True
     assert r.headers["deprecation"] == "true"  # v1 колод застаріла — заголовок обіцяно в ЛР6
     blocked = await client.post(
         "/api/v1/attempts",

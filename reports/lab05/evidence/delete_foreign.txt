@@ -1,0 +1,12 @@
+# ann створює колоду, bob намагається її видалити
+{"title":"Ann","description":"","daily_goal":20,"new_per_day":10,"settings":{},"id":1,"owner_id":4,"archived":false,"card_slots":500,"created_at":"2026-12-17T07:58:56.931567Z"} 201
+$ curl -i -X DELETE localhost:8105/api/v1/decks/ID  (bob, чужа колода)
+HTTP/1.1 404 Not Found
+{"detail":"колоду не знайдено"}
+# колода ann на місці
+GET ann: 200
+# власник видаляє двічі: повтор ідемпотентний (ЛР3)
+DELETE ann #1: 204
+DELETE ann #2: 204
+# bob після видалення: колоди немає, повтор теж 204
+DELETE bob: 204

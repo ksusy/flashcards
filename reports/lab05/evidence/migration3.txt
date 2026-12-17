@@ -1,12 +1,36 @@
+# тимчасова база flashcards_l5 у тому самому контейнері (робоча база flashcards уже на схемі ЛР10)
+$ export DATABASE_URL=postgresql+asyncpg://app:app@localhost:5440/flashcards_l5
+$ uv run alembic upgrade cb661891c844   # схема ЛР4: три користувачі-заглушки без пароля
+INFO  [alembic.runtime.migration] Running upgrade  -> f712be90b1a4, initial schema
+INFO  [alembic.runtime.migration] Running upgrade f712be90b1a4 -> cb661891c844, deck card slots, attempts index
+$ docker exec flashcards-db-1 psql -U app -d flashcards_l5 -c "insert into decks (owner_id, title, daily_goal, new_per_day) select id, 'колода ' || email, 20, 10 from users" -c "select (select count(*) from users) users, (select count(*) from decks) decks"
+INSERT 0 3
+ users | decks 
+-------+-------
+     3 |     3
+(1 row)
+
 $ uv run alembic upgrade head
 INFO  [alembic.runtime.migration] Running upgrade cb661891c844 -> e434bedad223, accounts and refresh tokens
+$ docker exec flashcards-db-1 psql -U app -d flashcards_l5 -c "select (select count(*) from users) users, (select count(*) from decks) decks"   # заглушки без пароля видалено, їхні колоди — каскадом
+ users | decks 
+-------+-------
+     0 |     0
+(1 row)
+
 $ uv run alembic downgrade -1
 INFO  [alembic.runtime.migration] Running downgrade e434bedad223 -> cb661891c844, accounts and refresh tokens
+$ docker exec flashcards-db-1 psql -U app -d flashcards_l5 -c "select (select count(*) from users) users, (select count(*) from decks) decks"   # downgrade повертає заглушки, але не їхні колоди
+ users | decks 
+-------+-------
+     3 |     0
+(1 row)
+
 $ uv run alembic upgrade head
 INFO  [alembic.runtime.migration] Running upgrade cb661891c844 -> e434bedad223, accounts and refresh tokens
 $ uv run alembic heads
 e434bedad223 (head)
-$ docker compose exec db psql -U app -d flashcards -c "\d users"
+$ docker exec flashcards-db-1 psql -U app -d flashcards_l5 -c '\d users'
                                        Table "public.users"
    Column   |           Type           | Collation | Nullable |              Default              
 ------------+--------------------------+-----------+----------+-----------------------------------
@@ -26,7 +50,7 @@ Referenced by:
     TABLE "decks" CONSTRAINT "fk_decks_owner_id" FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
     TABLE "refresh_tokens" CONSTRAINT "fk_refresh_tokens_user_id" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 
-$ docker compose exec db psql -U app -d flashcards -c "\d refresh_tokens"
+$ docker exec flashcards-db-1 psql -U app -d flashcards_l5 -c '\d refresh_tokens'
                                        Table "public.refresh_tokens"
    Column   |           Type           | Collation | Nullable |                  Default                   
 ------------+--------------------------+-----------+----------+--------------------------------------------

@@ -48,4 +48,4 @@
 7. spec.json + test_spec_drift (back→answer падає з інструкцією, еталон не змінено); schemathesis: прогін 2 —
    0 × 5xx, 401 = 3.1 %, 1880 запитів.
 8. Клієнт без попереджень, модулі за тегами, Any лише в 204; сценарій у чистому проєкті з першого разу.
-9. pytest 127 passed; контракт 21/21. Звіт reports/lab07/report.md, explain — reports/lab07-explain.md.
+9. pytest 131 passed; контракт 21/21. Звіт reports/lab07/report.md, explain — reports/lab07-explain.md.

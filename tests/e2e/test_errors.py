@@ -168,3 +168,17 @@ async def test_unstorable_input_is_422_not_500(client: AsyncClient, raw: str) ->
 async def test_unix_time_is_not_a_date(client: AsyncClient) -> None:
     r = await client.get(DECKS, params={"created_after": "0.5"}, headers=ANN)
     assert r.status_code == 422
+
+
+BODIES = [(b'{"title": ', 422), (b'{"title":"\xff"}', 400)]
+
+
+@pytest.mark.parametrize(("raw", "status"), BODIES, ids=["bad-json", "bad-utf8"])
+async def test_unparseable_body_codes_match_spec(
+    client: AsyncClient, raw: bytes, status: int
+) -> None:
+    # 400 у spec.json лише на битий UTF-8; синтаксично хибний JSON — 422
+    headers = {**ANN, "Content-Type": "application/json"}
+    r = await client.post(DECKS, content=raw, headers=headers)
+    assert r.status_code == status and r.headers["content-type"] == PROBLEM
+    assert {"type", "title", "status", "detail"} <= r.json().keys()

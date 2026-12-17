@@ -1,0 +1,37 @@
+# мутація: у Problem прибрано extra="allow" (усталене значення — ignore)
+# вивід pytest з мутацією скорочено до останніх 15 рядків: | tail -n 15
+$ git diff app/errors.py
+diff --git a/app/errors.py b/app/errors.py
+index 9ff8a04..9c51ee5 100644
+--- a/app/errors.py
++++ b/app/errors.py
+@@ -15,7 +15,7 @@ PROBLEM_CONTENT = {MEDIA_TYPE: {"schema": {"$ref": "#/components/schemas/Problem
+ 
+ class Problem(BaseModel):
+     # п'ять полів RFC 9457; власні поля лягають поруч на верхній рівень, тому extra="allow"
+-    model_config = ConfigDict(extra="allow")
++    model_config = ConfigDict()  # МУТАЦІЯ: усталене extra="ignore"
+ 
+     type: str = "about:blank"
+     title: str
+$ uv run pytest -q -p no:warnings tests/test_problem.py
+        }
+E       AssertionError: assert {'type': 'abo...il': 'd', ...} == {'type': 'abo...il': 'd', ...}
+E         
+E         Omitting 5 identical items, use -vv to show
+E         Right contains 1 more item:
+E         {'deck_id': 7}
+E         Use -v to get more diff
+
+tests\test_problem.py:18: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+=========================== short test summary info ===========================
+FAILED tests/test_problem.py::test_problem_has_five_fields_and_extras_on_top
+1 failed, 1 passed in 0.68s
+
+# extra="allow" повернуто
+$ uv run pytest -q -p no:warnings tests/test_problem.py
+..                                                                       [100%]
+2 passed in 0.25s

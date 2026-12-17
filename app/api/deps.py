@@ -105,6 +105,12 @@ def or_404[T](obj: T | None, what: str) -> T:
     return obj
 
 
+def foreign_404(left: object | None, what: str) -> None:
+    # після DELETE з умовою власника рядок лишився, отже він чужий (ЛР5: 404); відсутній — 204 (ЛР3)
+    if left is not None:
+        raise NotFound(f"{what} не знайдено")
+
+
 Decks = Annotated[DeckService, Depends(get_decks)]
 Cards = Annotated[CardService, Depends(get_cards)]
 Attempts = Annotated[AttemptService, Depends(get_attempts)]

@@ -54,6 +54,18 @@ async def test_envelope_and_empty_result(client: AsyncClient) -> None:
     assert r.json() == empty
 
 
+async def test_pages_do_not_overlap(client: AsyncClient) -> None:
+    await seed(client, "b", "a", "c", "a2", "d")
+    pages = [
+        (
+            await client.get(URL, params={"sort": "title", "limit": 2, "offset": o}, headers=ANN)
+        ).json()["items"]
+        for o in (0, 2, 4)
+    ]
+    ids = [d["id"] for page in pages for d in page]
+    assert len(ids) == len(set(ids)) == 5  # кожна колода рівно на одній сторінці
+
+
 async def test_sort_and_stable_pages(client: AsyncClient) -> None:
     await seed(client, "b", "a", "c", "a2")
     r = await client.get(URL, params={"sort": "-title", "limit": 2, "offset": 1}, headers=ANN)

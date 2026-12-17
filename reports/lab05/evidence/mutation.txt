@@ -1,0 +1,50 @@
+# вивід pytest скорочено до рядків FAILED, E і підсумку: | grep -E '^E |^FAILED|passed|failed'
+# мутація 1: owner_is завжди повертає [] (умову власника вимкнено)
+$ git diff app/repositories/common.py
+diff --git a/app/repositories/common.py b/app/repositories/common.py
+index 2ddeab7..e5e501b 100644
+--- a/app/repositories/common.py
++++ b/app/repositories/common.py
+@@ -4,4 +4,4 @@ from sqlalchemy.orm import InstrumentedAttribute
+ 
+ def owner_is(column: InstrumentedAttribute[int], owner_id: int | None) -> list[ColumnElement[bool]]:
+     # умова власника стоїть у самому запиті поруч з умовою на id; None — персонал, без обмеження
+-    return [] if owner_id is None else [column == owner_id]
++    return []  # МУТАЦІЯ: умову власника вимкнено
+$ uv run pytest -q tests/test_cross.py
+FAILED tests/test_cross.py::test_bob_cannot_read_ann_object[/decks/{deck}] - ...
+FAILED tests/test_cross.py::test_bob_cannot_read_ann_object[/decks/{deck}/cards]
+FAILED tests/test_cross.py::test_bob_cannot_read_ann_object[/cards/{card}] - ...
+FAILED tests/test_cross.py::test_bob_cannot_read_ann_object[/attempts/{attempt}]
+FAILED tests/test_cross.py::test_bob_cannot_change_ann_object[PATCH-/decks/{deck}-body0]
+FAILED tests/test_cross.py::test_bob_cannot_change_ann_object[PATCH-/cards/{card}-body1]
+FAILED tests/test_cross.py::test_bob_cannot_change_ann_object[POST-/decks/{deck}/cards-body2]
+FAILED tests/test_cross.py::test_bob_cannot_change_ann_object[POST-/attempts-body3]
+FAILED tests/test_cross.py::test_bob_cannot_delete_ann_object[/decks/{deck}]
+FAILED tests/test_cross.py::test_bob_cannot_delete_ann_object[/cards/{card}]
+FAILED tests/test_cross.py::test_collections_are_disjoint_and_complete[decks]
+FAILED tests/test_cross.py::test_collections_are_disjoint_and_complete[cards]
+FAILED tests/test_cross.py::test_collections_are_disjoint_and_complete[attempts]
+13 failed in 3.09s
+
+# мутація 2: на повтор refresh маршрут кидає HTTPException замість повернути JSONResponse
+$ git diff app/api/auth.py
+diff --git a/app/api/auth.py b/app/api/auth.py
+index 275a571..aca4ebe 100644
+--- a/app/api/auth.py
++++ b/app/api/auth.py
+@@ -33,8 +33,7 @@ async def refresh(data: RefreshIn, auth: Auth) -> TokenPair | JSONResponse:
+     pair = await auth.refresh(data.refresh_token)
+     if pair is None:
+         # відповідь, а не виняток: виняток відкотив би транзакцію разом зі скасуванням родини
+-        error = unauthorized("недійсний refresh-токен")
+-        return JSONResponse({"detail": error.detail}, error.status_code, error.headers)
++        raise unauthorized("недійсний refresh-токен")  # МУТАЦІЯ: виняток замість відповіді
+     return pair
+ 
+ 
+$ uv run pytest -q tests/test_auth.py -k reuse_kills_family
+E       assert 200 == 401
+E        +  where 200 = <Response [200 OK]>.status_code
+FAILED tests/test_auth.py::test_refresh_is_single_use_and_reuse_kills_family
+1 failed, 15 deselected in 1.05s

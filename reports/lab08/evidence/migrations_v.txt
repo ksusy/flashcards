@@ -1,0 +1,16 @@
+﻿$ uv run pytest -v -m migrations
+============================= test session starts =============================
+platform win32 -- Python 3.14.0, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\kseni\AppData\Local\Temp\claude\s\069075539526\scratchpad\w8\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+hypothesis profile 'default'
+Using --randomly-seed=2083739937
+rootdir: C:\Users\kseni\AppData\Local\Temp\claude\s\069075539526\scratchpad\w8
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, hypothesis-6.177.0, locust-2.48.0, asyncio-1.5.0, cov-7.1.0, randomly-5.1.0, respx-0.23.1, schemathesis-4.36.2
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+collecting ... collected 229 items / 228 deselected / 1 selected
+
+tests/db/test_migrations.py::test_chain_applies_to_empty_db_and_matches_models PASSED [100%]
+
+====================== 1 passed, 228 deselected in 0.99s ======================

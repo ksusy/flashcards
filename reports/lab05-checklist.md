@@ -52,16 +52,18 @@
   декодуванні; 401 замість 403; refresh працює як access; owner_id у вхідній схемі; фільтр власника в Python
 
 ## Результати
-1. Без JWT_SECRET — ValidationError на старті, значення не друкується (hide_input_in_errors); `make .env`; .env ігнорується.
+1. Без JWT_SECRET — ValidationError на старті, значення не друкується (hide_input_in_errors); рецепт цілі `.env`: 77 байтів (CRLF); .env ігнорується.
 2. users: pw_hash, role (CHECK), is_active; refresh_tokens: token_hash UNIQUE, family_id index; міграція e434bedad223;
-   чернетка NOT NULL без значення — виправлено в три кроки; salt немає; downgrade -1 / upgrade head OK.
+   чернетка NOT NULL без значення — виправлено в три кроки; salt немає; downgrade -1 / upgrade head OK;
+   заглушки ЛР4 видаляються разом з колодами (каскад), downgrade повертає лише заглушки — задокументовано.
 3. /auth/register: 201 + Location, без hash/password; $argon2id$v=19$m=…; 409 на дубль (IntegrityError); різні хеші.
-   Argon2id 47104/2/1 — 120.3 мс.
-4. /auth/token: однакове тіло; час до пустушки 18.0 / 159.0 мс, після 146.7 / 151.3 мс; 4 поля, expires_in 900;
+   Argon2id 47104/2/1 — 120,3 мс; сторож циклу подій за 40 входів — 0 записів.
+4. /auth/token: однакове тіло; час до пустушки 18,0 / 159,0 мс, після 146,7 / 151,3 мс; 4 поля, expires_in 900;
    payload sub, exp, typ.
 5. 401 + WWW-Authenticate для: без заголовка, Bearer abc, refresh у Authorization; access → 200; securitySchemes є.
 6. Refresh: перший обмін 200, повтор 401, нова пара 401, усі рядки родини revoked = t; прострочений — 401 без скасування.
 7. require_role: user/moderator → 403, admin → 204; «порожній» маршрут → 403; security у openapi.
-8. owner_is у WHERE; 13 перехресних тестів (мутація: усі 13 падають без умови); аудит 21 маршруту.
-9. Рев'ю: тест на role/is_active/id у реєстрації. Знайдено й виправлено: пароль у 422. pytest 86 passed,
-   контракт 21/21. Звіт reports/lab05/report.md, explain — reports/lab05-explain.md.
+8. owner_is у WHERE; 13 перехресних тестів (мутація: усі 13 падають без умови); аудит усіх маршрутів: 21 маршрут
+   API + 6 службових ЛР1 + документація; чужий DELETE — 404, власний повтор — 204 (виправлено, evidence/delete_foreign.txt).
+9. Рев'ю: тест на role/is_active/id у реєстрації. Знайдено й виправлено: пароль у 422. Після злиття lab-04:
+   pytest 87 passed, ruff і mypy . чисті, контракт 21 ok / 0 DIFF. Звіт reports/lab05/report.md, explain — reports/lab05-explain.md.

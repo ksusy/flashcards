@@ -1,0 +1,22 @@
+﻿$ uv run pytest -v -p no:randomly tests/e2e/test_critical.py tests/db/test_transaction_boundary.py tests/db/test_race.py
+============================= test session starts =============================
+platform win32 -- Python 3.14.0, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\kseni\AppData\Local\Temp\claude\s\069075539526\scratchpad\w8\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+hypothesis profile 'default'
+rootdir: C:\Users\kseni\AppData\Local\Temp\claude\s\069075539526\scratchpad\w8
+configfile: pyproject.toml
+plugins: anyio-4.16.0, hypothesis-6.177.0, locust-2.48.0, asyncio-1.5.0, cov-7.1.0, respx-0.23.1, schemathesis-4.36.2
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=session, asyncio_default_test_loop_scope=session
+collecting ... collected 9 items
+
+tests/e2e/test_critical.py::test_add_card_takes_slot_and_is_readable PASSED [ 11%]
+tests/e2e/test_critical.py::test_delete_card_returns_slot_twice_204 PASSED [ 22%]
+tests/e2e/test_critical.py::test_answer_is_recorded_once PASSED          [ 33%]
+tests/e2e/test_critical.py::test_delete_deck_cascades_and_repeats_204 PASSED [ 44%]
+tests/e2e/test_critical.py::test_archive_freezes_deck PASSED             [ 55%]
+tests/e2e/test_critical.py::test_attempt_log_filters PASSED              [ 66%]
+tests/db/test_transaction_boundary.py::test_created_deck_is_committed_before_response PASSED [ 77%]
+tests/db/test_race.py::test_last_slot_goes_to_one_of_two PASSED          [ 88%]
+tests/db/test_race.py::test_parallel_retry_with_same_key_gets_first_attempt PASSED [100%]
+
+============================== 9 passed in 1.59s ==============================
