@@ -41,8 +41,8 @@ API, не ламаючи клієнтів (сумісна зміна у v1, v2 �
 | Крок 5. Чотири обробники; 422/404/500 problem+json; без `Traceback` у тілі, трасування в журналі | так | розд. 4; `crash.png`, `errors_after.png` |
 | Крок 5. 409 із власними полями; 503 з `Retry-After` при зупиненій базі, не 500 | так | розд. 3; `swagger_409_*.png`, `swagger_503_healthz.png`, `db_down.png` |
 | Крок 6. `responses` з `Problem` у `/docs`; еталон; тест трьох ознак несумісності; навмисна поломка | так, еталон — `docs/openapi.json`, а не `tests/openapi_snapshot.json` (застереження: той самий файл, дубль не потрібен) | розд. 5; `docs_post_decks_responses.png`, `compat_break.png` |
-| Крок 7. Одна сумісна зміна у v1, тест зі старими очікуваннями (`extra="ignore"`), дві несумісні зміни не зроблено | так | розд. 6; `compat_change.png` |
-| Крок 7. «Старі тести без правок», «рівно один доданий рядок у `git diff`» | застереження: два старі тести послаблено, доданих рядків 24 (відформатований JSON, два місця) | розд. 6 |
+| Крок 7. Одна сумісна зміна у v1, тест зі старими очікуваннями (`extra="ignore"`), дві несумісні зміни не зроблено | так: нове необов'язкове поле `created_at` у відповіді картки | розд. 6; `compat_change.png` |
+| Крок 7. «Старі тести без правок», «рівно один доданий рядок» у схемі | так: `tests/test_cards.py` і перевірка `set(body) == PUBLIC` у `test_decks.py` не змінені; у схемі один рядок поля (плюс `import datetime`). Застереження: тест однакової відмови входу ЛР5 мусив отримати виняток для `instance` (розд. 6) | розд. 6; [evidence/compat_change.txt](evidence/compat_change.txt) |
 | Крок 8. v2 з несумісною зміною; v1 `deprecated=True`, `Deprecation`, `Sunset` у HTTP-даті; v1 = перетворювач над спільним сервісом | так | розд. 7; `swagger_v1_headers.png`, `swagger_v2_*.png`, `docs_overview.png`, `versions.png` |
 | Крок 8. Після дати 410 з `successor` і посиланням на документацію, v2 працює; план виведення з п'яти пунктів | так | розд. 7; `swagger_v1_410.png`, `swagger_v2_after_sunset.png`, `versions_410.png` |
 | Індивідуальне. Модель, функція, ієрархія, чотири обробники, ідентифікатор випадку | так | розд. 2-4 |
@@ -77,7 +77,7 @@ API, не ламаючи клієнтів (сумісна зміна у v1, v2 �
 | [`2510e8d`](https://github.com/ksusy/flashcards/commit/2510e8d) | тест однакової відмови входу порівнює тіло без `instance` (див. розділ 6) |
 | [`717bc09`](https://github.com/ksusy/flashcards/commit/717bc09) | чотири обробники, 503 з `Retry-After`, тести шляху помилки |
 | [`d5c67b3`](https://github.com/ksusy/flashcards/commit/d5c67b3) | помилки в специфікації як problem+json, еталон `docs/openapi.json`, тест несумісності |
-| [`c83ab61`](https://github.com/ksusy/flashcards/commit/c83ab61) | сумісна зміна у v1 (`archived_at`), тест старого клієнта |
+| [`c83ab61`](https://github.com/ksusy/flashcards/commit/c83ab61) | перша редакція сумісної зміни (`archived_at` у колоді); замінена на `created_at` картки, див. розд. 6 |
 | [`4ca9328`](https://github.com/ksusy/flashcards/commit/4ca9328) | v2 колод, v1 `deprecated`, `Deprecation`/`Sunset`/`Link`, 410 після дати |
 | [`43ead91`](https://github.com/ksusy/flashcards/commit/43ead91) | рев'ю: 503 лише на збої з'єднання з базою |
 | [`18fe5c9`](https://github.com/ksusy/flashcards/commit/18fe5c9) | 410 з полем `docs` — посиланням на документацію переходу |
@@ -317,93 +317,71 @@ pytest):
 $ uv run pytest -q -p no:warnings tests/test_openapi_compat.py
 E       AssertionError: assert ['DeckListIte... поле зникло'] == []
 E         Left contains 2 more items, first extra item: 'DeckListItem.card_slots: поле зникло'
-1 failed, 1 passed in 0.89s
+1 failed, 1 passed in 1.01s
 
 # назву повернуто
 $ uv run pytest -q -p no:warnings tests/test_openapi_compat.py
-2 passed in 0.53s
+2 passed in 0.55s
 ```
 
 ## 6. Сумісна зміна у v1
 
-У відповідь колоди (`DeckPublic`, отже й елемент списку) додано необов'язкове поле
-`archived_at: datetime | None = None` — дату архівації. Еталон після зміни: лише додані рядки
-([evidence/compat_change.txt](evidence/compat_change.txt), знято в коміті `c83ab61`):
+У відповідь картки (`CardPublic`, отже й елемент переліку карток колоди) додано необов'язкове поле
+`created_at: datetime | None = None` — час створення (колонка вже є в моделі). Diff схеми — один рядок поля
+плюс `import datetime` ([evidence/compat_change.txt](evidence/compat_change.txt)):
 
 ```text
-$ git diff --stat docs/openapi.json   # еталон після сумісної зміни
- docs/openapi.json | 24 ++++++++++++++++++++++++
- 1 file changed, 24 insertions(+)
-$ git diff docs/openapi.json | grep -c "^-[^-]"   # видалених рядків
-0
-$ uv run pytest -q tests/test_compat_v1.py tests/test_openapi_compat.py
-4 passed in 0.85s
++from datetime import datetime
++    created_at: datetime | None = None  # сумісна зміна v1 (ЛР6): нове необов'язкове поле
 ```
 
-Методичка чекає «рівно один доданий рядок»; у нас 24, бо `docs/openapi.json` відформатовано з відступами, і
-опис одного поля займає 12 рядків (`anyOf` з датою і `null`), а поле з'явилося у двох схемах — `DeckPublic` і
-`DeckListItem`. Видалених рядків 0.
+**Чому картка, а не колода.** Перша редакція додавала `archived_at` у відповідь колоди (коміт `c83ab61`). Тоді
+тест ЛР2 `test_create_returns_201_location_and_public_fields`, який порівнює **точний** набір полів
+(`set(body) == PUBLIC`), довелося послабити до `PUBLIC <= set(body)`, а методичка вимагає «старий тест проходить
+без жодної правки». Нове поле неможливо додати у відповідь, чий старий тест ловить точний набір полів, не
+зламавши його, тож сумісну зміну перенесено в ресурс, чиї старі тести набір полів не фіксують (картки). Після
+цього `tests/test_cards.py` і перевірка `set(body) == PUBLIC` повернуті в первісний вигляд (diff проти `lab-05`
+порожній), v1 колоди нічого не додає (`archived_at` лишається лише у v2). Еталон `docs/openapi.json` оновлено
+разом зі зміною; тест несумісності на додане необов'язкове поле не спрацьовує.
 
 Тест сумісності — клієнт, зібраний до зміни, читає відповідь моделлю з `extra="ignore"`
 ([tests/test_compat_v1.py](../../tests/test_compat_v1.py)):
 
 ```python
-from datetime import datetime
-from typing import Any
-
-from httpx import AsyncClient
-from pydantic import BaseModel, ConfigDict
-
-from tests.conftest import ANN
-
-DECKS = "/api/v1/decks"
-
-
-class OldClientDeck(BaseModel):
-    # колода очима клієнта, зібраного до ЛР6: незнайомі поля ігнорує, а не відкидає
+class OldClientCard(BaseModel):
+    # картка очима клієнта, зібраного до ЛР6: незнайомі поля ігнорує, а не відкидає
     model_config = ConfigDict(extra="ignore")
 
     id: int
-    owner_id: int
-    title: str
-    description: str
-    daily_goal: int
-    new_per_day: int
-    settings: dict[str, Any]
-    archived: bool
-    card_slots: int
-    created_at: datetime
+    deck_id: int
+    front: str
+    back: str
 
 
-async def test_old_client_still_reads_v1_deck(client: AsyncClient) -> None:
-    created = await client.post(DECKS, json={"title": "Compat"}, headers=ANN)
-    deck = OldClientDeck.model_validate(created.json())
-    patched = await client.patch(f"{DECKS}/{deck.id}", json={"archived": True}, headers=ANN)
-    old = OldClientDeck.model_validate(patched.json())
-    assert (old.title, old.archived, old.daily_goal) == ("Compat", True, 20)
-    listed = (await client.get(DECKS, headers=ANN)).json()["items"]
-    assert [OldClientDeck.model_validate(d).id for d in listed] == [deck.id]
+async def test_old_client_still_reads_v1_card(client: AsyncClient) -> None:
+    card = OldClientCard.model_validate(await make_card(client))
+    got = await client.get(f"/api/v1/cards/{card.id}", headers=ANN)
+    assert OldClientCard.model_validate(got.json()) == card
+    listed = (await client.get(f"{DECKS}/{card.deck_id}/cards", headers=ANN)).json()["items"]
+    assert [OldClientCard.model_validate(c).id for c in listed] == [card.id]
 
 
 async def test_new_field_is_visible_to_new_clients(client: AsyncClient) -> None:
-    created = (await client.post(DECKS, json={"title": "Compat"}, headers=ANN)).json()
-    assert created["archived_at"] is None
-    patched = await client.patch(f"{DECKS}/{created['id']}", json={"archived": True}, headers=ANN)
-    assert datetime.fromisoformat(patched.json()["archived_at"])
+    created = await make_card(client)
+    assert datetime.fromisoformat(str(created["created_at"]))
 ```
 
-**Свідоме відхилення від методички: два старі тести змінено.** Методичка вимагає, щоб старі тести проходили
-без жодної правки. Два тести я змінила, і обидва порівнювали тіло «до байта»:
+**Правки старих тестів, які лишилися, і чому.** Методичка вимагає зелених старих тестів «без правок» саме для
+сумісної зміни; ці правки спричинені іншими кроками й не ослабляють обіцянок:
 
-1. `test_create_returns_201_location_and_public_fields` (ЛР2) перевіряв **точний** набір полів
-   (`set(body) == PUBLIC`), тобто поводився як клієнт з `extra="forbid"` — саме від такого клієнта методичка
-   застерігає. Він забороняв будь-яке нове поле. У коміті `c83ab61` перевірку змінено на «усі обіцяні поля є»
-   (`PUBLIC <= set(body)`).
-2. Тест однакової відмови входу (ЛР5) порівнював тіла двох відмов цілком. Після появи `instance` тіла законно
-   різняться id випадку, тож тест тепер порівнює всі поля, крім `instance` (коміт `2510e8d`).
-
-Обидві правки послаблюють лише порівняння, а не обіцянку: жодне поле, на яке спирався старий клієнт, не зникло.
-Сумісність для справжнього старого клієнта доводить окремий `OldClientDeck` вище.
+1. `test_unknown_email_and_wrong_password_look_the_same` (ЛР5) порівнював тіла двох відмов входу «до байта».
+   Крок 4 вимагає, щоб кожна помилка мала `instance` з унікальним ідентифікатором випадку, тож два різні запити
+   не можуть мати однакові тіла. Тест тепер порівнює всі поля, крім `instance` (коміт `2510e8d`). Повернути
+   його без правки можна було б лише відмовою від `instance`, тобто від кроку 4. Лишається задокументованим
+   відхиленням.
+2. Тести 422 (`test_decks.py`, `test_auth.py`) читають `errors` замість `detail`: крок 5 вимагає поле `errors`
+   у відповіді валідації. `test_race.py`: тип винятку `Conflict` став `NoCardSlots` за каталогом (крок 3).
+   Обіцянки (статус, що саме хибне) ті самі.
 
 Дві несумісні зміни, яких свідомо **не** зроблено у v1:
 
@@ -432,61 +410,47 @@ DELETE. Різниця з v1 лише у схемах `DeckV2`, `DeckCreateV2`, 
 [evidence/versions_410.txt](evidence/versions_410.txt)):
 
 ```text
-$ curl -si -X POST localhost:8000/api/v2/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"title":"Версії","limits":{"daily_goal":30,"new_per_day":5}}' | tee v2.txt
+# сервер: uv run uvicorn scripts.boom_app:app --port 8106 --log-config logging.json > srv.log 2>&1 (повторний запуск після виправлень; база PostgreSQL у docker, порт 5461)
+# V1_DECKS_SUNSET не задано: дата за замовчуванням 2027-06-30T23:59:59Z
+$ curl -si -X POST localhost:8106/api/v2/decks -H "$H" -H 'Content-Type: application/json' -d '{"title":"Версії","limits":{"daily_goal":30,"new_per_day":5}}'
 HTTP/1.1 201 Created
-date: Thu, 17 Dec 2026 01:04:56 GMT
+date: Thu, 17 Dec 2026 08:06:01 GMT
 server: uvicorn
 content-length: 197
 content-type: application/json
-location: /api/v2/decks/9
-x-process-time: 74.2
-x-request-id: 25cda88d3f80
+location: /api/v2/decks/2
+x-process-time: 92.1
+x-request-id: 487ab4343445
 
-{"id":9,"owner_id":4,"title":"Версії","description":"","limits":{"daily_goal":30,"new_per_day":5},"settings":{},"archived_at":null,"card_slots":500,"created_at":"2026-12-17T01:04:57.689745Z"}
-$ curl -si localhost:8000/api/v1/decks/$V -H "Authorization: Bearer $T"   # та сама колода через v1
+{"id":2,"owner_id":6,"title":"Версії","description":"","limits":{"daily_goal":30,"new_per_day":5},"settings":{},"archived_at":null,"card_slots":500,"created_at":"2026-12-17T08:06:02.009029Z"}
+$ curl -si localhost:8106/api/v1/decks/2 -H "$H"   # та сама колода через v1
 HTTP/1.1 200 OK
-date: Thu, 17 Dec 2026 01:04:57 GMT
+date: Thu, 17 Dec 2026 08:06:01 GMT
 server: uvicorn
-content-length: 203
+content-length: 184
 content-type: application/json
 deprecation: true
 sunset: Wed, 30 Jun 2027 23:59:59 GMT
-link: </api/v2/decks/9>; rel="successor-version"
-x-process-time: 15.9
-x-request-id: 3e1d04e5f8d1
+link: </api/v2/decks/2>; rel="successor-version"
+x-process-time: 41.6
+x-request-id: 48bd88b9f062
 
-{"title":"Версії","description":"","daily_goal":30,"new_per_day":5,"settings":{},"id":9,"owner_id":4,"archived":false,"card_slots":500,"created_at":"2026-12-17T01:04:57.689745Z","archived_at":null}
-$ curl -si localhost:8000/api/v1/decks/$V/cards -H "Authorization: Bearer $T" | grep -icE '^(deprecation|sunset):'   # вкладені картки — ресурс карток, не застарівають
+{"title":"Версії","description":"","daily_goal":30,"new_per_day":5,"settings":{},"id":2,"owner_id":6,"archived":false,"card_slots":500,"created_at":"2026-12-17T08:06:02.009029Z"}
+$ curl -si localhost:8106/api/v1/decks/2/cards -H "$H" | grep -icE '^(deprecation|sunset):'   # вкладені картки не застарівають
 0
 
-$ curl -si -X DELETE localhost:8000/api/v2/decks/$V -H "Authorization: Bearer $T"   # 204 без тіла й без content-type
+$ curl -si -X DELETE localhost:8106/api/v2/decks/2 -H "$H"   # 204 без тіла й без content-type
 HTTP/1.1 204 No Content
-date: Thu, 17 Dec 2026 01:04:58 GMT
+date: Thu, 17 Dec 2026 08:06:02 GMT
 server: uvicorn
-x-process-time: 16.8
-x-request-id: 284a732bacfe
+x-process-time: 61.3
+x-request-id: 17c362037970
 
-$ curl -s -o /dev/null -A 'demo-client/1.0' localhost:8000/api/v1/decks -H "Authorization: Bearer $T"   # другий клієнт v1 з іншим User-Agent
-$ grep v1_decks_call srv8000.log | grep -o 'user=[^ ]* agent=[^ ]*' | sort | uniq -c   # звернення до v1 за клієнтами
-      1 user=4 agent=curl/8.12.1
-      1 user=4 agent=demo-client/1.0
 
-# сервер перезапущено з V1_DECKS_SUNSET=2020-01-01T00:00:00Z (дата вимкнення в минулому)
-$ curl -si localhost:8000/api/v1/decks/1 -H "Authorization: Bearer $T"
-HTTP/1.1 410 Gone
-date: Thu, 17 Dec 2026 01:05:10 GMT
-server: uvicorn
-x-request-id: ae4f7fa77b18
-content-length: 375
-content-type: application/problem+json
-x-process-time: 24.8
-
-{"type":"https://flashcards.example/problems/gone","title":"Версію API вимкнено","status":410,"detail":"/api/v1/decks вимкнено 2020-01-01; перейдіть на v2","instance":"urn:flashcards:case:ae4f7fa77b18","successor":"/api/v2/decks/1","docs":"https://github.com/ksusy/flashcards/blob/lab-06/docs/api-contract.md#версія-2-колод-лр6"}
-$ curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8000/api/v1/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"title":"після дати"}'   # будь-який метод v1 колод
-410
-
-$ curl -s -o /dev/null -w '%{http_code}\n' localhost:8000/api/v2/decks/1 -H "Authorization: Bearer $T"
-200
+$ curl -s -o /dev/null -A 'demo-client/1.0' localhost:8106/api/v1/decks -H "$H"   # другий клієнт v1 з іншим User-Agent
+$ grep v1_decks_call srv.log | grep -o 'user=[^ ]* agent=[^ ]*' | sort | uniq -c   # звернення до v1 за клієнтами
+      1 user=6 agent=curl/8.12.1
+      1 user=6 agent=demo-client/1.0
 ```
 
 `demo-client/1.0` — User-Agent, заданий у команді через `-A`, щоб показати розбиття за клієнтами.
@@ -514,7 +478,7 @@ $ curl -s -o /dev/null -w '%{http_code}\n' localhost:8000/api/v2/decks/1 -H "Aut
 $ uv run pytest -q -p no:warnings   # -p no:warnings: без попередження httpx/starlette про застарілий TestClient
 ........................................................................ [ 65%]
 ......................................                                   [100%]
-110 passed in 13.75s
+110 passed in 16.37s
 ```
 
 Список 23 тестів файлів ЛР6 (`pytest -v`) — у [evidence/pytest.txt](evidence/pytest.txt). Лінтер, типи й

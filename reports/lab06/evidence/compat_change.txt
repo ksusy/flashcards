@@ -1,7 +1,10 @@
-$ git diff --stat docs/openapi.json   # еталон після сумісної зміни
- docs/openapi.json | 24 ++++++++++++++++++++++++
- 1 file changed, 24 insertions(+)
-$ git diff docs/openapi.json | grep -c "^-[^-]"   # видалених рядків
+$ git diff lab-05 -- app/schemas/card.py | grep "^[+-][^+-]"   # сумісна зміна v1: схема виходу картки (поле + import)
++from datetime import datetime
++    created_at: datetime | None = None  # сумісна зміна v1 (ЛР6): нове необов'язкове поле
+$ git diff lab-05 -- tests/test_cards.py | wc -l   # старі тести карток: без правок
 0
-$ uv run pytest -q tests/test_compat_v1.py tests/test_openapi_compat.py
-4 passed in 0.85s
+$ git diff lab-05 -- tests/test_decks.py | grep -c PUBLIC   # перевірка set(body) == PUBLIC не чіпана
+0
+$ uv run pytest -q tests/test_cards.py tests/test_decks.py tests/test_compat_v1.py tests/test_openapi_compat.py
+.....................                                                    [100%]
+21 passed in 3.16s

@@ -28,8 +28,7 @@ async def test_create_returns_201_location_and_public_fields(client: AsyncClient
     assert r.status_code == 201
     body = r.json()
     assert r.headers["location"] == f"/api/v1/decks/{body['id']}"
-    # ЛР6: точний збіг набору полів забороняв будь-яке нове поле; тепер — «усі обіцяні є»
-    assert PUBLIC <= set(body)
+    assert set(body) == PUBLIC  # жодних внутрішніх полів
     assert body["owner_id"] == IDS["ann@example.com"]
 
 

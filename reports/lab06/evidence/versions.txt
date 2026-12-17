@@ -1,48 +1,41 @@
-# сервер: uv run uvicorn scripts.boom_app:app --port 8000 --log-config logging.json > srv8000.log 2>&1 (новий запуск; база — l6db на :5441)
+# сервер: uv run uvicorn scripts.boom_app:app --port 8106 --log-config logging.json > srv.log 2>&1 (повторний запуск після виправлень; база PostgreSQL у docker, порт 5461)
 # V1_DECKS_SUNSET не задано: дата за замовчуванням 2027-06-30T23:59:59Z
-$ T=$(curl -s -d 'username=petro@example.com&password=secret-123' localhost:8000/api/v1/auth/token | python -c "import json,sys; print(json.load(sys.stdin)['access_token'])")
-
-$ curl -si -X POST localhost:8000/api/v2/decks -H "Authorization: Bearer $T" -H 'Content-Type: application/json' -d '{"title":"Версії","limits":{"daily_goal":30,"new_per_day":5}}' | tee v2.txt
+$ curl -si -X POST localhost:8106/api/v2/decks -H "$H" -H 'Content-Type: application/json' -d '{"title":"Версії","limits":{"daily_goal":30,"new_per_day":5}}'
 HTTP/1.1 201 Created
-date: Thu, 17 Dec 2026 01:04:56 GMT
+date: Thu, 17 Dec 2026 08:06:01 GMT
 server: uvicorn
 content-length: 197
 content-type: application/json
-location: /api/v2/decks/9
-x-process-time: 74.2
-x-request-id: 25cda88d3f80
+location: /api/v2/decks/2
+x-process-time: 92.1
+x-request-id: 487ab4343445
 
-{"id":9,"owner_id":4,"title":"Версії","description":"","limits":{"daily_goal":30,"new_per_day":5},"settings":{},"archived_at":null,"card_slots":500,"created_at":"2026-12-17T01:04:57.689745Z"}
-$ V=$(tail -n 1 v2.txt | python -c "import json,sys; print(json.load(sys.stdin)['id'])"); rm v2.txt; echo $V
-9
-
-$ curl -si localhost:8000/api/v1/decks/$V -H "Authorization: Bearer $T"   # та сама колода через v1
+{"id":2,"owner_id":6,"title":"Версії","description":"","limits":{"daily_goal":30,"new_per_day":5},"settings":{},"archived_at":null,"card_slots":500,"created_at":"2026-12-17T08:06:02.009029Z"}
+$ curl -si localhost:8106/api/v1/decks/2 -H "$H"   # та сама колода через v1
 HTTP/1.1 200 OK
-date: Thu, 17 Dec 2026 01:04:57 GMT
+date: Thu, 17 Dec 2026 08:06:01 GMT
 server: uvicorn
-content-length: 203
+content-length: 184
 content-type: application/json
 deprecation: true
 sunset: Wed, 30 Jun 2027 23:59:59 GMT
-link: </api/v2/decks/9>; rel="successor-version"
-x-process-time: 15.9
-x-request-id: 3e1d04e5f8d1
+link: </api/v2/decks/2>; rel="successor-version"
+x-process-time: 41.6
+x-request-id: 48bd88b9f062
 
-{"title":"Версії","description":"","daily_goal":30,"new_per_day":5,"settings":{},"id":9,"owner_id":4,"archived":false,"card_slots":500,"created_at":"2026-12-17T01:04:57.689745Z","archived_at":null}
-$ curl -si localhost:8000/api/v1/decks/$V/cards -H "Authorization: Bearer $T" | grep -icE '^(deprecation|sunset):'   # вкладені картки — ресурс карток, не застарівають
+{"title":"Версії","description":"","daily_goal":30,"new_per_day":5,"settings":{},"id":2,"owner_id":6,"archived":false,"card_slots":500,"created_at":"2026-12-17T08:06:02.009029Z"}
+$ curl -si localhost:8106/api/v1/decks/2/cards -H "$H" | grep -icE '^(deprecation|sunset):'   # вкладені картки не застарівають
 0
 
-$ curl -si -X DELETE localhost:8000/api/v2/decks/$V -H "Authorization: Bearer $T"   # 204 без тіла й без content-type
+$ curl -si -X DELETE localhost:8106/api/v2/decks/2 -H "$H"   # 204 без тіла й без content-type
 HTTP/1.1 204 No Content
-date: Thu, 17 Dec 2026 01:04:58 GMT
+date: Thu, 17 Dec 2026 08:06:02 GMT
 server: uvicorn
-x-process-time: 16.8
-x-request-id: 284a732bacfe
+x-process-time: 61.3
+x-request-id: 17c362037970
 
 
-$ curl -s -o /dev/null -A 'demo-client/1.0' localhost:8000/api/v1/decks -H "Authorization: Bearer $T"   # другий клієнт v1 з іншим User-Agent
-
-$ grep v1_decks_call srv8000.log | grep -o 'user=[^ ]* agent=[^ ]*' | sort | uniq -c   # звернення до v1 за клієнтами
-      1 user=4 agent=curl/8.12.1
-      1 user=4 agent=demo-client/1.0
-
+$ curl -s -o /dev/null -A 'demo-client/1.0' localhost:8106/api/v1/decks -H "$H"   # другий клієнт v1 з іншим User-Agent
+$ grep v1_decks_call srv.log | grep -o 'user=[^ ]* agent=[^ ]*' | sort | uniq -c   # звернення до v1 за клієнтами
+      1 user=6 agent=curl/8.12.1
+      1 user=6 agent=demo-client/1.0

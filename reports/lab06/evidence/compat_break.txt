@@ -1,18 +1,14 @@
 # навмисна поломка: у DeckPublic поле card_slots перейменовано на slots_left
-$ git diff app/schemas/deck.py
-diff --git a/app/schemas/deck.py b/app/schemas/deck.py
-index 0aa7027..81e8003 100644
---- a/app/schemas/deck.py
-+++ b/app/schemas/deck.py
-@@ -88,7 +88,7 @@ class DeckPublic(DeckBase):
+$ git diff -U1 app/schemas/deck.py   # лише мутація; сумісна зміна ЛР6 у схемі колоди відсутня
+@@ -88,7 +88,7 @@
      id: int
      owner_id: int
      archived: bool
 -    card_slots: int
 +    slots_left: int  # МУТАЦІЯ: перейменовано card_slots
      created_at: datetime
-     # сумісна зміна ЛР6: нове необов'язкове поле, старі клієнти його просто не читають
-     archived_at: datetime | None = None
+ 
+ 
 $ uv run pytest -q -p no:warnings tests/test_openapi_compat.py
 F.                                                                       [100%]
 ================================== FAILURES ===================================
@@ -31,9 +27,9 @@ INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 =========================== short test summary info ===========================
 FAILED tests/test_openapi_compat.py::test_no_breaking_changes_against_snapshot
-1 failed, 1 passed in 0.89s
+1 failed, 1 passed in 1.01s
 
 # назву повернуто
 $ uv run pytest -q -p no:warnings tests/test_openapi_compat.py
 ..                                                                       [100%]
-2 passed in 0.53s
+2 passed in 0.55s
