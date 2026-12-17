@@ -12,19 +12,19 @@ from tests.conftest import ANN, BOB, MOD
 ACTORS = {"анонім": {}, "власник": ANN, "сторонній": BOB, "працівник": MOD}
 NEW = {"title": "змінено"}
 # (метод, шлях, тіло, коди власника, стороннього й працівника); аноніму завжди 401.
-# Працівник (moderator) читає чуже, але не змінює; DELETE чужого — 204 без видалення (контракт ЛР3)
+# Працівник (moderator) читає чуже, але не змінює; DELETE чужого — 404 (ЛР5), повтор власного — 204
 ROUTES: list[tuple[str, str, dict[str, Any] | None, int, int, int]] = [
     ("GET", "/api/v1/decks/{deck}", None, 200, 404, 200),
     ("GET", "/api/v2/decks/{deck}", None, 200, 404, 200),
     ("PATCH", "/api/v1/decks/{deck}", NEW, 200, 404, 404),
     ("PATCH", "/api/v2/decks/{deck}", NEW, 200, 404, 404),
-    ("DELETE", "/api/v1/decks/{deck}", None, 204, 204, 204),
-    ("DELETE", "/api/v2/decks/{deck}", None, 204, 204, 204),
+    ("DELETE", "/api/v1/decks/{deck}", None, 204, 404, 404),
+    ("DELETE", "/api/v2/decks/{deck}", None, 204, 404, 404),
     ("GET", "/api/v1/decks/{deck}/cards", None, 200, 404, 200),
     ("POST", "/api/v1/decks/{deck}/cards", {"front": "нове", "back": "x"}, 201, 404, 404),
     ("GET", "/api/v1/cards/{card}", None, 200, 404, 200),
     ("PATCH", "/api/v1/cards/{card}", {"back": "змінено"}, 200, 404, 404),
-    ("DELETE", "/api/v1/cards/{card}", None, 204, 204, 204),
+    ("DELETE", "/api/v1/cards/{card}", None, 204, 404, 404),
     ("GET", "/api/v1/cards/{card}/definition", None, 200, 404, 200),
     ("GET", "/api/v1/attempts/{attempt}", None, 200, 404, 200),
     ("DELETE", "/api/v1/admin/decks/{deck}", None, 403, 403, 403),

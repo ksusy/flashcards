@@ -1,0 +1,34 @@
+# Свіжий прогін на чистій базі (110 тис. спроб, PostgreSQL у docker на 5459, Redis на 6399, сервіс на 8009)
+# машина навантажена іншими процесами: абсолютні мс відрізняються від основних вимірів у розд. 4-7
+$ redis-cli flushall   # кеш порожній
+$ python -m scripts.bench --path '/api/v1/stats' --n 200 --user seed-ann@example.com --password <seed>   # порт 8009
+GET /api/v1/stats  n=200  коди=[200]
+  p50=14.4 мс  p95=28.8 мс  середнє=16.6 мс
+  SQL на запит: [1]
+$ redis-cli mget cache:stats:hits cache:stats:misses
+200
+1
+$ redis-cli ttl stats:v1:<user_id>
+stats:v1:304
+63
+$ python -m scripts.bench --path '/api/v1/attempts?card_id=1&limit=20' --n 200 --user seed-ann@example.com --password <seed>   # порт 8009
+GET /api/v1/attempts?card_id=1&limit=20  n=200  коди=[200]
+  p50=19.8 мс  p95=32.8 мс  середнє=21.3 мс
+  SQL на запит: [3]
+$ python -m scripts.bench --path '/api/v1/attempts?limit=20&offset=0' --n 200 --user seed-ann@example.com --password <seed>   # порт 8009
+GET /api/v1/attempts?limit=20&offset=0  n=200  коди=[200]
+  p50=24.0 мс  p95=46.0 мс  середнє=27.3 мс
+  SQL на запит: [3]
+$ python -m scripts.bench --path '/api/v1/attempts?limit=20&offset=10000' --n 200 --user seed-ann@example.com --password <seed>   # порт 8009
+GET /api/v1/attempts?limit=20&offset=10000  n=200  коди=[200]
+  p50=27.1 мс  p95=38.1 мс  середнє=28.5 мс
+  SQL на запит: [3]
+$ psql -c "select indexrelname, idx_scan from pg_stat_user_indexes where relname='attempts'"
+       indexrelname        | idx_scan 
+---------------------------+----------
+ pk_attempts               |        0
+ uq_attempts_user_key      |     1586
+ ix_attempts_user_answered |      798
+ ix_attempts_card_answered |      806
+(4 rows)
+

@@ -1,0 +1,36 @@
+# T = access_token seed-користувача (POST /api/v1/auth/token); пароль у звіт не потрапляє
+== limit: стеля 100 у контракті
+
+$ curl -s -w '\n%{http_code}\n' localhost:8007/api/v1/decks?limit=1000 -H Authorization: Bearer $T
+{"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 1","instance":"urn:flashcards:case:77bb689254d4","errors":[{"type":"less_than_equal","loc":["query","limit"],"msg":"Input should be less than or equal to 100","input":"1000","ctx":{"le":100}}]}
+422
+
+== кожен код із responses відтворено, тіло має type/title/status/detail
+
+$ curl -s -w '\n%{http_code}\n' localhost:8007/api/v1/decks
+{"type":"https://flashcards.example/problems/unauthorized","title":"Потрібна автентифікація","status":401,"detail":"Not authenticated","instance":"urn:flashcards:case:bb8a55a27566"}
+401
+
+$ curl -s -w '\n%{http_code}\n' localhost:8007/api/v1/decks/999999 -H Authorization: Bearer $T
+{"type":"https://flashcards.example/problems/not-found","title":"Ресурс не знайдено","status":404,"detail":"колоду не знайдено","instance":"urn:flashcards:case:d0255af389e9"}
+404
+
+$ curl -s -w '\n%{http_code}\n' -X PATCH localhost:8007/api/v1/decks/1 -H Authorization: Bearer $T -H Content-Type: application/json -d {}
+{"type":"https://flashcards.example/problems/empty-update","title":"Порожня зміна","status":400,"detail":"PATCH без жодного поля нічого не змінює","instance":"urn:flashcards:case:cd829e211ea3"}
+400
+
+$ curl -s -w '\n%{http_code}\n' -X DELETE localhost:8007/api/v1/admin/decks/1 -H Authorization: Bearer $T
+{"type":"https://flashcards.example/problems/forbidden","title":"Недостатньо прав","status":403,"detail":"дія потребує ролі admin","instance":"urn:flashcards:case:8e7fca578c0e","required_role":"admin"}
+403
+
+$ curl -s -w '\n%{http_code}\n' -X POST localhost:8007/api/v1/decks/100/cards -H Authorization: Bearer $T -H Content-Type: application/json -d {"front":"dup-q","back":"a"}
+{"id":3601,"deck_id":100,"front":"dup-q","back":"a"}
+201
+
+$ curl -s -w '\n%{http_code}\n' -X POST localhost:8007/api/v1/decks/100/cards -H Authorization: Bearer $T -H Content-Type: application/json -d {"front":"dup-q","back":"a"}
+{"type":"https://flashcards.example/problems/duplicate","title":"Такий об'єкт уже існує","status":409,"detail":"у колоді вже є картка з таким питанням","instance":"urn:flashcards:case:836ef1611477","field":"front"}
+409
+
+$ curl -s -w '\n%{http_code}\n' -X POST localhost:8007/api/v1/decks/100/cards -H Authorization: Bearer $T -H Content-Type: application/json -d {"front":
+{"type":"https://flashcards.example/problems/validation","title":"Запит не пройшов перевірку","status":422,"detail":"хибних полів: 1","instance":"urn:flashcards:case:c30cf2d9e770","errors":[{"type":"json_invalid","loc":["body",9],"msg":"JSON decode error","input":{},"ctx":{"error":"Expecting value"}}]}
+422

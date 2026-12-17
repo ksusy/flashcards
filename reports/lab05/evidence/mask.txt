@@ -1,2 +1,17 @@
-$ curl -s -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"x@example.com","password":"short7"}'   # до: "input":"short7"
+# сервер: uv run uvicorn app.main:app --port 8000 > srv8000.log 2>&1 (база flashcards_l5)
+# ДО: коміт 51c94d7 (до eaac8ee), той самий сервер на :8000
+$ curl -s -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"x@example.com","password":"short7"}'
+{"detail":[{"type":"too_short","loc":["body","password"],"msg":"Value should have at least 8 items after validation, not 6","input":"short7","ctx":{"field_type":"Value","min_length":8,"actual_length":6}}]}
+
+# ПІСЛЯ: гілка lab-05
+$ curl -s -X POST localhost:8000/api/v1/auth/register -H 'Content-Type: application/json' -d '{"email":"x@example.com","password":"short7"}'
 {"detail":[{"type":"too_short","loc":["body","password"],"msg":"Value should have at least 8 items after validation, not 6","input":"***","ctx":{"field_type":"Value","min_length":8,"actual_length":6}}]}
+$ curl -s -d 'password=leaked-secret' localhost:8000/api/v1/auth/token   # форма входу без username
+{"detail":[{"type":"missing","loc":["body","username"],"msg":"Field required","input":null}]}
+$ curl -s -o /dev/null -w '%{http_code}\n' -d 'username=petro@example.com&password=leaked-secret' localhost:8000/api/v1/auth/token
+401
+$ grep -c leaked-secret srv8000.log   # srv8000.log — stdout і stderr цього запуску uvicorn: пароля немає
+0
+$ grep auth/token srv8000.log   # у журналі доступу лише метод, шлях і код
+INFO:     127.0.0.1:49342 - "POST /api/v1/auth/token HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:54670 - "POST /api/v1/auth/token HTTP/1.1" 401 Unauthorized

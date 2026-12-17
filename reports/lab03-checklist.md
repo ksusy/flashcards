@@ -32,7 +32,7 @@
 - [x] Вивід pytest із тестами ідемпотентності й меж параметрів колекції
 - [x] Обґрунтування: стратегія пагінації з очікуваним розміром; спосіб ідемпотентності POST і чому не другий
 - [x] Правило для чужого ресурсу (404) і перелік обробників, де воно застосоване
-- [x] Посилання на гілку (у нас lab-03 за правилом репозиторію) і коміт узгодження таблиці з реалізацією
+- [x] Посилання на гілку (у нас lab-03 за правилом репозиторію) і коміт узгодження таблиці з реалізацією (dfa816e)
 
 ## Типові помилки
 - дієслова в шляхах; 200 на створення; 404 на повторний DELETE; 500 на передбачену ситуацію;
@@ -44,11 +44,15 @@
 2. docs/api-contract.md: 16 рядків, іменники, загальні правила (7919ad7, оновлено в b546c68, f90d54b).
 3. Канонічні адреси /decks/{id}, /cards/{id}, /attempts/{id}; DELETE 204 -> None (321b3b2).
 4. Повторний DELETE 204; POST /attempts з Idempotency-Key: повтор — той самий id, інше тіло — 409;
-   tests/test_idempotency.py 4 passed.
+   tests/test_idempotency.py 4 passed. DELETE оголошені з response_class=Response: 204 без Content-Type (0345c27).
 5. DeckQuery: q, archived, created_after (AwareDatetime), sort Literal + SORTS, limit 1..100, offset 0..10000,
-   хвіст id; конверт Page[T]. Межі з обох боків у тестах (limit 0/101 → 422, 1/100 → 200; offset 10001 → 422).
-6. 409: дубль назви колоди / front картки; архівна колода. Чуже → 404 (test_foreign_objects_are_404).
+   хвіст id; конверт Page[T]. Межі з обох боків у тестах (limit 0/101 → 422; limit=1 → 200; limit=100 з
+   offset=10000 → 200; offset −1/10001 → 422). Сторінки без перетину — test_pages_do_not_overlap.
+6. 409: дубль назви колоди / front картки; архівна колода. Чуже → 404 для всіх 8 обробників, чужий DELETE
+   колоди й картки нічого не видаляє (test_foreign_objects_are_404). grep 500 і журнал — evidence/no_500.txt.
+   Унікальність — перевірка в сервісі (сховище в пам'яті); індекс і IntegrityError — ЛР4.
 7. /decks/{id}/cards == /cards?deck_id (test_nested_list_equals_filter).
-8. scripts/contract_check.py: перший прогін 7 DIFF (422 для {id}), виправлено таблицю; зараз 16/16 ok (7aa928b).
+8. scripts/contract_check.py: перший прогін 7 DIFF (422 для {id}), виправлено таблицю; зараз 16/16 ok (dfa816e).
 9. Рев'ю: 500 на created_after без зони → 422; ключ з іншим тілом → 409; видалення картки в архівній колоді
-   записано в контракт. ruff/mypy чисті, pytest 45 passed. Звіт reports/lab03/report.md, explain — reports/lab03-explain.md.
+   записано в контракт. ruff/mypy чисті (evidence/lint.txt), pytest 46 passed; чистий клон —
+   evidence/clean_clone.txt. Звіт reports/lab03/report.md, explain — reports/lab03-explain.md.

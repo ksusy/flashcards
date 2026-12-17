@@ -1,11 +1,35 @@
 # навмисна поломка: у DeckPublic поле card_slots перейменовано на slots_left
-$ uv run pytest -q -vv tests/test_openapi_compat.py
-========================= 1 failed, 1 passed in 0.94s =========================
-E         +     'DeckListItem.card_slots: поле зникло',
-E         +     'DeckPublic.card_slots: поле зникло',
-E         Left contains 2 more items, first extra item: 'DeckListItem.card_slots: поле зникло'
+$ git diff -U1 app/schemas/deck.py   # лише мутація; сумісна зміна ЛР6 у схемі колоди відсутня
+@@ -88,7 +88,7 @@
+     id: int
+     owner_id: int
+     archived: bool
+-    card_slots: int
++    slots_left: int  # МУТАЦІЯ: перейменовано card_slots
+     created_at: datetime
+ 
+ 
+$ uv run pytest -q -p no:warnings tests/test_openapi_compat.py
+F.                                                                       [100%]
+================================== FAILURES ===================================
+__________________ test_no_breaking_changes_against_snapshot __________________
+
+    def test_no_breaking_changes_against_snapshot() -> None:
+>       assert breaking(json.loads(SNAPSHOT.read_text(encoding="utf-8")), app.openapi()) == []
 E       AssertionError: assert ['DeckListIte... поле зникло'] == []
+E         
+E         Left contains 2 more items, first extra item: 'DeckListItem.card_slots: поле зникло'
+E         Use -v to get more diff
+
+tests\test_openapi_compat.py:50: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+=========================== short test summary info ===========================
+FAILED tests/test_openapi_compat.py::test_no_breaking_changes_against_snapshot
+1 failed, 1 passed in 1.01s
 
 # назву повернуто
-$ uv run pytest -q tests/test_openapi_compat.py
-2 passed in 0.56s
+$ uv run pytest -q -p no:warnings tests/test_openapi_compat.py
+..                                                                       [100%]
+2 passed in 0.55s

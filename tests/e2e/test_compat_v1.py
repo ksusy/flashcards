@@ -9,34 +9,32 @@ from tests.conftest import ANN
 DECKS = "/api/v1/decks"
 
 
-class OldClientDeck(BaseModel):
-    # колода очима клієнта, зібраного до ЛР6: незнайомі поля ігнорує, а не відкидає
+class OldClientCard(BaseModel):
+    # картка очима клієнта, зібраного до ЛР6: незнайомі поля ігнорує, а не відкидає
     model_config = ConfigDict(extra="ignore")
 
     id: int
-    owner_id: int
-    title: str
-    description: str
-    daily_goal: int
-    new_per_day: int
-    settings: dict[str, Any]
-    archived: bool
-    card_slots: int
-    created_at: datetime
+    deck_id: int
+    front: str
+    back: str
 
 
-async def test_old_client_still_reads_v1_deck(client: AsyncClient) -> None:
-    created = await client.post(DECKS, json={"title": "Compat"}, headers=ANN)
-    deck = OldClientDeck.model_validate(created.json())
-    patched = await client.patch(f"{DECKS}/{deck.id}", json={"archived": True}, headers=ANN)
-    old = OldClientDeck.model_validate(patched.json())
-    assert (old.title, old.archived, old.daily_goal) == ("Compat", True, 20)
-    listed = (await client.get(DECKS, headers=ANN)).json()["items"]
-    assert [OldClientDeck.model_validate(d).id for d in listed] == [deck.id]
+async def make_card(client: AsyncClient) -> dict[str, Any]:
+    deck = (await client.post(DECKS, json={"title": "Compat"}, headers=ANN)).json()
+    body = {"front": "run", "back": "бігти"}
+    r = await client.post(f"{DECKS}/{deck['id']}/cards", json=body, headers=ANN)
+    card: dict[str, Any] = r.json()
+    return card
+
+
+async def test_old_client_still_reads_v1_card(client: AsyncClient) -> None:
+    card = OldClientCard.model_validate(await make_card(client))
+    got = await client.get(f"/api/v1/cards/{card.id}", headers=ANN)
+    assert OldClientCard.model_validate(got.json()) == card
+    listed = (await client.get(f"{DECKS}/{card.deck_id}/cards", headers=ANN)).json()["items"]
+    assert [OldClientCard.model_validate(c).id for c in listed] == [card.id]
 
 
 async def test_new_field_is_visible_to_new_clients(client: AsyncClient) -> None:
-    created = (await client.post(DECKS, json={"title": "Compat"}, headers=ANN)).json()
-    assert created["archived_at"] is None
-    patched = await client.patch(f"{DECKS}/{created['id']}", json={"archived": True}, headers=ANN)
-    assert datetime.fromisoformat(patched.json()["archived_at"])
+    created = await make_card(client)
+    assert datetime.fromisoformat(str(created["created_at"]))

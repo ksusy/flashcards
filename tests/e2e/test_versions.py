@@ -5,7 +5,7 @@ from httpx import AsyncClient
 
 from app.core.config import settings
 from app.main import app
-from tests.conftest import ANN
+from tests.conftest import ANN, BOB
 
 V1, V2 = "/api/v1/decks", "/api/v2/decks"
 
@@ -41,7 +41,7 @@ async def test_after_sunset_v1_is_410_and_v2_works(
     r = await client.get(f"{V1}/5", headers=ANN)
     assert r.status_code == 410 and r.headers["content-type"] == "application/problem+json"
     assert r.json()["successor"] == "/api/v2/decks/5"
-    assert r.json()["docs"] == "/docs"
+    assert r.json()["docs"].endswith("/docs/api-contract.md#версія-2-колод-лр6")
     assert (await client.get(V2, headers=ANN)).status_code == 200
 
 
@@ -50,3 +50,9 @@ def test_v1_decks_marked_deprecated_in_openapi() -> None:
     assert paths["/api/v1/decks/{deck_id}"]["get"]["deprecated"] is True
     assert "deprecated" not in paths["/api/v2/decks/{deck_id}"]["get"]
     assert "deprecated" not in paths["/api/v1/cards/{card_id}"]["get"]
+
+
+async def test_v2_delete_of_foreign_deck_is_404(client: AsyncClient) -> None:
+    deck = (await client.post("/api/v2/decks", json={"title": "Ann"}, headers=ANN)).json()
+    assert (await client.delete(f"/api/v2/decks/{deck['id']}", headers=BOB)).status_code == 404
+    assert (await client.get(f"/api/v2/decks/{deck['id']}", headers=ANN)).status_code == 200

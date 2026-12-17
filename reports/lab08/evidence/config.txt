@@ -1,0 +1,19 @@
+﻿$ pyproject.toml: [tool.pytest.ini_options] і [tool.coverage]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+asyncio_mode = "auto"
+# один цикл подій на прогін: рушій із пулом живе всю сесію
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+markers = ["migrations: ланцюг міграцій на окремій порожній базі"]
+
+[tool.coverage.run]
+branch = true
+source = ["app"]
+
+[tool.coverage.report]
+show_missing = true
+# трохи нижче поточних 95.9 %: захист від регресії, а не мета
+fail_under = 95

@@ -110,7 +110,7 @@ app.include_router(attempts.stats_router, prefix="/api/v1")
 app.include_router(decks_v2.router, prefix="/api/v2")
 
 
-EMPTY_PATCH = {"description": "порожній PATCH: жодного поля", "content": PROBLEM_CONTENT}
+BAD_BODY = {"description": "тіло не декодується як UTF-8", "content": PROBLEM_CONTENT}
 
 
 def openapi() -> dict[str, Any]:
@@ -125,12 +125,12 @@ def openapi() -> dict[str, Any]:
             servers=app.servers,
         )
         for operations in spec["paths"].values():
-            for method, operation in operations.items():
+            for operation in operations.values():
                 if "422" in operation["responses"]:
                     operation["responses"]["422"]["content"] = PROBLEM_CONTENT
-                if method == "patch":
-                    # 400 буває лише тут; тіло, що не розбирається, FastAPI відхиляє з 422
-                    operation["responses"].setdefault("400", EMPTY_PATCH)
+                if "requestBody" in operation:
+                    # лише битий UTF-8 фреймворк відхиляє з 400; хибний JSON — це 422
+                    operation["responses"].setdefault("400", BAD_BODY)
         schemas = spec["components"]["schemas"]
         schemas.pop("HTTPValidationError"), schemas.pop("ValidationError")
         schemas["Problem"] = Problem.model_json_schema()
@@ -174,6 +174,7 @@ async def observe(
         request_id_var.reset(token)  # без reset контекст переживає запит
     response.headers["X-Request-ID"] = rid
     response.headers["X-Process-Time"] = f"{elapsed * 1000:.1f}"
+    response.headers["X-Elapsed-ms"] = response.headers["X-Process-Time"]  # назва з методички ЛР9
     response.headers["X-SQL-Count"] = str(counter[0])
     return response
 

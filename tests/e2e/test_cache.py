@@ -22,6 +22,7 @@ async def test_stats_cached_then_invalidated_by_new_answer(
     assert first.json()[0]["answers"] == cached.json()[0]["answers"] == 1
     # з кешу: лише запит користувача з токена, агрегату в базі немає
     assert int(cached.headers["x-sql-count"]) < int(first.headers["x-sql-count"])
+    assert cached.headers["x-elapsed-ms"] == cached.headers["x-process-time"]
     ttl = await redis.ttl(stats_key(IDS["ann@example.com"]))
     assert 60 <= ttl <= 70  # TTL з розкидом, а не -1 (вічний ключ)
     await client.post("/api/v1/attempts", json={**answer, "correct": False}, headers=ANN)
