@@ -47,7 +47,7 @@ ruff, mypy, uv, Docker Compose, Swagger UI.
 | Крок 6: тест знецінення | так | розд. 7, 9, `cache_break.txt` |
 | Крок 7: `jobs`, 202 + `Location`, `GET /jobs/{id}`, чужа задача — 404 | так | розд. 8, `jobs.txt`, `fresh_protocol.txt` |
 | Крок 7: без робітника `queued`, повідомлення в брокері | так | розд. 8, `jobs.txt` |
-| Крок 7: команда робітника в README і docker-compose | застереження: команда є в README і `Makefile` (`make worker`, `make run`); у `docker-compose.yml` лише `db` і `redis`: образу застосунку (Dockerfile) на цій гілці немає, тож сервіс робітника там не описано | розд. 8 |
+| Крок 7: команда робітника в README і docker-compose | так: у README і `Makefile` (`make worker`, `make run`); у `docker-compose.yml` сервіс `worker` (профіль `worker`, `Dockerfile` на цій гілці) з командою `dramatiq app.worker --processes 1 --threads 2`; контейнер стартує, у журналі «Worker process is ready for action» | `worker_compose.txt`, скріншот нижче |
 | Крок 8: `Idempotency-Key` = первинний ключ `jobs`, унікальність у БД | так: чотири паралельні POST дали один рядок і 3 картки | розд. 8, `fresh_protocol.txt` |
 | Крок 8: перша дія задачі — перевірка стану; повтор не дублює (тест) | так | розд. 8, 9 |
 | Крок 8: повтори з паузами, `failed` з текстом | так | розд. 8 |
@@ -522,3 +522,7 @@ tests/db/test_job_run.py::test_deck_deleted_during_generation PASSED
 | ![attempts](screenshots/swagger_attempts_first.png) | журнал спроб: параметр `cursor`, `next_cursor`, `limit` 1..100 |
 | ![202](screenshots/swagger_generation_202.png) | POST generations: 202, `location`, стан `queued` |
 | ![job](screenshots/swagger_job_done.png) | GET jobs: стан `done`, `card_ids` |
+
+**Робітник у docker-compose: сервіс `worker` запущено, `Worker process is ready for action`**
+
+![worker compose](screenshots/worker_compose.png)

@@ -1,0 +1,8 @@
+$ docker compose --profile worker up -d --build worker
+db running
+redis running
+worker running
+
+$ docker compose logs worker
+[2026-12-17 02:22:23,667] [PID 1] [MainThread] [dramatiq.MainProcess] [INFO] Dramatiq '2.2.1' is booting up.
+[2026-12-17 02:22:23,666] [PID 7] [MainThread] [dramatiq.WorkerProcess(0)] [INFO] Worker process is ready for action.

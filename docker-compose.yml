@@ -27,5 +27,20 @@ services:
       timeout: 3s
       retries: 15
 
+  # робітник черги в контейнері: docker compose --profile worker up -d --build worker
+  worker:
+    profiles: ["worker"]
+    build: .
+    command: ["dramatiq", "app.worker", "--processes", "1", "--threads", "2"]
+    env_file: .env
+    environment:
+      APP_NAME: Flashcards
+      # у мережі compose бази й Redis видно за іменами сервісів і внутрішніми портами
+      DATABASE_URL: postgresql+asyncpg://app:${POSTGRES_PASSWORD:-app}@db:5432/flashcards
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
 volumes:
   pgdata:

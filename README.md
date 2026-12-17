@@ -12,3 +12,6 @@ response_ms, answered_at). Пізніше: генерація карток із 
 uv sync
 make run
 ```
+
+Робітник черги окремо (`make run` уже стартує його фоном): `make worker`, або в контейнері
+`docker compose --profile worker up -d --build worker` (потрібен `.env`, його створює `make up`).
