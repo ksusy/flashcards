@@ -3126,6 +3126,16 @@
             },
             "description": "unauthorized: немає чинного access-токена (Authorization: Bearer)"
           },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "not-found: об'єкта немає або він належить іншому користувачу"
+          },
           "422": {
             "content": {
               "application/problem+json": {
